@@ -27,7 +27,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .disp{overflow-x:auto;overflow-y:hidden;padding:4px 0}.katex-display{margin:.5em 0}.katex{font-size:1.12em}
 
 /* ナビ */
-#nav{position:fixed;inset:auto 0 0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px)}
+#nav{position:fixed;inset:auto 0 0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);background:var(--paper);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px)}
 #nav a{display:grid;justify-items:center;gap:1px;padding:8px 0 7px;font:700 13px/1.3 var(--body);color:var(--sub);text-decoration:none}
 #nav a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
 .playing #nav{display:none}.playing{padding-bottom:0}
@@ -143,3 +143,23 @@ table.mk{width:100%;border-collapse:collapse;font-weight:400;font-size:14px}.mk 
 
 /* 本文まわりの明朝 */
 .hard b,.skills b,.rt,.fl,.fm dt,.ans i,.choice{font-family:var(--head)}.hard b{font-size:17.5px}.skills b,.rt,.fl{font-size:16.5px}.fm dt{font-size:15px}.kx button{font-style:italic}
+
+/* 例題集 */
+.exl li{border-top:1px solid var(--rule)}.exl a{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 24px;gap:10px;align-items:center;min-height:52px;padding:7px 0;color:var(--ink);text-decoration:none}.exn{font:600 19px/1 var(--head);color:var(--ln);font-variant-numeric:lining-nums tabular-nums}.exl b{font:600 16.5px/1.45 var(--head)}.exl em{font:700 18px/1 var(--head);text-align:center}
+.mk1{color:var(--red)}.mk2{color:var(--fun)}.mk3{color:var(--good)}
+.uh{font-size:20px;border-left:6px solid var(--ln);padding-left:10px}.uh a{color:inherit;text-decoration:none}
+.exh{font:700 25px/1.4 var(--head);letter-spacing:.04em;margin:2px 0 12px;color:#fff}.exh>span{display:block;font-size:16px;letter-spacing:.08em;color:#c9cef0}.exh small{display:block;font:400 14px/1.6 var(--body);letter-spacing:0;color:#c9cef0}
+.ex .q{padding:20px 0 4px;font-size:19px}.exch{display:grid;gap:4px;margin:8px 0}.exch li{border:1px solid var(--rule);border-radius:3px;padding:7px 12px;font-family:var(--head)}
+.gd{margin:14px 0;padding:0;font-size:15.5px}.gd p{margin:0;padding:9px 0 9px 14px;border-left:3px solid var(--ln)}.gd p+p{margin-top:6px}.gd b{display:block;font:700 14px/1.5 var(--head);letter-spacing:.08em;color:var(--ln)}
+.gd.big{font-size:16.5px}.gd.big p{padding-block:4px}.gd.warn p,p.gd.warn{border-left:3px solid var(--red);padding:4px 0 4px 14px}.gd.warn b{color:var(--red)}
+.exa{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);margin:18px 0}.exa summary,.exq summary,.kinds summary{cursor:pointer;font:700 17px var(--head);padding:14px 0;letter-spacing:.06em}
+.exm{display:flex;align-items:center;gap:10px;margin:20px 0;font:600 15px var(--head)}.exm span{flex:1}.exm button{width:48px;height:48px;border:1px solid var(--rule);border-radius:50%;text-align:center;font:700 21px/1 var(--head)}.exm button[aria-pressed=true]{background:currentColor;box-shadow:inset 0 0 0 3px var(--paper);border-color:currentColor}.exm button[aria-pressed=true]::first-letter{color:var(--paper)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid var(--rule);margin:24px 0 34px;padding-top:12px;font:600 15px/1.4 var(--head)}.pn a{display:flex;align-items:center;gap:4px;color:var(--ink);text-decoration:none;min-height:44px}.pn a:last-child:not(:first-child){justify-content:flex-end;text-align:right}
+
+/* 奥の手 */
+.wzs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 26px}
+.wz{display:block;color:var(--ink);text-decoration:none;border-top:1px solid var(--ln);padding:12px 0 14px}.wz b{display:block;font:700 18px/1.45 var(--head);color:var(--ln);margin-bottom:3px}.wz>span{display:block;font-size:14.5px;line-height:1.8}.wz .katex{font-size:1.08em}.wz .katex-display{margin:.2em 0}
+.wp h2{font-size:20px}.wp section{margin:24px 0}
+.claim{overflow-x:auto;overflow-y:hidden;font:600 19px/2 var(--head);border-top:3px double var(--ln);border-bottom:3px double var(--ln);padding:16px 4px;margin:20px 0}
+.wl a{font-family:var(--head);font-weight:700}
+.inst.sub h2{font-size:18px}.ngl.ok li::before{content:"";background:var(--good)}

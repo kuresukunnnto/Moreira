@@ -2,7 +2,7 @@
 const KEY = 'moreira-v1', SKEY = 'moreira-session';
 const DAY = 86400000, GAP = [0, 1, 3, 7, 14, 30, 60];
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const fresh = () => ({ v: 1, skills: {}, hard: {}, wrong: {}, fav: {}, cards: {}, days: {}, mocks: [], settings: { goal: 10, theme: '', grade: '', t: 0 }, last: null });
+const fresh = () => ({ v: 1, skills: {}, hard: {}, wrong: {}, fav: {}, cards: {}, ex: {}, days: {}, mocks: [], settings: { goal: 10, theme: '', grade: '', t: 0 }, last: null });
 let S = fresh();
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) S = { ...fresh(), ...j, settings: { ...fresh().settings, ...j.settings } }; } catch { /* 保存が使えない環境でも動く */ }
 export const state = () => S;
@@ -26,6 +26,9 @@ export function record(key, score, { seed = null, sec = 0, kind = 'gen' } = {}) 
   }
   save();
 }
+/** 例題の理解度 0=未 1=× 2=△ 3=○ */
+export const markEx = (k, m) => { S.ex[k] = { m, t: Date.now() }; save(); };
+export const exMark = k => S.ex[k]?.m || 0;
 export const clearWrong = k => { S.wrong[k] = { t: Date.now(), done: 1 }; save(); };
 export const toggleFav = k => { const on = !(S.fav[k] && S.fav[k].on); S.fav[k] = { t: Date.now(), on: on ? 1 : 0 }; save(); return on; };
 export const isFav = k => !!(S.fav[k] && S.fav[k].on);
@@ -50,7 +53,7 @@ export const reset = () => { S = fresh(); S.settings.t = Date.now(); saveSession
 const num = x => typeof x === 'number' && isFinite(x) ? x : 0;
 export function merge(a, b) {
   const pick = (x = {}, y = {}, f = ['t']) => { const o = { ...x }; for (const k in y) if (y[k] && typeof y[k] === 'object' && (!o[k] || num(y[k][f[0]]) > num(o[k][f[0]]))) o[k] = y[k]; return o; };
-  const out = { ...fresh(), skills: pick(a.skills, b.skills), hard: pick(a.hard, b.hard), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), days: pick(a.days, b.days, ['n']) };
+  const out = { ...fresh(), skills: pick(a.skills, b.skills), hard: pick(a.hard, b.hard), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), days: pick(a.days, b.days, ['n']) };
   const seen = new Set(); out.mocks = [...(a.mocks || []), ...(b.mocks || [])].filter(m => m && !seen.has(m.t) && seen.add(m.t)).sort((x, y) => y.t - x.t).slice(0, 60);
   out.settings = num((b.settings || {}).t) > num((a.settings || {}).t) ? { ...fresh().settings, ...b.settings } : a.settings; out.last = a.last || b.last || null; return out;
 }

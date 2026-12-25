@@ -1,0 +1,2 @@
+// 難関演習の1問を定義する共通の形
+export const h = (id, set, unit, star, min, title, q, a, hints, sol, key, extra = {}) => ({ id, set, unit, star, min, title, q, hints, sol, key, fig: extra.fig || '', rubric: extra.rubric || null, solid: extra.solid || null, fields: (Array.isArray(a) ? a : a === null ? [] : [['', a]]).map(x => Array.isArray(x) ? { label: x[0], ans: String(x[1]), unit: x[2] || '', ...(x[3] || {}) } : { label: '', unit: '', ...x }) });

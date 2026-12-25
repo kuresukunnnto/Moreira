@@ -2,23 +2,9 @@
 import { UNITS } from '../js/data/index.js';
 import { build } from '../js/core/kit.js';
 import { grade } from '../js/core/expr.js';
-import { createRequire } from 'module';
-import { readFileSync } from 'fs';
-const m = { exports: {} }; new Function('module', 'exports', readFileSync(new URL('../vendor/katex/katex.min.js', import.meta.url), 'utf8'))(m, m.exports); const katex = m.exports;
+import { checkText } from './text.mjs';
 const N = +(process.argv[2] || 120), only = process.argv[3]; let bad = 0, total = 0, nochk = []; const seenBad = new Set();
 const fail = (id, seed, why, p) => { bad++; if (seenBad.has(id + why.slice(0, 3))) return; seenBad.add(id + why.slice(0, 3)); console.log(`✗ ${id} seed=${seed}: ${why}\n   Q: ${String(p?.q || '').replace(/\n/g, ' ')}\n   A: ${JSON.stringify(p?.fields)}\n   S: ${(p?.sol || []).join(' / ')}`); };
-export function checkText(s) {
-  if (/undefined|NaN|Infinity|\[object|null/.test(s)) return '不正な文字列: ' + s;
-  if ((s.match(/\$/g) || []).length % 2) return '$ の数が奇数: ' + s;
-  const parts = s.split(/(\$\$[\s\S]+?\$\$|\$[^$]+\$)/);
-  for (let i = 1; i < parts.length; i += 2) {
-    const t = parts[i].replace(/^\$\$?|\$\$?$/g, '');
-    try { katex.renderToString(t, { throwOnError: true, strict: false }); } catch (e) { return 'TeX: ' + t + ' → ' + e.message; }
-    if (/\+-|--|\+\+|(?<![\d.^_{a-zA-Z])1[a-zπ](?![a-z])|(?<![\d.])0[a-z]/.test(t.replace(/\\d?frac\s*\d/g, ' ').replace(/\\[a-zA-Z]+/g, ' '))) return '表記: ' + t;
-  }
-  for (let i = 0; i < parts.length; i += 2) if (/\\[a-z]+/.test(parts[i])) return '数式外のTeX: ' + parts[i];
-  return null;
-}
 const ids = new Set();
 for (const u of UNITS) for (const s of [...u.pts.flat(), ...u.fm.map(f => '$' + f[1] + '$'), ...u.ng]) { const e = checkText(s); if (e) { bad++; console.log('✗ 解説', u.id, e); } }
 for (const u of UNITS) { if (ids.has(u.id)) console.log('重複', u.id); ids.add(u.id); for (const g of u.gens) {

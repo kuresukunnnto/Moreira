@@ -1,1 +1,1 @@
-{"type":"module","name":"moreira-math","version":"1.0.0","private":true,"scripts":{"start":"python3 -m http.server 8080","test":"node tests/expr.test.mjs && node tests/problems.test.mjs && node tests/hard.test.mjs"}}
+{"type":"module","name":"lemma-math","version":"2.0.0","private":true,"scripts":{"start":"python3 -m http.server 8080","test":"node tests/expr.test.mjs && node tests/waza.test.mjs && node tests/problems.test.mjs && node tests/hard.test.mjs"}}

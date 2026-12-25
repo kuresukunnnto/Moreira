@@ -2,14 +2,18 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>Moreira 数学</title>
-<meta name="claude:search" content="中学1年から高校の数学II・Bまでの40単元を、路線図の形で学べる数学アプリ。解説と公式を読み、数字が毎回変わる問題を専用キーパッドで解くと自動で採点され、途中式つきの解説が出る。難関校向けの演習75問、模試、復習、公式カード、図形や関数のシミュレーターもある。">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="中学・高校数学(I・A・II・B)と難関校向け演習の学習アプリ">
+<title>Lemma 数学</title>
+<meta name="claude:search" content="中学1年から高校の数学II・Bまでの40単元を学べる、参考書と問題集を合わせた数学アプリ。約300の例題に着眼点・解答・注意がつき、数字が毎回変わる類題を専用キーパッドで解くと自動で採点される。速く解くための奥の手86、難関校向けの演習122問、模試、復習、公式カード、図形や関数のシミュレーターもある。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="例題と奥の手で学ぶ、中学・高校数学(I・A・II・B)の参考書アプリ。類題は数字が変わり、自動で採点されます">
 <meta name="theme-color" content="#191d45">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lemma">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Shippori+Mincho+B1:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
@@ -17,11 +21,12 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<main id="main"><div class="boot"><b><span class="wm">Moreira</span><small>数学</small></b><p>路線図をひらいています</p></div></main>
+<main id="main"><div class="boot"><b><span class="wm">Lemma</span><small>数学</small></b><p>路線図をひらいています</p></div></main>
 <nav id="nav" aria-label="メニュー">
   <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M17 3v18M7 8c0 5 10 3 10 8"/></svg>路線図</a>
+  <a href="#x"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/></svg>例題</a>
   <a href="#drill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>演習</a>
-  <a href="#hard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-11 4 6 2-3 6 8z"/></svg>難関</a>
+  <a href="#w"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5a4 4 0 118 0c0 3-2 4-2 7h-4c0-3-2-4-2-7zM10 16h4M10 20h4" transform="translate(0 1)"/></svg>奥の手</a>
   <a href="#stats"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></svg>記録</a>
   <a href="#tools"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M4 20v-9M4 20h9M7 17h.01M12 4h8v8"/></svg>道具</a>
 </nav>

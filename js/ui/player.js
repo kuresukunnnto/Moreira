@@ -2,7 +2,7 @@
 import { $, $$, esc, rich, tex, ansHTML, icon, toast, fmtTime, ask } from './dom.js';
 import { extras, keypadHTML, press } from './keypad.js';
 import { grade, tx } from '../core/expr.js';
-import { problem, choose, newSeed, LV, valid, GEN } from '../core/bank.js';
+import { problem, choose, newSeed, LV, valid, GEN, GUIDE, wazaOf } from '../core/bank.js';
 import { record, saveSession, loadSession, toggleFav, isFav, addMock, state } from '../core/store.js';
 import { mountSolid } from './solid.js';
 
@@ -94,9 +94,11 @@ function after(restored) {
   el.innerHTML = `<div class="sol"><p class="verdict ${r.right ? 'ok' : ''}">${r.right ? (r.score >= 1 ? '正解' : '正解。やり直して解けました') : P.rubric ? `自己採点 ${Math.round((r.score || 0) * 100)}点` : '解説'}</p>
     ${P.fields.length ? `<div class="ans"><b>答え</b>${P.fields.map(f => `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${ansHTML(f)}</span>`).join('')}</div>` : ''}
     <ol class="steps">${P.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol>${P.key ? `<div class="keyp"><b>この問題の核心</b><p>${rich(P.key)}</p></div>` : ''}
-    <p class="more"><a href="#u-${P.u.id}">「${esc(P.u.name)}」の解説を開く</a></p></div>`;
+    ${P.kind === 'gen' ? refs(cur().k) : ''}<p class="more"><a href="#u-${P.u.id}">「${esc(P.u.name)}」の解説を開く</a></p></div>`;
   requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
 }
+/** 指針・注意・奥の手への案内 */
+function refs(k) { const [u, id] = k.split('.'), g = GUIDE[u]?.[id], w = wazaOf(k); return (g ? `<div class="gd"><p><b>指針</b>${rich(g[0])}</p><p><b>注意</b>${rich(g[1])}</p></div>` : '') + w.map(x => `<p class="more wl"><a href="#w-${x.id}">奥の手　${esc(x.name)}</a></p>`).join('') + (g ? `<p class="more"><a href="#x-${k}">この型の例題を読む</a></p>` : ''); }
 function reveal() {
   if (P.rubric && !P.fields.length) { const el = $('#after', root); el.innerHTML = `<div class="sol"><p class="verdict">模範解答</p><ol class="steps">${P.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol><div class="keyp"><b>この問題の核心</b><p>${rich(P.key)}</p></div><fieldset class="rub"><legend>自分の答案で、書けていたものにチェック</legend>${P.rubric.map((t, i) => `<label><input type="checkbox" data-r="${i}"><span>${rich(t)}</span></label>`).join('')}</fieldset></div>`; $('#acts', root).innerHTML = '<button class="btn pri" data-a="self">この採点で記録する</button>'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
   end(0, false);

@@ -1,13 +1,22 @@
 // 問題の台帳: 単元・自動生成問題・難関問題を同じ形で取り出す
 import { UNITS } from '../data/index.js';
 import { HARD, HARD_BY_ID } from '../data/hard.js';
+import { WAZA, WAZA_BY_ID } from '../data/waza.js';
+import { GUIDE } from '../data/guide.js';
 import { build, rng } from './kit.js';
 import { state } from './store.js';
-export { UNITS, HARD, HARD_BY_ID };
+export { UNITS, HARD, HARD_BY_ID, WAZA, WAZA_BY_ID, GUIDE };
 export const LINES = { num: '数と式', fun: '関数', geo: '図形', dat: 'データと確率' };
 export const GRADES = ['中1', '中2', '中3', '数I・A', '数II・B'];
 export const UNIT = Object.fromEntries(UNITS.map(u => [u.id, u]));
 export const GEN = {}; UNITS.forEach(u => u.gens.forEach(g => { GEN[u.id + '.' + g.id] = { u, g }; }));
+WAZA.forEach(w => { if (w.gen) GEN['w.' + w.id] = { u: UNIT[w.unit], g: w.gen, waza: w.id }; });
+/** 例題の通し番号。中学は1から、高校は数I・A、数II・Bごとに1から */
+export const EX = []; export const EXNO = {};
+{ const c = {}; UNITS.forEach(u => { const b = u.grade.startsWith('中') ? '中学' : u.grade; [...u.gens].sort((x, y) => x.lv - y.lv).forEach(g => { const k = u.id + '.' + g.id, no = c[b] = (c[b] || 0) + 1; EXNO[k] = no; EX.push({ k, u, g, no }); }); }); }
+export const EX_SEED = 20260401;
+/** その問題に使える奥の手 */
+export const wazaOf = k => k.startsWith('w.') ? [WAZA_BY_ID[k.slice(2)]] : WAZA.filter(w => w.drill === k);
 export const LV = ['', '基本', '標準', '発展'];
 export const newSeed = () => Math.floor(Math.random() * 2147483646) + 1;
 export const valid = k => k.startsWith('hard.') ? !!HARD_BY_ID[k.slice(5)] : !!GEN[k];
