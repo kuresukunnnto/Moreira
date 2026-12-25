@@ -15,8 +15,9 @@
 
 ## 使い方
 
-1. リポジトリの **Settings → Pages** で「Deploy from a branch」、`main` / `(root)` を選んで保存すると、数分後に `https://kuresukunnnto.github.io/Moreira/` で開けます。
-2. スマホでそのページを開き、Android(Chrome)は右上のメニューから「ホーム画面に追加」、iPhone(Safari)は共有ボタンから「ホーム画面に追加」。アプリのように開き、オフラインでも動きます。
+**https://kuresukunnnto.github.io/Moreira/** を開くだけで使えます。
+
+ホーム画面に追加するとき：Android(Chrome)は右上のメニューから「ホーム画面に追加」、iPhone(Safari)は共有ボタンから「ホーム画面に追加」。アプリのように開き、オフラインでも動きます。
 
 手元で動かすとき：`npm start` のあと http://localhost:8080 を開きます(ビルドは不要)。
 
