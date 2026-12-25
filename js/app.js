@@ -28,13 +28,13 @@ function nextUnit() {
 function home() {
   const s = st(), u = nextUnit(), d = s.days[store.today()] || { n: 0, ok: 0, sec: 0 }, goal = s.settings.goal, due = store.dueSkills().filter(valid), wr = store.wrongList().filter(k => valid(k.split('#')[0])), ses = player.hasSession(), sk = store.streak();
   const cards = Object.values(s.cards).filter(c => c.due <= Date.now()).length;
-  main.innerHTML = `<div class="hero"><div class="wrap"><div class="brand"><b>Moreira 数学</b><button class="ib" data-go="search" aria-label="単元・公式・問題をさがす">${icon('search')}</button></div>
+  main.innerHTML = `<div class="hero"><div class="wrap"><div class="brand"><b><span class="wm">Moreira</span><small>数学</small></b><button class="ib" data-go="search" aria-label="単元・公式・問題をさがす">${icon('search')}</button></div>
     ${!s.settings.grade ? `<div class="pickg"><p>どこから始めますか?</p><div class="chips">${GRADES.map(g => `<button class="chip" data-grade="${g}">${g}</button>`).join('')}</div></div>` : ''}
     <a class="signlink" href="#u-${u.id}" aria-label="${esc(u.name)}の単元ページへ">${sign(u).replace(/<a href[^>]*>/g, '<span>').replace(/<\/a>/g, '</span>')}</a>
     <div class="row"><button class="btn lt" data-start="${u.id}">この単元を解く</button><a class="btn gh" href="#u-${u.id}">解説を読む</a></div></div></div>
   <div class="wrap">
     ${ses ? `<button class="resume" data-go="play"><b>${esc(ses.title)}の続きから</b><span>${ses.more ? `${ses.i + 1}問目` : `${ses.i + 1} / ${ses.items.length}問目`}${ses.limit ? `　残り ${fmtTime(Math.max(0, ses.limit - ses.used))}` : ''}</span></button>` : ''}
-    <section class="today"><h2>きょう</h2><div class="goal"><div class="gb" role="img" aria-label="目標${goal}問のうち${d.n}問"><i style="width:${Math.min(100, d.n / goal * 100)}%"></i></div><p><b>${d.n}</b> / ${goal}問${d.n >= goal ? '　目標達成!' : ''}${sk ? `　${sk}日連続` : ''}</p></div>
+    <section class="today"><h2>きょう</h2><div class="goal"><div class="gb" role="img" aria-label="目標${goal}問のうち${d.n}問"><i style="width:${Math.min(100, d.n / goal * 100)}%"></i></div><p><b>${d.n}</b> / ${goal}問${d.n >= goal ? '　目標達成' : ''}${sk ? `　${sk}日連続` : ''}</p></div>
       <div class="todo"><button data-act="review" ${due.length + wr.length ? '' : 'disabled'}><b>復習する</b><span>${due.length + wr.length ? `復習の時期 ${due.length}種類、解き直し ${wr.length}問` : '解いた問題が、忘れたころにここへ届きます'}</span></button>
       <button data-go="cards"><b>公式カード</b><span>${cards ? `きょうの分 ${cards}枚` : '公式をめくって覚える'}</span></button><button data-act="diag"><b>実力診断</b><span>単元ごとに1問ずつ解いて、弱点を路線図に表示</span></button></div></section>
     <section><h2>路線図</h2><p class="lead">中1から数II・Bまで40単元。色は分野、丸の塗りは定着度です。わからない駅があったら、同じ線を1つ戻りましょう。</p>${map()}</section></div>`;

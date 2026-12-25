@@ -73,10 +73,10 @@ function check() {
   const r = R(), gs = P.fields.map((f, i) => grade(inputs[i], f)), msg = $('#msg', root), bad = gs.findIndex(g => g.r === 'err');
   $$('.field', root).forEach((e, i) => { e.classList.remove('ok', 'ng', 'near'); if (gs[i].r !== 'err') e.classList.add(gs[i].r); });
   if (bad >= 0) { msg.textContent = (P.fields[bad].label ? P.fields[bad].label.replace(/=$/, '') + '：' : '') + gs[bad].msg; focusField(bad); return; }
-  const near = gs.findIndex(g => g.r === 'near'); if (near >= 0 && gs.every(g => g.r !== 'ng')) { msg.innerHTML = '<b>おしい!</b> ' + esc(gs[near].msg); focusField(near); return; }
+  const near = gs.findIndex(g => g.r === 'near'); if (near >= 0 && gs.every(g => g.r !== 'ng')) { msg.innerHTML = '<b>あと一歩。</b> ' + esc(gs[near].msg); focusField(near); return; }
   r.inputs = [...inputs];
   if (gs.every(g => g.r === 'ok')) { end(r.tries ? .6 : r.hints >= 2 ? .8 : 1, true); return; }
-  r.tries++; const ng = gs.findIndex(g => g.r === 'ng'); msg.innerHTML = `<b>ちがうみたい。</b> ${esc(gs[ng].msg || (P.fields.length > 1 && gs.some(g => g.r === 'ok') ? '赤い枠のところを見直そう。' : 'もう一度考えるか、ヒントを使ってみよう。'))}`;
+  r.tries++; const ng = gs.findIndex(g => g.r === 'ng'); msg.innerHTML = `<b>不正解。</b> ${esc(gs[ng].msg || (P.fields.length > 1 && gs.some(g => g.r === 'ok') ? '赤い枠の答えを見直してください。' : '方針を見直すか、ヒントを参照してください。'))}`;
   stamp(false); if (isSprint()) { end(0, false); return; } focusField(ng); persist();
 }
 function end(score, right) {
@@ -91,7 +91,7 @@ function after(restored) {
   const r = R(), el = $('#after', root); $('#kp', root)?.remove(); $$('.dock input', root).forEach(i => { i.readOnly = true; }); const m = $('#msg', root); if (m) m.textContent = '';
   if (inputs.every(v => !v)) $('.fields', root)?.remove();
   if (restored && r.right) stamp(true);
-  el.innerHTML = `<div class="sol"><p class="verdict ${r.right ? 'ok' : ''}">${r.right ? (r.score >= 1 ? '正解!' : '正解。やり直して解けました') : P.rubric ? `自己採点 ${Math.round((r.score || 0) * 100)}点` : '解説を確認しよう'}</p>
+  el.innerHTML = `<div class="sol"><p class="verdict ${r.right ? 'ok' : ''}">${r.right ? (r.score >= 1 ? '正解' : '正解。やり直して解けました') : P.rubric ? `自己採点 ${Math.round((r.score || 0) * 100)}点` : '解説'}</p>
     ${P.fields.length ? `<div class="ans"><b>答え</b>${P.fields.map(f => `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${ansHTML(f)}</span>`).join('')}</div>` : ''}
     <ol class="steps">${P.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol>${P.key ? `<div class="keyp"><b>この問題の核心</b><p>${rich(P.key)}</p></div>` : ''}
     <p class="more"><a href="#u-${P.u.id}">「${esc(P.u.name)}」の解説を開く</a></p></div>`;
@@ -166,7 +166,7 @@ function results() {
   const wrong = S.items.filter((_, i) => (S.res[i]?.score ?? 0) < 1), by = {}; ps.forEach((p, i) => { const b = by[p.u.id] ||= { u: p.u, s: 0, n: 0 }; b.s += S.res[i]?.score || 0; b.n++; });
   const weak = Object.values(by).sort((a, b) => a.s / a.n - b.s / b.n)[0];
   root.innerHTML = `<div class="res"><header class="ptop"><button class="ib" data-a="home" aria-label="閉じる">${icon('close')}</button><div class="ptitle"><b>${esc(S.title)}</b><span>結果</span></div></header>
-    <div class="rhead"><p class="big">${isMock() ? `${sc}<small>/ 100点</small>` : `${full}<small>${isSprint() ? '問正解' : `/ ${n}問`}</small>`}</p><p>${isSprint() ? (full > S.best ? `自己ベスト更新!(前回 ${S.best}問)` : `自己ベストは ${S.best}問`) : `かかった時間 ${fmtTime(S.used)}　`}${!isSprint() && weak && weak.s < weak.n ? `次に伸ばすなら <a href="#u-${weak.u.id}">${esc(weak.u.name)}</a>` : !isSprint() ? '全問正解です。おみごと!' : ''}</p>
+    <div class="rhead"><p class="big">${isMock() ? `${sc}<small>/ 100点</small>` : `${full}<small>${isSprint() ? '問正解' : `/ ${n}問`}</small>`}</p><p>${isSprint() ? (full > S.best ? `自己ベスト更新(前回 ${S.best}問)` : `自己ベストは ${S.best}問`) : `かかった時間 ${fmtTime(S.used)}　`}${!isSprint() && weak && weak.s < weak.n ? `次に伸ばすなら <a href="#u-${weak.u.id}">${esc(weak.u.name)}</a>` : !isSprint() ? '全問正解です。' : ''}</p>
       <div class="row">${wrong.length ? `<button class="btn pri" data-a="retry">間違えた${wrong.length}問を解き直す</button>` : ''}${isSprint() ? '<button class="btn" data-a="re">もう一度</button>' : S.more || !isMock() ? '<button class="btn" data-a="cont">もっと解く</button>' : ''}<button class="btn" data-a="home">終わる</button></div></div>
     ${Object.keys(by).length > 1 ? `<div class="bars">${Object.values(by).map(b => `<div class="bar l-${b.u.line}"><span>${esc(b.u.name)}</span><i><b style="width:${b.s / b.n * 100}%"></b></i><em>${+(b.s).toFixed(1)}/${b.n}</em></div>`).join('')}</div>` : ''}
     <ol class="rlist">${ps.map((p, i) => { const r = S.res[i] || {}; const ok = r.score >= 1; return `<li class="${ok ? 'ok' : r.score > 0 ? 'mid' : 'ng'}"><details ${isMock() && !p.fields.length && r.score === null ? 'open' : ''}><summary><span class="mk">${ok ? '○' : r.score > 0 ? '△' : r.score === null && !p.fields.length ? '自' : '✓'}</span><span class="rt">${esc(p.u.name)}　${esc(p.name)}</span><time>${fmtTime(r.sec || 0)}</time></summary><div class="rb"><div class="q">${rich(p.q)}</div>${p.solid ? '' : p.fig}${p.fields.length ? `<div class="ans"><b>あなたの答え</b>${p.fields.map((f, j) => { const v = r.inputs?.[j]; let h = '<span class="none">空欄</span>'; if (v) { if (f.type === 'choice') h = rich(f.choices[+v]); else try { h = tex(tx(v.replace(/±/g, '+-')).replace(/\+-/g, '\\pm ')); } catch { h = esc(v); } } return `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${h}</span>`; }).join('')}</div><div class="ans"><b>答え</b>${p.fields.map(f => `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${ansHTML(f)}</span>`).join('')}</div>` : ''}<ol class="steps">${p.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol>${p.key ? `<div class="keyp"><b>この問題の核心</b><p>${rich(p.key)}</p></div>` : ''}${p.rubric && !p.fields.length ? `<fieldset class="rub" data-i="${i}"><legend>自己採点</legend>${p.rubric.map((t, j) => `<label><input type="checkbox" data-r="${j}" ${r.rub?.[j] ? 'checked' : ''}><span>${rich(t)}</span></label>`).join('')}</fieldset>` : ''}</div></details></li>`; }).join('')}</ol></div>`;
