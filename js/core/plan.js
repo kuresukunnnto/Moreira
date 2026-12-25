@@ -42,8 +42,8 @@ export function examOf(t, stage, now = new Date()) { const y = schoolYear(now) +
 /** 志望先から決まる条件。確かめられていない項目があれば、広い方に合わせる */
 export function need(c) {
   const T = targets(c); if (!T.length) return { T, ct: false, three: false, light: [], ia: false, res: 0 };
-  const ct = T.some(t => t.ct), three = T.some(t => t.scope === '3'), light = []; if (!ct && T.every(t => t.x.includes('s'))) light.push('h-stat'); if (T.every(t => t.x.includes('i') || t.scope === 'ct')) light.push('h-integer');
-  return { T, ct, three, light, ia: !ct && T.every(t => t.scope === 'A'), res: c.res === false || STAGE.indexOf(c.stage) < 4 ? 0 : three ? .3 : T.some(t => t.scope === 'C') || ct ? .08 : 0 };
+  const ct = T.some(t => t.ct), three = T.some(t => t.scope === '3'), light = []; if (!ct && T.every(t => t.x.includes('s'))) light.push('h-stat'); if (!ct && T.every(t => ['B', 'A'].includes(t.scope))) light.push('h-vec', 'h-vecs'); if (T.every(t => t.x.includes('i') || t.scope === 'ct')) light.push('h-integer');
+  return { T, ct, three, light, ia: !ct && T.every(t => t.scope === 'A'), res: c.res === false || STAGE.indexOf(c.stage) < 4 ? 0 : three ? .3 : 0 };
 }
 /** 共通テストと志望校の試験日を、早い順に */
 export function exams(c) {
@@ -51,7 +51,7 @@ export function exams(c) {
   L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); for (const x of L) x.hit = L.some(z => z !== x && z.d === x.d); return { list: L, est: y !== YEAR };
 }
 const KEY_JHS = ['factor', 'root', 'quadeq', 'simul', 'linfn', 'parab', 'similar', 'circle', 'pythag', 'prob2'];
-export const scope = c => UNITS.filter(u => { const j = u.grade.startsWith('中'); if (c.goal === 'hs') return j; if (!j) return !(c.tg?.length && u.grade === '数II・B' && need(c).ia); return STAGE.indexOf(c.stage) < 3 || (c.level <= 1 && KEY_JHS.includes(u.id)); });
+export const scope = c => UNITS.filter(u => { const j = u.grade.startsWith('中'); if (c.goal === 'hs') return j; if (!j) return !(c.tg?.length && u.grade === '数II・B・C' && need(c).ia); return STAGE.indexOf(c.stage) < 3 || (c.level <= 1 && KEY_JHS.includes(u.id)); });
 const SPD = [1.45, 1.2, 1, .85, .75], MIN = [0, 2, 4, 7, 12], MINJ = [0, 1.5, 3, 5.5, 9], EXM = [0, 3, 5, 7, 10];
 export const PHASE = ['', '基礎を固める', '標準を仕上げる', '応用力をつける', '難関に挑む', '仕上げ・過去問'];
 /** 1回分の長さ T 分をめやすに区切る */

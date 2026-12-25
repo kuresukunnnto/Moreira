@@ -1,4 +1,5 @@
 // 例題ごとの「指針」(着眼点)と「注意」。キーは 単元 → 問題id → [指針, 注意]
+import { VEC_GUIDE } from './vec.js';
 import { T } from '../core/kit.js';
 import { PLUS } from './plus.js';
 const g = {
@@ -325,4 +326,5 @@ sample: {
 },
 };
 for (const [u, id, , , a, b] of PLUS) (g[u] ||= {})[id] = [a, b];
+Object.assign(g, VEC_GUIDE);
 export const GUIDE = g;

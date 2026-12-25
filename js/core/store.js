@@ -2,9 +2,9 @@
 const KEY = 'moreira-v1', SKEY = 'moreira-session';
 const DAY = 86400000, GAP = [0, 1, 3, 7, 14, 30, 60];
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const fresh = () => ({ v: 1, skills: {}, hard: {}, wrong: {}, fav: {}, cards: {}, ex: {}, bk: {}, plan: null, days: {}, mocks: [], settings: { goal: 10, theme: '', grade: '', t: 0 }, last: null });
+const fresh = () => ({ v: 1, skills: {}, hard: {}, wrong: {}, fav: {}, cards: {}, ex: {}, bk: {}, prf: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 10, theme: '', grade: '', t: 0 }, last: null });
 let S = fresh();
-try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) S = { ...fresh(), ...j, settings: { ...fresh().settings, ...j.settings } }; } catch { /* 保存が使えない環境でも動く */ }
+try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) S = { ...fresh(), ...j, settings: { ...fresh().settings, ...j.settings } }; if (S.settings.grade === '数II・B') S.settings.grade = '数II・B・C'; } catch { /* 保存が使えない環境でも動く */ }
 export const state = () => S;
 const subs = new Set(); let remote = null, tm = 0;
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 容量不足・使用不可 */ } clearTimeout(tm); tm = setTimeout(push, 1500); }
@@ -32,6 +32,10 @@ export const markEx = (k, m) => { S.ex[k] = { m, t: Date.now() }; save(); };
 export const exMark = k => S.ex[k]?.m || 0;
 /** 問題集の1問の状態 0=まだ 1=解けていない 2=解けた */
 export const bkMark = (k, j) => S.bk[k]?.[j] || 0;
+/** まちがえた理由を1件残す。同じ解答の選び直しは上書き */
+export function miss(k, c, id) { const L = S.miss ||= [], x = L.find(m => m.id === id); if (x) x.c = c; else L.push({ t: Date.now(), k, c, id }); S.miss = L.slice(-200); save(); }
+/** 証明・記述の練習の結果 1=1回で正解 .5=見直して正解 0=答えを見た */
+export const proof = (id, s) => { const p = S.prf ||= {}, o = p[id]; p[id] = { s: Math.max(o?.s ?? 0, s), t: Date.now() }; const d = S.days[today()] ||= { n: 0, ok: 0, sec: 0 }; d.n++; if (s >= 1) d.ok++; save(); };
 export const setPlan = p => { S.plan = p; if (p) p.t = Date.now(); save(); };
 export const planDone = (id, on = true) => { const p = S.plan; if (!p) return; if (on) p.done[id] = Date.now(); else delete p.done[id]; p.t = Date.now(); save(); };
 export const clearWrong = k => { S.wrong[k] = { t: Date.now(), done: 1 }; save(); };
@@ -60,7 +64,7 @@ const num = x => typeof x === 'number' && isFinite(x) ? x : 0;
 const mergeBk = (a = {}, b = {}) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b) { o[k] ||= {}; for (const j in b[k]) o[k][j] = Math.max(o[k][j] || 0, num(b[k][j])); } return o; };
 export function merge(a, b) {
   const pick = (x = {}, y = {}, f = ['t']) => { const o = { ...x }; for (const k in y) if (y[k] && typeof y[k] === 'object' && (!o[k] || num(y[k][f[0]]) > num(o[k][f[0]]))) o[k] = y[k]; return o; };
-  const out = { ...fresh(), skills: pick(a.skills, b.skills), hard: pick(a.hard, b.hard), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), plan: num((b.plan || {}).t) > num((a.plan || {}).t) ? b.plan : a.plan || null, days: pick(a.days, b.days, ['n']) };
+  const out = { ...fresh(), skills: pick(a.skills, b.skills), hard: pick(a.hard, b.hard), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), prf: pick(a.prf || {}, b.prf || {}), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: num((b.plan || {}).t) > num((a.plan || {}).t) ? b.plan : a.plan || null, days: pick(a.days, b.days, ['n']) };
   const seen = new Set(); out.mocks = [...(a.mocks || []), ...(b.mocks || [])].filter(m => m && !seen.has(m.t) && seen.add(m.t)).sort((x, y) => y.t - x.t).slice(0, 60);
   out.settings = num((b.settings || {}).t) > num((a.settings || {}).t) ? { ...fresh().settings, ...b.settings } : a.settings; out.last = a.last || b.last || null; return out;
 }

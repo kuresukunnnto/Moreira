@@ -5,7 +5,7 @@ const sup = (a, e) => e === 1 ? `${a}` : `${a}^${e}`;
 
 export default [
 {
-  id: 'h-proof', name: '式と証明', grade: '数II・B', line: 'num', pre: ['h-numexpr', 'h-count'],
+  id: 'h-proof', name: '式と証明', grade: '数II・B・C', line: 'num', pre: ['h-numexpr', 'h-count'],
   pts: [
     ['二項定理', T`$(a+b)^n$ の一般項は ${'${}_nC_r\\,a^{n-r}b^r$'}。求めたい次数から $r$ を決めます。`],
     ['恒等式', T`係数比較法と数値代入法。分母をはらって、分母が0になる $x$ を代入すると速い(数値代入)。`],
@@ -25,7 +25,7 @@ $$\frac{${tx(N)}}{(x-${p})(x${pm(-q)})}=\frac{a}{x-${p}}+\frac{b}{x${pm(-q)}}$$`
   ],
 },
 {
-  id: 'h-complex', name: '複素数と方程式', grade: '数II・B', line: 'num', pre: ['h-proof', 'h-quadfn'],
+  id: 'h-complex', name: '複素数と方程式', grade: '数II・B・C', line: 'num', pre: ['h-proof', 'h-quadfn'],
   pts: [
     ['複素数', T`$i^2=-1$。割り算は分母の共役複素数を分母・分子にかけます。$\sqrt{-a}=\sqrt a\,i$ に直してから計算すること。`],
     ['解と係数の関係', T`$ax^2+bx+c=0$ の解を $\alpha,\beta$ とすると $\alpha+\beta=-\dfrac ba,\ \alpha\beta=\dfrac ca$。対称式と組み合わせます。`],
@@ -46,7 +46,7 @@ $$\frac{${z(a, b)}}{${z(c, d)}}$$`, a: { ans, form: 'any' }, chk: equivalent(`($
   ],
 },
 {
-  id: 'h-coord', name: '図形と方程式', grade: '数II・B', line: 'geo', pre: ['h-quadfn', 'h-trig1'],
+  id: 'h-coord', name: '図形と方程式', grade: '数II・B・C', line: 'geo', pre: ['h-quadfn', 'h-trig1'],
   pts: [
     ['直線', T`2直線が平行 $\iff m=m'$、垂直 $\iff mm'=-1$。一般形なら $ab'-a'b=0$、$aa'+bb'=0$。`],
     ['円と直線', T`連立して判別式より、**中心と直線の距離 $d$ と半径 $r$ の比較**が速い。弦の長さは $2\sqrt{r^2-d^2}$。`],
@@ -67,7 +67,7 @@ $$\frac{${z(a, b)}}{${z(c, d)}}$$`, a: { ans, form: 'any' }, chk: equivalent(`($
   ],
 },
 {
-  id: 'h-trig2', name: '三角関数', grade: '数II・B', line: 'fun', pre: ['h-trig1', 'h-quadfn'],
+  id: 'h-trig2', name: '三角関数', grade: '数II・B・C', line: 'fun', pre: ['h-trig1', 'h-quadfn'],
   pts: [
     ['単位円で考える', T`角 $\theta$ の動径と単位円の交点が $(\cos\theta,\ \sin\theta)$。方程式も不等式も単位円で読み取ります。`],
     ['加法定理が親', T`2倍角・半角・合成・和積、すべて加法定理から作れます。忘れたら導くこと。`],
@@ -86,7 +86,7 @@ $$\frac{${z(a, b)}}{${z(c, d)}}$$`, a: { ans, form: 'any' }, chk: equivalent(`($
   ],
 },
 {
-  id: 'h-exp', name: '指数・対数関数', grade: '数II・B', line: 'fun', pre: ['h-quadfn'],
+  id: 'h-exp', name: '指数・対数関数', grade: '数II・B・C', line: 'fun', pre: ['h-quadfn'],
   pts: [
     ['指数の拡張', T`$a^0=1,\ a^{-n}=\dfrac1{a^n},\ a^{\frac mn}=\sqrt[n]{a^m}$。根号は指数に直して計算します。`],
     ['対数は「何乗か」', T`$\log_aM=p\iff a^p=M$。底がそろわないときは底の変換公式。`],
@@ -105,7 +105,7 @@ $$\frac{${z(a, b)}}{${z(c, d)}}$$`, a: { ans, form: 'any' }, chk: equivalent(`($
   ],
 },
 {
-  id: 'h-diff', name: '微分法', grade: '数II・B', line: 'fun', pre: ['h-quadfn', 'h-complex'],
+  id: 'h-diff', name: '微分法', grade: '数II・B・C', line: 'fun', pre: ['h-quadfn', 'h-complex'],
   pts: [
     ['導関数', T`$(x^n)'=nx^{n-1}$。接線の傾きが $f'(a)$。`],
     ['接線は「接点」から', T`接点が不明なときは $x=t$ とおき、$y=f'(t)(x-t)+f(t)$ に通る点を代入して $t$ を求めます。`],
@@ -124,7 +124,7 @@ $$\frac{${z(a, b)}}{${z(c, d)}}$$`, a: { ans, form: 'any' }, chk: equivalent(`($
   ],
 },
 {
-  id: 'h-int', name: '積分法', grade: '数II・B', line: 'fun', pre: ['h-diff'],
+  id: 'h-int', name: '積分法', grade: '数II・B・C', line: 'fun', pre: ['h-diff'],
   pts: [
     ['不定積分と定積分', T`$\displaystyle\int x^ndx=\dfrac{x^{n+1}}{n+1}+C$。微分して元に戻るか、必ず確かめます。`],
     ['面積', T`$S=\displaystyle\int_a^b(\text{上}-\text{下})dx$。まず交点、次に上下関係。`],
@@ -147,7 +147,7 @@ $$\int_0^{${b}}|x^2-${a * a}|\,dx$$`, a: v, chk: near(quad(x => Math.abs(x * x -
   ],
 },
 {
-  id: 'h-seq', name: '数列', grade: '数II・B', line: 'num', pre: ['h-complex', 'h-exp'],
+  id: 'h-seq', name: '数列', grade: '数II・B・C', line: 'num', pre: ['h-complex', 'h-exp'],
   pts: [
     ['Σの計算', T`$\sum$ は足し算の略記。公式は $n$ までの和なので、$n-1$ までなら $n$ を $n-1$ に置きかえます。`],
     ['階差と和', T`$b_n=a_{n+1}-a_n$ のとき $n\geqq2$ で $a_n=a_1+\sum_{k=1}^{n-1}b_k$。$S_n$ からは $a_n=S_n-S_{n-1}\ (n\geqq2)$、$a_1=S_1$。**$n=1$ の確認**を忘れずに。`],
@@ -174,7 +174,7 @@ $$${odd ? (k === 1 ? '1\\ |\\ 3,5\\ |\\ 7,9,11\\ |\\ \\cdots' : '1\\ |\\ 3,5,7\\
   ],
 },
 {
-  id: 'h-stat', name: '統計的な推測', grade: '数II・B', line: 'dat', pre: ['h-data', 'h-prob'],
+  id: 'h-stat', name: '統計的な推測', grade: '数II・B・C', line: 'dat', pre: ['h-data', 'h-prob'],
   pts: [
     ['確率変数の変換', T`$E(aX+b)=aE(X)+b$、$V(aX+b)=a^2V(X)$。独立なら $V(X+Y)=V(X)+V(Y)$。`],
     ['二項分布', T`$B(n,p)$ の平均は $np$、分散は $npq$。$n$ が大きいとき、正規分布で近似できます。`],

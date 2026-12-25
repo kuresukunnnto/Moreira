@@ -7,7 +7,7 @@ import { build, rng } from './kit.js';
 import { state } from './store.js';
 export { UNITS, HARD, HARD_BY_ID, WAZA, WAZA_BY_ID, GUIDE };
 export const LINES = { num: '数と式', fun: '関数', geo: '図形', dat: 'データと確率' };
-export const GRADES = ['中1', '中2', '中3', '数I・A', '数II・B'];
+export const GRADES = ['中1', '中2', '中3', '数I・A', '数II・B・C'];
 export const UNIT = Object.fromEntries(UNITS.map(u => [u.id, u]));
 export const GEN = {}; UNITS.forEach(u => u.gens.forEach(g => { GEN[u.id + '.' + g.id] = { u, g }; }));
 WAZA.forEach(w => { if (w.gen) GEN['w.' + w.id] = { u: UNIT[w.unit], g: w.gen, waza: w.id }; });
@@ -43,8 +43,8 @@ export const MOCKS = [
   { id: 'hs-std', name: '高校入試 標準', note: '計算・小問から関数、図形、確率まで', n: 16, min: 50, make: r => [...spread(r, ['signed', 'exprcalc', 'factor', 'root', 'quadeq', 'simul'], 6, [1, 2]), ...spread(r, ['prop', 'linfn', 'parab'], 3, [2, 3]), ...spread(r, ['prob2', 'boxplot', 'sample'], 2, [1, 2]), ...spread(r, ['parallel', 'similar', 'circle', 'pythag', 'solid'], 5, [2, 3])] },
   { id: 'hs-hard', name: '難関高校', note: '難関校向け演習から6題。証明を含むことがあります', n: 6, min: 50, make: r => hardOf(r, 'hs', 6) },
   { id: 'ia', name: '数学I・A', note: '高1範囲を9単元から広く', n: 12, min: 45, make: r => spread(r, byGrade('数I・A'), 12, [1, 2]) },
-  { id: 'iib', name: '数学II・B', note: '高2範囲を9単元から広く', n: 12, min: 50, make: r => spread(r, byGrade('数II・B'), 12, [1, 2]) },
-  { id: 'iab-adv', name: '高校 発展', note: '数I・A・II・Bの発展問題だけ', n: 10, min: 60, make: r => spread(r, byGrade('数I・A', '数II・B'), 10, [3, 4]) },
+  { id: 'iib', name: '数学II・B・C', note: '高2範囲とベクトルから広く', n: 12, min: 50, make: r => spread(r, byGrade('数II・B・C'), 12, [1, 2]) },
+  { id: 'iab-adv', name: '高校 発展', note: '数I・A・II・B・Cの発展問題だけ', n: 10, min: 60, make: r => spread(r, byGrade('数I・A', '数II・B・C'), 10, [3, 4]) },
   { id: 'univ', name: '難関大 文系型', note: '数I・A・II・B範囲の難問4題。証明は自己採点', n: 4, min: 80, make: r => { const p = hardOf(r, 'univ', 1, h => h.rubric), us = new Set(p.map(x => HARD_BY_ID[x.k.slice(5)].unit)); const rest = []; for (const h of r.shuffle(HARD.filter(h => h.set === 'univ' && !h.rubric && h.star >= 2))) if (rest.length < 3 && !us.has(h.unit)) { us.add(h.unit); rest.push({ k: 'hard.' + h.id, seed: 0 }); } return [...rest, ...p]; } },
 ];
 export const makeMock = (m, seed) => m.make(rng(seed));

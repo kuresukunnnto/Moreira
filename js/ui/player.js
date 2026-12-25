@@ -3,8 +3,9 @@ import { $, $$, esc, rich, tex, ansHTML, icon, toast, fmtTime, ask } from './dom
 import { extras, keypadHTML, press } from './keypad.js';
 import { grade, tx } from '../core/expr.js';
 import { problem, choose, newSeed, LV, valid, GEN, GUIDE, wazaOf } from '../core/bank.js';
-import { record, planDone, saveSession, loadSession, toggleFav, isFav, addMock, state } from '../core/store.js';
+import { record, miss, planDone, saveSession, loadSession, toggleFav, isFav, addMock, state } from '../core/store.js';
 import { mountSolid } from './solid.js';
+import { CAUSE, guess } from '../core/weak.js';
 
 let S = null, P = null, inputs = [], active = 0, phase = 'answer', tick = 0, root = null, go = null, solidCtl = null;
 let onFocus = null; document.addEventListener('focusin', e => { if (root && onFocus) onFocus(e); });
@@ -82,6 +83,7 @@ function check() {
 function end(score, right) {
   const r = R(); r.score = score; r.right = right; phase = 'done'; const it = cur();
   record(it.k.startsWith('hard.') ? it.k.slice(5) : it.k, score, { seed: it.seed, sec: r.sec, kind: it.k.startsWith('hard.') ? 'hard' : 'gen' }); persist();
+  if (P.kind === 'gen' && score < 1 && !isSprint()) { r.mid = Date.now() + '-' + S.i; r.c = guess(r); miss(it.k, r.c, r.mid); }
   if (isSprint()) { stamp(right); setTimeout(() => { if (S && !S.done) next(); }, right ? 350 : 900); return; }
   if (right) stamp(true); after(false); acts();
 }
@@ -92,6 +94,7 @@ function after(restored) {
   if (inputs.every(v => !v)) $('.fields', root)?.remove();
   if (restored && r.right) stamp(true);
   el.innerHTML = `<div class="sol"><p class="verdict ${r.right ? 'ok' : ''}">${r.right ? (r.score >= 1 ? '正解' : '正解。やり直して解けました') : P.rubric ? `自己採点 ${Math.round((r.score || 0) * 100)}点` : '解説'}</p>
+    ${r.mid ? `<div class="why"><p>つまずいたのは?</p><div class="chips">${Object.entries(CAUSE).map(([k, [n]]) => `<button class="chip" data-why="${k}" aria-pressed="${r.c === k}">${n}</button>`).join('')}</div></div>` : ''}
     ${P.fields.length ? `<div class="ans"><b>答え</b>${P.fields.map(f => `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${ansHTML(f)}</span>`).join('')}</div>` : ''}
     <ol class="steps">${P.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol>${P.key ? `<div class="keyp"><b>この問題の核心</b><p>${rich(P.key)}</p></div>` : ''}
     ${P.kind === 'gen' ? refs(cur().k) : ''}<p class="more"><a href="#u-${P.u.id}">「${esc(P.u.name)}」の解説を開く</a></p></div>`;
@@ -121,6 +124,7 @@ function bind() {
   root.onclick = async e => {
     const key = e.target.closest('[data-key]'); if (key) { press($('#in' + active, root), key); return; }
     const c = e.target.closest('[data-c]'); if (c && phase === 'answer') { const i = +c.closest('.field').dataset.f; inputs[i] = c.dataset.c; $$('.choice', c.parentElement).forEach(b => b.setAttribute('aria-pressed', b === c)); keep(); return; }
+    const y = e.target.closest('[data-why]'); if (y) { const r = R(); r.c = y.dataset.why; miss(cur().k, r.c, r.mid); $$('[data-why]', root).forEach(b => b.setAttribute('aria-pressed', b === y)); persist(); return; }
     const j = e.target.closest('[data-jump]'); if (j) { keep(); S.i = +j.dataset.jump; show(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'check') check(); else if (a === 'next') { if (isMock()) keep(); next(); } else if (a === 'prev') { keep(); S.i--; show(); }
@@ -156,7 +160,7 @@ function memo(btn) {
 /* ---------- 結果 ---------- */
 function finish() {
   clearInterval(tick);
-  if (isMock()) S.items.forEach((it, i) => { const p = problem(it), r = S.res[i] ||= { inputs: [], tries: 0, hints: 0, sec: 0, score: null }; if (!p.fields.length) return; const g = p.fields.map((f, j) => ['ok', 'near'].includes(grade(r.inputs[j] ?? '', f).r)); r.marks = g; r.score = g.filter(Boolean).length / g.length; r.right = r.score === 1; record(it.k.startsWith('hard.') ? it.k.slice(5) : it.k, r.score, { seed: it.seed, sec: r.sec, kind: it.k.startsWith('hard.') ? 'hard' : 'gen' }); });
+  if (isMock()) S.items.forEach((it, i) => { const p = problem(it), r = S.res[i] ||= { inputs: [], tries: 0, hints: 0, sec: 0, score: null }; if (!p.fields.length) return; const g = p.fields.map((f, j) => ['ok', 'near'].includes(grade(r.inputs[j] ?? '', f).r)); r.marks = g; r.score = g.filter(Boolean).length / g.length; r.right = r.score === 1; if (p.kind === 'gen' && r.score < 1) miss(it.k, guess(r), S.t0 + '-' + i); record(it.k.startsWith('hard.') ? it.k.slice(5) : it.k, r.score, { seed: it.seed, sec: r.sec, kind: it.k.startsWith('hard.') ? 'hard' : 'gen' }); });
   else if (R().score === null) { S.items.pop(); S.res.length = S.items.length; S.i = Math.max(0, S.items.length - 1); }
   if (S.plan && S.res.length === S.items.length && S.res.every(r => r && r.score !== null)) planDone(S.plan);
   S.done = 1; if (isSprint()) { const ok = S.res.filter(r => r && r.right).length, k = 'sprint-' + S.sid; S.best = state().settings[k] || 0; if (ok > S.best) { state().settings[k] = ok; state().settings.t = Date.now(); } }

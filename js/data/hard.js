@@ -4,6 +4,8 @@ import { T, near, equivalent } from '../core/kit.js';
 import { fig } from '../core/fig.js';
 import { h } from './hardkit.js';
 import { MORE } from './hard2.js';
+import { HARD3 } from './hard3.js';
+import { HARD4 } from './hard4.js';
 const rad = d => d * Math.PI / 180;
 const S = (...v) => ({ type: 'set', ...v[0] });
 
@@ -244,5 +246,5 @@ h('u44', 'univ', 'h-diff', 3, 12, '3次の不等式', T`$x\geqq0$ を満たす�
   [T`$f(x)=x^3-3ax^2+4$ の、$x\geqq0$ における最小値を調べます。`, T`$f'(x)=3x(x-2a)$。$a>0$ のとき $x=2a$ で最小。`],
   [T`$f'(x)=3x(x-2a)$。$a\leqq0$ のとき $x\geqq0$ で増加し、$f(x)\geqq f(0)=4>0$ で成り立つ。`, T`$a>0$ のとき $x=2a$ で最小値 $f(2a)=8a^3-12a^3+4=4-4a^3$`, T`$4-4a^3\geqq0$ より $0<a\leqq1$`, T`合わせて $a\leqq1$、最大値は $1$`], '「すべての x で成立」＝「最小値が0以上」。'),
 ];
-export const HARD = [...BASE, ...MORE];
+export const HARD = [...BASE, ...MORE, ...HARD3, ...HARD4];
 export const HARD_BY_ID = Object.fromEntries(HARD.map(p => [p.id, p]));
