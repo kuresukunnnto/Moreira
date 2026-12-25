@@ -1,5 +1,5 @@
 // 画面の切りかえと各ページ
-import { $, $$, esc, rich, tex, icon, toast, ask, copy, saveFile, fmtTime, ansHTML } from './ui/dom.js';
+import { $, $$, esc, rich, tex, icon, toast, ask, copy, saveFile, fmtTime, ansHTML, tabs, tabOf, setTab } from './ui/dom.js';
 import { UNITS, UNIT, GEN, HARD, HARD_BY_ID, WAZA, WAZA_BY_ID, GUIDE, EX, EXNO, EX_SEED, wazaOf, LINES, GRADES, LV, MOCKS, SPRINT, makeMock, makeSet, newSeed, problem, choose, unitKeys, valid } from './core/bank.js';
 import * as store from './core/store.js';
 import * as player from './ui/player.js';
@@ -15,43 +15,37 @@ const neigh = u => { const a = idx[u.line], i = a.indexOf(u); return [a[i - 1], 
 export const go = h => { if (location.hash === '#' + h) route(); else location.hash = '#' + h; };
 const theme = () => { const t = st().settings.theme; if (t) document.documentElement.dataset.theme = t; else if (!window.claude) delete document.documentElement.dataset.theme; $$('iframe').forEach(f => f.contentWindow?.postMessage({ moreiraTheme: document.documentElement.dataset.theme || '' }, '*')); };
 
-/* ---------- 駅名標(単元の看板) ---------- */
-function sign(u, big = false) {
-  const [p, n] = neigh(u), k = store.mastery(u);
-  return `<div class="sign l-${u.line}${big ? ' big' : ''}"><p class="sl"><span class="no">${esc(LINES[u.line])}線</span><span>${u.grade}</span></p><h1>${esc(u.name)}</h1><p class="ss">${ST[store.level(u)]}${k.tried ? `　定着度 ${Math.round(k.m * 100)}%` : ''}</p>
-    <div class="band"><i></i></div><div class="nb">${p ? `<a href="#u-${p.id}">${icon('left')}${esc(p.name)}</a>` : '<span></span>'}${n ? `<a href="#u-${n.id}">${esc(n.name)}${icon('right')}</a>` : '<span></span>'}</div></div>`;
-}
+/* ---------- ホーム ---------- */
 /** 次におすすめの単元 */
 function nextUnit() {
   const s = st(); const last = s.last && UNIT[s.last]; if (last && store.level(last) < 3) return last;
   const g = s.settings.grade || '中1', from = GRADES.indexOf(g); const pool = last ? idx[last.line].concat(UNITS) : UNITS.filter(u => GRADES.indexOf(u.grade) >= from).concat(UNITS); return pool.find(u => store.level(u) < 3) || UNITS[0];
 }
 
-/* ---------- ホーム ---------- */
 function home() {
   const s = st(), u = nextUnit(), d = s.days[store.today()] || { n: 0, ok: 0, sec: 0 }, goal = s.settings.goal, due = store.dueSkills().filter(valid), wr = store.wrongList().filter(k => valid(k.split('#')[0])), ses = player.hasSession(), sk = store.streak();
   const cards = Object.values(s.cards).filter(c => c.due <= Date.now()).length;
-  main.innerHTML = `<div class="hero"><div class="wrap"><div class="brand"><b><span class="wm">Lemma</span><small>数学</small></b><button class="ib" data-go="search" aria-label="単元・公式・問題をさがす">${icon('search')}</button></div>
-    ${!s.settings.grade ? `<div class="pickg"><p>どこから始めますか?</p><div class="chips">${GRADES.map(g => `<button class="chip" data-grade="${g}">${g}</button>`).join('')}</div></div>` : ''}
-    <a class="signlink" href="#u-${u.id}" aria-label="${esc(u.name)}の単元ページへ">${sign(u).replace(/<a href[^>]*>/g, '<span>').replace(/<\/a>/g, '</span>')}</a>
-    <div class="row"><button class="btn lt" data-start="${u.id}">この単元を解く</button><a class="btn gh" href="#u-${u.id}">解説を読む</a></div></div></div>
-  <div class="wrap">
+  const nr = due.length + wr.length, Q = [['復習', 'review', 'data-act="review"', nr], ['公式カード', 'card', 'data-go="cards"', cards], ['診断', 'diag', 'data-act="diag"'], ['計画', 'cal', 'data-go="plan"'], ['問題集', 'book', 'data-go="b"'], ['模試', 'clock', 'data-act="mocks"'], ['難関', 'hard', 'data-go="hard"'], standalone() ? ['図を動かす', 'cube', 'data-go="tools"'] : ['アプリ追加', 'phone', 'data-go="app"']];
+  main.innerHTML = `<div class="hero home"><div class="wrap"><div class="brand"><b><span class="wm">Lemma</span><small>数学</small></b><p class="day"><b>${d.n}</b>/${goal}問${sk ? `<small>${sk}日連続</small>` : ''}</p><button class="ib" data-go="search" aria-label="単元・公式・問題をさがす">${icon('search')}</button></div><div class="dayb" role="img" aria-label="きょうの目標${goal}問のうち${d.n}問"><i style="width:${Math.min(100, d.n / goal * 100)}%"></i></div>
+    ${!s.settings.grade ? `<div class="pickg"><p>どこから始めますか?</p><div class="chips sw">${GRADES.map(g => `<button class="chip" data-grade="${g}">${g}</button>`).join('')}</div></div>` : ''}
+    <div class="next l-${u.line}"><a href="#u-${u.id}"><small>${LINES[u.line]}線　${u.grade}　${ST[store.level(u)]}</small><b>${esc(u.name)}</b></a><button class="btn pri" data-start="${u.id}">解く</button></div></div></div>
+  <div class="wrap board2">
     ${ses ? `<button class="resume" data-go="play"><b>${esc(ses.title)}の続きから</b><span>${ses.more ? `${ses.i + 1}問目` : `${ses.i + 1} / ${ses.items.length}問目`}${ses.limit ? `　残り ${fmtTime(Math.max(0, ses.limit - ses.used))}` : ''}</span></button>` : ''}
-    ${plan.homeCard()}
-    <section class="today"><h2>きょう</h2><div class="goal"><div class="gb" role="img" aria-label="目標${goal}問のうち${d.n}問"><i style="width:${Math.min(100, d.n / goal * 100)}%"></i></div><p><b>${d.n}</b> / ${goal}問${d.n >= goal ? '　目標達成' : ''}${sk ? `　${sk}日連続` : ''}</p></div>
-      <div class="todo"><button data-act="review" ${due.length + wr.length ? '' : 'disabled'}><b>復習する</b><span>${due.length + wr.length ? `復習の時期 ${due.length}種類、解き直し ${wr.length}問` : '解いた問題が、忘れたころにここへ届きます'}</span></button>
-      <button data-go="cards"><b>公式カード</b><span>${cards ? `きょうの分 ${cards}枚` : '公式をめくって覚える'}</span></button><button data-act="diag"><b>実力診断</b><span>単元ごとに1問ずつ解いて、弱点を路線図に表示</span></button>${standalone() ? '' : `<button data-go="app"><b>ホーム画面に追加</b><span>${canPrompt() ? 'ボタン1つで、アプリとして使えます' : 'アプリのように開く手順'}</span></button>`}</div></section>
-    ${tewaza()}
-    <section><h2>路線図</h2><p class="lead">中1から数II・Bまで40単元。色は分野、丸の塗りは定着度です。わからない駅があったら、同じ線を1つ戻りましょう。</p>${map()}</section></div>`;
+    <div class="quick">${Q.map(([n, ic, a, c]) => `<button ${a}>${icon(ic)}<span>${n}</span>${c ? `<em>${c > 99 ? '99+' : c}</em>` : ''}</button>`).join('')}</div>
+    ${plan.homeCard()}${tewaza()}
+    <section class="full"><h2>路線図</h2>${map()}</section></div>`;
+  toGrade();
 }
 /** 日替わりの奥の手 */
 function tewaza() { const g = st().settings.grade, L = WAZA.filter(w => !g || UNIT[w.unit].grade === g || (g === '中3' && UNIT[w.unit].grade.startsWith('中'))), P0 = L.length ? L : WAZA, w = P0[Math.floor(Date.now() / 864e5) % P0.length]; return `<section><h2>きょうの奥の手</h2><a class="wz l-${UNIT[w.unit].line}" href="#w-${w.id}"><b>${esc(w.name)}</b><span>${rich(w.claim)}</span></a></section>`; }
+/** 横に走る路線図。左から中1、右へ進むほど先の学年 */
 function map() {
-  return `<div class="legend">${[0, 1, 2, 3].map(i => `<span><i class="st s${i}"></i>${ST[i]}</span>`).join('')}</div><div class="map"><div class="mh"><span></span>${Object.entries(LINES).map(([l, n]) => `<b class="l-${l}">${n}</b>`).join('')}</div>${GRADES.map((g, gi) => {
-    const cols = Object.keys(LINES).map(l => idx[l].filter(u => u.grade === g)), m = Math.max(...cols.map(c => c.length));
-    return `<div class="zone"><h3>${g.replace('・', '<br>')}</h3>${Object.keys(LINES).map((l, ci) => `<div class="col l-${l} ${gi === 0 ? 'first' : ''} ${gi === GRADES.length - 1 ? 'lastz' : ''}">${cols[ci].map(u => `<a href="#u-${u.id}" class="stn"><i class="st s${store.level(u)}"></i><span>${esc(u.name)}</span></a>`).join('')}${cols[ci].length < m && gi < GRADES.length - 1 ? '<span class="pass"></span>' : ''}</div>`).join('')}</div>`;
-  }).join('')}</div>`;
+  const L = Object.keys(LINES), col = GRADES.map(g => Math.max(...L.map(l => idx[l].filter(u => u.grade === g).length)));
+  return `<div class="hmap" tabindex="0" role="region" aria-label="路線図。横に動かせます"><div class="hm-in" style="grid-template-columns:repeat(${col.reduce((a, b) => a + b)},var(--sw))">${GRADES.map((g, i) => `<b class="hg" data-g="${g}" style="grid-column:span ${col[i]}"><span>${g}</span></b>`).join('')}${L.map(l => { const last = idx[l][idx[l].length - 1]; return GRADES.map((g, i) => { const U = idx[l].filter(u => u.grade === g); return Array.from({ length: col[i] }, (_, k) => { const u = U[k]; return u ? `<a href="#u-${u.id}" class="hs l-${l}${u === idx[l][0] ? ' a' : ''}${u === last ? ' z' : ''}"><i class="st s${store.level(u)}"></i><span>${esc(u.name)}</span></a>` : `<span class="hs l-${l}${GRADES.indexOf(g) > GRADES.indexOf(last.grade) || g === last.grade ? ' no' : ''}" aria-hidden="true"></span>`; }).join(''); }).join(''); }).join('')}</div></div>
+    <div class="legend">${Object.entries(LINES).map(([l, n]) => `<span class="l-${l}"><i class="ln"></i>${n}</span>`).join('')}<span>${[0, 1, 2, 3].map(i => `<i class="st s${i}"></i>`).join('')} 右ほど定着</span></div>`;
 }
+/** 自分の学年のところまで横に送る */
+function toGrade() { const g = st().settings.grade, b = g && $(`.hg[data-g="${g}"]`), m = $('.hmap'); if (b) m.scrollLeft = Math.max(0, b.offsetLeft - 12); }
 
 /* ---------- 単元 ---------- */
 const LAB = { solid: ['solid'], plane: [], linfn: ['function'], prop: ['function'], parab: ['function'], prob2: ['probability'], sample: ['probability'], 'h-prob': ['probability'], similar: ['similar'], pythag: ['solid'], 'h-quadfn': ['graph'], 'h-diff': ['graph'], 'h-int': ['graph'], 'h-exp': ['graph'], 'h-trig2': ['graph'], 'h-coord': ['graph'] };
@@ -59,17 +53,16 @@ const LABS = { function: ['関数シミュレーター', '係数を動かし、�
 function unit(id) {
   const u = UNIT[id]; if (!u) return home(); st().last = id; store.save(); const hs = HARD.filter(h => h.unit === id), labs = LAB[id] || [];
   const wz = WAZA.filter(w => w.unit === id);
-  main.innerHTML = `<div class="hero"><div class="wrap">${topbar()}${sign(u, true)}<div class="row"><button class="btn lt" data-start="${id}">演習をはじめる</button><button class="btn gh" data-act="ten" data-u="${id}">10問テスト</button></div></div></div>
-  <div class="wrap unit l-${u.line}">
-    ${u.pre.length ? `<p class="pre">先に押さえておきたい単元：${u.pre.map(x => `<a href="#u-${x}"><i class="st s${store.level(UNIT[x])}"></i>${esc(UNIT[x].name)}</a>`).join('')}</p>` : ''}
-    <section><h2>ポイント</h2>${u.pts.map(([t, b]) => `<article class="pt"><h3>${esc(t)}</h3><p>${rich(b)}</p></article>`).join('')}</section>
-    <section><h2>公式</h2><dl class="fm">${u.fm.map(([n, f]) => `<div><dt>${esc(n)}</dt><dd>${tex(f)}</dd></div>`).join('')}</dl></section>
-    <section><h2>まちがえやすい所</h2><ul class="ngl">${u.ng.map(t => `<li>${rich(t)}</li>`).join('')}</ul></section>
-    <section><h2>例題</h2><p class="lead">型ごとに、着眼点・解答・注意をまとめています。解けるようになった例題には○をつけて、×と△だけをもう1周。</p>${exRows(EX.filter(e => e.u === u))}</section>
-    ${wz.length ? `<section><h2>奥の手</h2><div class="wzs">${wz.map(wzCard).join('')}</div></section>` : ''}
-    <section class="kinds"><details><summary>種類をしぼって演習する</summary><p class="lead">1つを選ぶと、その種類だけを数字を変えて何度でも解けます。</p><ul class="skills">${u.gens.map(g => { const k = st().skills[u.id + '.' + g.id]; return `<li><button data-skill="${u.id}.${g.id}"><span class="lvt v${g.lv}">${LV[g.lv]}</span><b>${esc(g.name)}</b><span class="mt" aria-label="定着度${Math.round((k?.s || 0) * 100)}%"><i style="width:${(k?.s || 0) * 100}%"></i></span><em>${k ? `${k.ok}/${k.n}` : '未'}</em></button></li>`; }).join('')}</ul></details></section>
-    ${hs.length ? `<section><h2>難関校向け</h2>${hardRows(hs)}</section>` : ''}
-    ${labs.length ? `<section><h2>動かして確かめる</h2><div class="tiles">${labs.map(l => l === 'graph' ? tile('graph', 'グラフ電卓', '式を入れてグラフをかく。係数はスライダーで動かせる') : tile('lab-' + l, ...LABS[l])).join('')}</div></section>` : ''}</div>`;
+  const T = [['read', '解説'], ['ex', `例題<small>${u.gens.length}</small>`], ...(wz.length ? [['wz', `奥の手<small>${wz.length}</small>`]] : []), ['go', '演習']], tb = T.some(t => t[0] === tabOf('u', 'read')) ? tabOf('u', 'read') : 'read';
+  const body = {
+    read: () => `<section><h2>ポイント</h2><div class="shelf read">${u.pts.map(([t, b], i) => `<article class="pt"><h3><small>${i + 1}/${u.pts.length}</small>${esc(t)}</h3><p>${rich(b)}</p></article>`).join('')}</div></section>
+    <section><h2>公式</h2><dl class="fm shelf r2">${u.fm.map(([n, f]) => `<div><dt>${esc(n)}</dt><dd>${tex(f)}</dd></div>`).join('')}</dl></section>
+    <section><h2>まちがえやすい所</h2><ul class="ngl g2">${u.ng.map(t => `<li>${rich(t)}</li>`).join('')}</ul></section>${labs.length ? `<section><h2>動かして確かめる</h2><div class="tiles">${labs.map(l => l === 'graph' ? tile('graph', 'グラフ電卓', '式を入れてグラフをかく') : tile('lab-' + l, ...LABS[l])).join('')}</div></section>` : ''}${u.pre.length ? `<p class="pre">先に押さえておきたい単元：${u.pre.map(x => `<a href="#u-${x}"><i class="st s${store.level(UNIT[x])}"></i>${esc(UNIT[x].name)}</a>`).join('')}</p>` : ''}`,
+    ex: () => exRows(EX.filter(e => e.u === u)),
+    wz: () => `<div class="wzs">${wz.map(wzCard).join('')}</div>`,
+    go: () => `<div class="quick q3"><button data-start="${id}">${icon('drill')}<span>おまかせ</span></button><button data-act="ten" data-u="${id}">${icon('clock')}<span>10問テスト</span></button><button data-go="b-2-${id}">${icon('book')}<span>問題集</span></button></div>${hs.length ? `<section><h2>難関校向け</h2>${hardRows(hs)}</section>` : ''}<section><h2>種類をしぼる</h2><ul class="skills">${u.gens.map(g => { const k = st().skills[u.id + '.' + g.id]; return `<li><button data-skill="${u.id}.${g.id}"><span class="lvt v${g.lv}">${LV[g.lv]}</span><b>${esc(g.name)}</b><span class="mt" aria-label="定着度${Math.round((k?.s || 0) * 100)}%"><i style="width:${(k?.s || 0) * 100}%"></i></span><em>${k ? `${k.ok}/${k.n}` : '未'}</em></button></li>`; }).join('')}</ul></section>`,
+  };
+  main.innerHTML = `<div class="hero slim uh1"><div class="wrap">${topbar()}<div class="uhd l-${u.line}"><p><i class="st s${store.level(u)}"></i>${esc(LINES[u.line])}線　${u.grade}</p><h1>${esc(u.name)}</h1><button class="btn lt" data-start="${id}">解く</button></div><div class="nbs">${neigh(u).map((x, i) => x ? `<a href="#u-${x.id}">${i ? '' : icon('left')}<span>${esc(x.name)}</span>${i ? icon('right') : ''}</a>` : '<span></span>').join('')}</div></div></div>${tabs('u', T, tb)}<div class="wrap unit l-${u.line}">${body[tb]()}</div>`;
 }
 const topbar = (t = '') => `<div class="brand"><button class="ib" data-act="back" aria-label="戻る">${icon('back')}</button><b>${esc(t)}</b><button class="ib" data-go="search" aria-label="さがす">${icon('search')}</button></div>`;
 const tile = (h, t, d) => `<a class="tile" href="#${h}"><b>${esc(t)}</b><span>${esc(d)}</span></a>`;
@@ -79,24 +72,24 @@ const startUnit = (id, extra = {}) => { const u = UNIT[id], keys = unitKeys(u), 
 /* ---------- 例題集 ---------- */
 const MK = ['', '×', '△', '○'], no3 = n => String(n).padStart(3, '0');
 const exRows = L => `<ul class="exl">${L.map(({ k, u, g, no }) => { const m = store.exMark(k); return `<li><a href="#x-${k}" class="l-${u.line}"><span class="exn">${no3(no)}</span><b>${esc(g.name)}</b><span class="lvt v${g.lv}">${LV[g.lv]}</span><em class="mk${m}">${MK[m]}</em></a></li>`; }).join('')}</ul>`;
-let xg = '', xm = -1;
+let xg = '', xm = -1, xu = '';
 function examples() {
-  const g = xg || st().settings.grade || '中1', L = EX.filter(e => e.u.grade === g), done = L.filter(e => store.exMark(e.k) === 3).length, F = L.filter(e => xm < 0 || (xm === 0 ? !store.exMark(e.k) : store.exMark(e.k) === 1 || store.exMark(e.k) === 2));
-  main.innerHTML = head('例題', `型ごとの例題${EX.length}。着眼点から、解答、類題まで`) + `<div class="wrap"><div class="filters"><div class="chips">${GRADES.map(x => `<button class="chip" data-xg="${x}" aria-pressed="${x === g}">${x}</button>`).join('')}</div><div class="chips">${[[-1, 'すべて'], [0, 'まだ読んでいない'], [1, '×と△だけ']].map(([v, n]) => `<button class="chip" data-xm="${v}" aria-pressed="${xm === v}">${n}</button>`).join('')}</div></div>
-    <p class="lead">${g}は${L.length}題、うち${done}題に○。まず問題だけを見て方針を立て、それから指針を開くのがおすすめです。</p>${UNITS.filter(u => u.grade === g).map(u => { const x = F.filter(e => e.u === u); return x.length ? `<section><h2 class="uh l-${u.line}"><a href="#u-${u.id}">${esc(u.name)}</a></h2>${exRows(x)}</section>` : ''; }).join('') || '<p class="empty">あてはまる例題はありません。</p>'}</div>`;
+  const g = xg || st().settings.grade || '中1', US = UNITS.filter(u => u.grade === g), u = US.find(x => x.id === xu) || US.find(x => x.id === st().last) || US[0], L = EX.filter(e => e.u === u), F = L.filter(e => xm < 0 || (xm === 0 ? !store.exMark(e.k) : store.exMark(e.k) === 1 || store.exMark(e.k) === 2)), ok = x => EX.filter(e => e.u === x && store.exMark(e.k) === 3).length;
+  main.innerHTML = head('例題', `型ごとに${EX.length}題。問題を見て、方針を立ててから指針へ`) + `<div class="fbar"><div class="wrap"><div class="chips sw">${GRADES.map(x => `<button class="chip" data-xg="${x}" aria-pressed="${x === g}">${x}</button>`).join('')}</div><div class="chips sw us">${US.map(x => `<button class="chip l-${x.line}" data-xu="${x.id}" aria-pressed="${x === u}">${esc(x.name)}<small>${ok(x)}/${x.gens.length}</small></button>`).join('')}</div></div></div><div class="wrap"><div class="lh"><h2 class="uh l-${u.line}"><a href="#u-${u.id}">${esc(u.name)}</a></h2><select data-xsel aria-label="表示する例題">${[[-1, 'すべて'], [0, 'まだ読んでいない'], [1, '×と△だけ']].map(([v, n]) => `<option value="${v}" ${xm === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${F.length ? exRows(F) : '<p class="empty">あてはまる例題はありません。</p>'}</div>`;
+  { const b = $('.us [aria-pressed=true]'), r = b?.parentElement; if (b) r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.clientWidth) / 2; }
 }
 let xs = {};
 function example(k) {
   if (!GEN[k] || !EXNO[k]) return examples(); const { u, g } = GEN[k], p = problem({ k, seed: xs[k] || EX_SEED }), gd = GUIDE[u.id][g.id], w = wazaOf(k), i = EX.findIndex(e => e.k === k), a = EX[i - 1], b = EX[i + 1], m = store.exMark(k);
-  main.innerHTML = `<div class="hero slim"><div class="wrap">${topbar('')}<p class="exh"><span>例題 ${no3(EXNO[k])}</span>${esc(g.name)}<small>${esc(u.name)}　${LV[g.lv]}</small></p></div></div><div class="wrap ex l-${u.line}">
+  main.innerHTML = `<div class="hero slim"><div class="wrap">${topbar('')}<p class="exh"><span>例題 ${no3(EXNO[k])}</span>${esc(g.name)}<small>${esc(u.name)}　${LV[g.lv]}</small></p></div></div><div class="wrap ex l-${u.line}"><div>
     <div class="q">${rich(p.q)}</div>${p.solid ? '<div class="solid" id="solid"></div>' : p.fig}
     ${p.fields.some(f => f.choices) ? `<ul class="exch">${p.fields.filter(f => f.choices).flatMap(f => f.choices).map(c => `<li>${rich(c)}</li>`).join('')}</ul>` : ''}
-    <section class="gd big"><p><b>指針</b>${rich(gd[0])}</p>${p.hint ? `<p><b>この問題では</b>${rich(p.hint)}</p>` : ''}</section>
+    </div><div><section class="gd big"><p><b>指針</b>${rich(gd[0])}</p>${p.hint ? `<p><b>この問題では</b>${rich(p.hint)}</p>` : ''}</section>
     <details class="exa"><summary>解答を見る</summary><ol class="steps">${p.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol><div class="ans"><b>答え</b>${p.fields.map(f => `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${ansHTML(f)}</span>`).join('')}</div><p class="gd warn"><b>注意</b>${rich(gd[1])}</p></details>
     ${w.map(wzCard).join('')}
     <div class="row"><button class="btn pri" data-skill="${k}">類題を解く</button><button class="btn" data-xs="${k}">別の数字で見る</button></div>
     <div class="exm" role="group" aria-label="この例題の理解度"><span>自分の理解度</span>${[1, 2, 3].map(x => `<button class="mk${x}" data-xk="${k}" data-m="${x}" aria-pressed="${m === x}" aria-label="${['', '解けない', 'あやしい', '自力で解ける'][x]}">${MK[x]}</button>`).join('')}</div>
-    <nav class="pn">${a ? `<a href="#x-${a.k}">${icon('left')}<span>${no3(a.no)} ${esc(a.g.name)}</span></a>` : '<span></span>'}${b ? `<a href="#x-${b.k}"><span>${no3(b.no)} ${esc(b.g.name)}</span>${icon('right')}</a>` : ''}</nav></div>`;
+    </div><nav class="pn">${a ? `<a href="#x-${a.k}">${icon('left')}<span>${no3(a.no)} ${esc(a.g.name)}</span></a>` : '<span></span>'}${b ? `<a href="#x-${b.k}"><span>${no3(b.no)} ${esc(b.g.name)}</span>${icon('right')}</a>` : ''}</nav></div>`;
   if (p.solid) mountSolid($('#solid'), p.solid);
 }
 
@@ -105,19 +98,19 @@ const wzCard = w => `<a class="wz l-${UNIT[w.unit].line}" href="#w-${w.id}"><b>$
 let wf = { g: '', l: '' };
 function waza() {
   const gs = [['', 'すべて'], ['中', '中学'], ['数I・A', '数I・A'], ['数II・B', '数II・B']], L = WAZA.filter(w => { const u = UNIT[w.unit]; return (!wf.g || u.grade.startsWith(wf.g)) && (!wf.l || u.line === wf.l); });
-  main.innerHTML = head('奥の手', `教科書の次の一歩。速く解くための${WAZA.length}の手筋`) + `<div class="wrap"><div class="filters"><div class="chips">${gs.map(([v, n]) => `<button class="chip" data-wg="${v}" aria-pressed="${wf.g === v}">${n}</button>`).join('')}</div><div class="chips">${[['', '全分野'], ...Object.entries(LINES)].map(([v, n]) => `<button class="chip ${v ? 'l-' + v : ''}" data-wl="${v}" aria-pressed="${wf.l === v}">${n}</button>`).join('')}</div></div>
-    <p class="lead">${L.length}個。どれも「使う合図」「なぜ成り立つか」「答案で書いてよいか」まで確かめてから使いましょう。</p>${GRADES.map(g => { const x = L.filter(w => UNIT[w.unit].grade === g); return x.length ? `<section><h2>${g}</h2><div class="wzs">${x.map(wzCard).join('')}</div></section>` : ''; }).join('')}</div>`;
+  main.innerHTML = head('奥の手', `教科書の次の一歩。速く解くための${WAZA.length}の手筋`) + `<div class="wrap"><div class="filters"><div class="chips sw">${gs.map(([v, n]) => `<button class="chip" data-wg="${v}" aria-pressed="${wf.g === v}">${n}</button>`).join('')}</div><div class="chips sw">${[['', '全分野'], ...Object.entries(LINES)].map(([v, n]) => `<button class="chip ${v ? 'l-' + v : ''}" data-wl="${v}" aria-pressed="${wf.l === v}">${n}</button>`).join('')}</div></div>
+    <p class="lead">${L.length}個。横に動かして選べます。「なぜ成り立つか」と「答案で書いてよいか」まで確かめてから使いましょう。</p>${GRADES.map(g => { const x = L.filter(w => UNIT[w.unit].grade === g); return x.length ? `<section><h2>${g}<small>${x.length}</small></h2><div class="shelf wz2 ${x.length > 6 ? 'r2' : ''}">${x.map(wzCard).join('')}</div></section>` : ''; }).join('')}</div>`;
 }
 function wazaPage(id) {
   const w = WAZA_BY_ID[id]; if (!w) return waza(); const u = UNIT[w.unit], i = WAZA.indexOf(w), a = WAZA[i - 1], b = WAZA[i + 1], sk = st().skills[w.drill], p = problem({ k: w.drill, seed: EX_SEED });
-  main.innerHTML = `<div class="hero slim"><div class="wrap">${topbar('')}<p class="exh"><span>奥の手</span>${esc(w.name)}<small>${esc(u.grade)}　${esc(u.name)}</small></p></div></div><div class="wrap wp l-${u.line}">
+  main.innerHTML = `<div class="hero slim"><div class="wrap">${topbar('')}<p class="exh"><span>奥の手</span>${esc(w.name)}<small>${esc(u.grade)}　${esc(u.name)}</small></p></div></div><div class="wrap wp l-${u.line}"><div>
     <section><h2>使う合図</h2><p>${rich(w.cue)}</p></section>
     <div class="claim">${rich(w.claim)}</div>${w.fig}
     <section><h2>なぜ成り立つか</h2><ol class="steps">${w.why.map(s => `<li>${rich(s)}</li>`).join('')}</ol></section>
     ${w.slow ? `<section><h2>ふつうに解くと</h2><p>${rich(w.slow)}</p></section>` : ''}
     <section class="gd warn big"><p><b>答案では</b>${rich(w.note)}</p></section>
-    <section><h2>使ってみる</h2><div class="exq"><div class="q">${rich(p.q)}</div>${p.solid ? '' : p.fig}<details><summary>解き方を見る</summary><ol class="steps">${p.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol><div class="ans"><b>答え</b>${p.fields.map(f => `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${ansHTML(f)}</span>`).join('')}</div></details></div>
-    <div class="row"><button class="btn pri" data-skill="${w.drill}">数字を変えて練習する</button>${w.lab ? `<a class="btn" href="#lab-${w.lab}">立体を動かす</a>` : ''}<a class="btn" href="#u-${u.id}">単元の解説</a></div>${sk ? `<p class="lead">これまで ${sk.n}問中 ${sk.ok}問正解</p>` : ''}</section>
+    </div><div><section><h2>使ってみる</h2><div class="exq"><div class="q">${rich(p.q)}</div>${p.solid ? '' : p.fig}<details><summary>解き方を見る</summary><ol class="steps">${p.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol><div class="ans"><b>答え</b>${p.fields.map(f => `<span>${f.label ? `<i>${esc(f.label)}</i>` : ''}${ansHTML(f)}</span>`).join('')}</div></details></div>
+    <div class="row"><button class="btn pri" data-skill="${w.drill}">数字を変えて練習する</button>${w.lab ? `<a class="btn" href="#lab-${w.lab}">立体を動かす</a>` : ''}<a class="btn" href="#u-${u.id}">単元の解説</a></div>${sk ? `<p class="lead">これまで ${sk.n}問中 ${sk.ok}問正解</p>` : ''}</section></div>
     <nav class="pn">${a ? `<a href="#w-${a.id}">${icon('left')}<span>${esc(a.name)}</span></a>` : '<span></span>'}${b ? `<a href="#w-${b.id}"><span>${esc(b.name)}</span>${icon('right')}</a>` : ''}</nav></div>`;
 }
 function appPage() { main.innerHTML = head('ホーム画面に追加', 'アプリのように、アイコンから開けます') + `<div class="wrap">${installHTML()}</div>`; }
@@ -126,10 +119,10 @@ function appPage() { main.innerHTML = head('ホーム画面に追加', 'アプ�
 let cfg = { units: new Set(), lv: new Set([1, 2]), n: 10 };
 function drill() {
   main.innerHTML = head('演習', `${Object.keys(GEN).length}種類の問題を、数字を変えて何度でも`) + `<div class="wrap">
-    <section><h2>問題集</h2><div class="tiles"><a class="tile" href="#b"><b>番号つき ${TOTAL.toLocaleString()}問</b><span>基礎・標準・応用・最難関の4冊。1問ずつ記録が残る</span></a><a class="tile" href="#hard"><b>難関演習 ${HARD.length}問</b><span>段階ヒントつき。1問にじっくり向き合う</span></a></div></section>
-    <section><h2>模試</h2><p class="lead">時間を計って通しで解き、最後にまとめて採点します。</p><div class="tiles">${tile('lab-kanagawa', ...LABS.kanagawa)}${MOCKS.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
-    <section><h2>60秒 計算ダッシュ</h2><div class="tiles s">${Object.entries(SPRINT).map(([k, [n]]) => `<a class="tile" href="#sprint-${k}"><b>${esc(n)}</b><span>自己ベスト ${st().settings['sprint-' + k] || 0}問</span></a>`).join('')}</div></section>
-    <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>単元</legend>${GRADES.map(g => `<div class="ug"><button type="button" class="chip g" data-all="${g}">${g} すべて</button>${UNITS.filter(u => u.grade === g).map(u => `<button type="button" class="chip l-${u.line}" data-cu="${u.id}" aria-pressed="${cfg.units.has(u.id)}">${esc(u.name)}</button>`).join('')}</div>`).join('')}</fieldset>
+    <section><h2>問題集<small>${TOTAL.toLocaleString()}問</small></h2><div class="spines">${BOOKS.map(b => `<a class="b${b.id}" href="#b-${b.id}"><i>${b.mark}</i><b>${b.name}</b></a>`).join('')}<a class="b5" href="#hard"><i>難</i><b>難関演習</b></a></div></section>
+    <section id="mocks"><h2>模試</h2><div class="shelf">${tile('lab-kanagawa', ...LABS.kanagawa)}${MOCKS.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
+    <section><h2>60秒 計算ダッシュ</h2><div class="shelf sm">${Object.entries(SPRINT).map(([k, [n]]) => `<a class="tile" href="#sprint-${k}"><b>${esc(n)}</b><span>自己ベスト ${st().settings['sprint-' + k] || 0}問</span></a>`).join('')}</div></section>
+    <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>単元</legend>${GRADES.map(g => `<div class="ug sw"><button type="button" class="chip g" data-all="${g}">${g} すべて</button>${UNITS.filter(u => u.grade === g).map(u => `<button type="button" class="chip l-${u.line}" data-cu="${u.id}" aria-pressed="${cfg.units.has(u.id)}">${esc(u.name)}</button>`).join('')}</div>`).join('')}</fieldset>
       <fieldset><legend>レベル</legend><div class="chips">${[1, 2, 3, 4].map(l => `<button type="button" class="chip" data-cl="${l}" aria-pressed="${cfg.lv.has(l)}">${LV[l]}</button>`).join('')}</div></fieldset>
       <fieldset><legend>問題数</legend><div class="chips">${[5, 10, 15, 20, 30].map(n => `<button type="button" class="chip" data-cn="${n}" aria-pressed="${cfg.n === n}">${n}問</button>`).join('')}</div></fieldset>
       <div class="row"><button class="btn pri" data-act="custom" type="button">この内容で解く</button><button class="btn" data-act="sheet" type="button">プリントにする</button></div></form></section></div>`;
@@ -147,12 +140,12 @@ function review() { const wr = store.wrongList().filter(k => valid(k.split('#')[
 function diag(g) { const items = UNITS.filter(u => u.grade === g).flatMap(u => { const ks = unitKeys(u).filter(k => GEN[k].g.lv === 1), k2 = unitKeys(u).filter(k => GEN[k].g.lv === 2); return [ks, k2].filter(a => a.length).map(a => ({ k: a[Math.floor(Math.random() * a.length)], seed: newSeed() })); }); player.start({ mode: 'mock', title: `実力診断 ${g}`, back: 'home', limit: items.length * 150, items }); }
 
 /* ---------- 難関演習 ---------- */
-let hf = { set: '', star: 0, un: false };
+let hf = { set: '', star: 0, un: false, line: '' };
 const hardRows = hs => `<ul class="hard">${hs.map(h => { const r = st().hard[h.id]; return `<li><a href="#h-${h.id}" class="l-${UNIT[h.unit].line}"><span class="stars" aria-label="難度${h.star}">${'★'.repeat(h.star)}</span><b>${esc(h.title)}</b><span class="hm">${esc(UNIT[h.unit].name)}　目安${h.min}分</span><em class="${r ? r.best >= 1 ? 'ok' : 'mid' : ''}">${r ? r.best >= 1 ? '○' : `${Math.round(r.best * 100)}点` : ''}</em></a></li>`; }).join('')}</ul>`;
 function hard() {
-  const L = HARD.filter(h => (!hf.set || h.set === hf.set) && (!hf.star || h.star === hf.star) && (!hf.un || !(st().hard[h.id]?.best >= 1))), done = HARD.filter(h => st().hard[h.id]?.best >= 1).length;
-  main.innerHTML = head('難関校向け演習', '段階ヒントと「核心」つき') + `<div class="wrap"><div class="filters"><div class="chips">${[['', 'すべて'], ['hs', '難関高校'], ['univ', '難関大 I・A・II・B']].map(([v, n]) => `<button class="chip" data-hs="${v}" aria-pressed="${hf.set === v}">${n}</button>`).join('')}</div><div class="chips">${[0, 1, 2, 3].map(n => `<button class="chip" data-hr="${n}" aria-pressed="${hf.star === n}">${n ? '★'.repeat(n) : '難度すべて'}</button>`).join('')}<button class="chip" data-hu aria-pressed="${hf.un}">まだ解けていない</button></div></div>
-    <p class="lead">${L.length}問を表示中。全体では${done} / ${HARD.length}問を解決。まず目安の時間まで粘って、それからヒントを1つずつ開くのがおすすめです。</p>${['hs', 'univ'].map(s => { const x = L.filter(h => h.set === s); return x.length ? `<section><h2>${s === 'hs' ? '難関高校' : '難関大学'}</h2>${hardRows(x)}</section>` : ''; }).join('') || '<p class="empty">条件に合う問題がありません。絞り込みをゆるめてください。</p>'}</div>`;
+  if (!hf.set) hf.set = st().settings.grade?.startsWith('数') ? 'univ' : 'hs'; const S = HARD.filter(h => h.set === hf.set), ls = Object.keys(LINES).filter(l => S.some(h => UNIT[h.unit].line === l)); if (!ls.includes(hf.line)) hf.line = ls[0];
+  const L = S.filter(h => UNIT[h.unit].line === hf.line && (!hf.star || h.star === hf.star) && (!hf.un || !(st().hard[h.id]?.best >= 1))), done = HARD.filter(h => st().hard[h.id]?.best >= 1).length;
+  main.innerHTML = head('難関校向け演習', `${HARD.length}問中 ${done}問を解決。目安の時間まで粘ってから、ヒントを1つずつ`) + `<div class="fbar"><div class="wrap"><div class="chips sw">${[['hs', '難関高校'], ['univ', '難関大']].map(([v, n]) => `<button class="chip" data-hs="${v}" aria-pressed="${hf.set === v}">${n}</button>`).join('')}<span class="vr"></span>${[0, 1, 2, 3].map(n => `<button class="chip" data-hr="${n}" aria-pressed="${hf.star === n}">${n ? '★'.repeat(n) : '難度すべて'}</button>`).join('')}<button class="chip" data-hu aria-pressed="${hf.un}">未解決だけ</button></div></div></div><div class="tabs stick" role="tablist">${ls.map(l => `<button role="tab" class="l-${l}" data-hl="${l}" aria-selected="${hf.line === l}">${LINES[l].replace('と確率', '・確率')}</button>`).join('')}</div><div class="wrap">${L.length ? hardRows(L) : '<p class="empty">条件に合う問題がありません。絞り込みをゆるめてください。</p>'}</div>`;
 }
 
 /* ---------- 記録 ---------- */
@@ -163,13 +156,13 @@ function stats() {
   const now = new Date(), cells = []; for (let i = 97; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate() - i); cells.push([store.today(d), s.days[store.today(d)]?.n || 0]); }
   const weak = Object.entries(s.skills).filter(([k, v]) => GEN[k] && v.s < .6).sort((a, b) => a[1].s - b[1].s).slice(0, 6);
   const row = k => { const [a, b] = k.split('#'), p = problem({ k: a, seed: +b }); return `<li><details><summary><span class="rt l-${p.u.line}"><i class="dot"></i>${esc(p.u.name)}　${esc(p.name)}</span></summary><div class="rb"><div class="q">${rich(p.q)}</div>${p.fig || ''}<div class="row"><button class="btn pri" data-one="${esc(k)}">解く</button>${nt === 'wrong' ? `<button class="btn" data-clear="${esc(k)}">もう大丈夫</button>` : `<button class="btn" data-unfav="${esc(k)}">外す</button>`}</div></div></details></li>`; };
-  main.innerHTML = head('記録') + `<div class="wrap"><div class="tabs" role="tablist">${[['rec', '学習の記録'], ['wrong', `解き直し ${wl.length}`], ['fav', `お気に入り ${fl.length}`]].map(([k, n]) => `<button role="tab" aria-selected="${nt === k}" data-nt="${k}">${n}</button>`).join('')}</div>${nt === 'rec' ? `
+  main.innerHTML = head('記録') + `<div class="wrap"><div class="tabs" role="tablist">${[['rec', '記録'], ['wrong', `解き直し ${wl.length}`], ['fav', `星 ${fl.length}`], ['set', '設定']].map(([k, n]) => `<button role="tab" aria-selected="${nt === k}" data-nt="${k}">${n}</button>`).join('')}</div>${nt === 'rec' ? `
     <section class="nums"><p><b>${tot}</b>解いた問題</p><p><b>${tot ? Math.round(ok / tot * 100) : 0}<small>%</small></b>正答率</p><p><b>${sec >= 3600 ? (sec / 3600).toFixed(1) + '<small>時間</small>' : Math.round(sec / 60) + '<small>分</small>'}</b>解いた時間</p><p><b>${store.streak()}<small>日</small></b>連続</p></section>
     <section><h2>この14週間</h2><div class="cal" role="img" aria-label="日ごとの学習量">${cells.map(([d, n]) => `<i class="c${n === 0 ? 0 : n < 5 ? 1 : n < 15 ? 2 : 3}" title="${d} ${n}問"></i>`).join('')}</div></section>
     <section><h2>分野ごとの定着度</h2><div class="bars">${Object.entries(LINES).map(([l, n]) => { const v = idx[l].reduce((a, u) => a + store.mastery(u).m, 0) / idx[l].length; return `<div class="bar l-${l}"><span>${n}</span><i><b style="width:${v * 100}%"></b></i><em>${Math.round(v * 100)}%</em></div>`; }).join('')}</div></section>
     ${weak.length ? `<section><h2>いま弱いところ</h2><ul class="skills">${weak.map(([k, v]) => `<li><button data-skill="${k}"><span class="lvt v${GEN[k].g.lv}">${LV[GEN[k].g.lv]}</span><b>${esc(GEN[k].u.name)}　${esc(GEN[k].g.name)}</b><span class="mt"><i style="width:${v.s * 100}%"></i></span><em>${v.ok}/${v.n}</em></button></li>`).join('')}</ul></section>` : ''}
-    <section><h2>模試の記録</h2>${s.mocks.length ? `<table class="mk"><thead><tr><th>日付</th><th>模試</th><th>得点</th><th>時間</th></tr></thead><tbody>${s.mocks.slice(0, 20).map(m => `<tr><td>${new Date(m.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}</td><td>${esc(m.name)}</td><td><b>${+m.score}</b>/${+m.max}</td><td>${fmtTime(+m.sec || 0)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">模試を受けると、ここに得点が並びます。<a href="#drill">模試を選ぶ</a></p>'}</section>
-    <section><h2>設定</h2><div class="set"><label>1日の目標<select data-set="goal">${[5, 10, 15, 20, 30, 50].map(n => `<option ${s.settings.goal === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>学年・範囲<select data-set="grade">${['', ...GRADES].map(g => `<option value="${g}" ${s.settings.grade === g ? 'selected' : ''}>${g || '選んでいない'}</option>`).join('')}</select></label><label>画面の明るさ<select data-set="theme">${[['', '端末に合わせる'], ['light', '明るい'], ['dark', '暗い']].map(([v, n]) => `<option value="${v}" ${s.settings.theme === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>数式の入力<select data-set="oskey"><option value="" ${s.settings.oskey ? '' : 'selected'}>専用キーパッド</option><option value="1" ${s.settings.oskey ? 'selected' : ''}>端末のキーボードも使う</option></select></label></div>
+    <section><h2>模試の記録</h2>${s.mocks.length ? `<table class="mk"><thead><tr><th>日付</th><th>模試</th><th>得点</th><th>時間</th></tr></thead><tbody>${s.mocks.slice(0, 20).map(m => `<tr><td>${new Date(m.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}</td><td>${esc(m.name)}</td><td><b>${+m.score}</b>/${+m.max}</td><td>${fmtTime(+m.sec || 0)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">模試を受けると、ここに得点が並びます。<a href="#drill">模試を選ぶ</a></p>'}</section>`
+    : nt === 'set' ? `<section><h2>設定</h2><div class="set"><label>1日の目標<select data-set="goal">${[5, 10, 15, 20, 30, 50].map(n => `<option ${s.settings.goal === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>学年・範囲<select data-set="grade">${['', ...GRADES].map(g => `<option value="${g}" ${s.settings.grade === g ? 'selected' : ''}>${g || '選んでいない'}</option>`).join('')}</select></label><label>画面の明るさ<select data-set="theme">${[['', '端末に合わせる'], ['light', '明るい'], ['dark', '暗い']].map(([v, n]) => `<option value="${v}" ${s.settings.theme === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>数式の入力<select data-set="oskey"><option value="" ${s.settings.oskey ? '' : 'selected'}>専用キーパッド</option><option value="1" ${s.settings.oskey ? 'selected' : ''}>端末のキーボードも使う</option></select></label></div>
       <div class="row"><button class="btn" data-act="export">記録をバックアップ</button><button class="btn" data-act="copyb">バックアップをコピー</button><button class="btn" data-act="import">読み込む</button><button class="btn" data-act="reset">記録を消す</button></div><div id="imp" hidden><textarea id="impt" rows="4" placeholder="バックアップの内容を貼り付け" aria-label="バックアップの内容"></textarea><div class="row"><input type="file" id="impf" accept=".json,application/json" aria-label="バックアップファイル"><button class="btn pri" data-act="doimport">統合する</button></div></div></section>`
     : nt === 'wrong' ? (wl.length ? `<div class="row"><button class="btn pri" data-act="allwrong">まとめて解き直す</button></div><ul class="plist">${wl.slice(0, 40).map(row).join('')}</ul>` : '<p class="empty">間違えた問題が、数字もそのままここに残ります。解き直して正解すると消えます。</p>')
     : (fl.length ? `<ul class="plist">${fl.slice(0, 60).map(row).join('')}</ul>` : '<p class="empty">演習中に星を押すと、その問題をここに残せます。</p>')}</div>`;
@@ -177,7 +170,7 @@ function stats() {
 
 /* ---------- 道具 ---------- */
 function tools() {
-  main.innerHTML = head('道具') + `<div class="wrap"><section><h2>シミュレーター室</h2><div class="tiles">${['function', 'solid', 'probability', 'similar'].map(l => tile('lab-' + l, ...LABS[l])).join('')}${tile('graph', 'グラフ電卓', '好きな式のグラフをかく。文字 a, b, c はスライダーに')}</div></section>
+  main.innerHTML = head('道具') + `<div class="wrap"><section><h2>シミュレーター室</h2><div class="tiles two">${['function', 'solid', 'probability', 'similar'].map(l => tile('lab-' + l, LABS[l][0].replace('シミュレーター', ''), LABS[l][1])).join('')}${tile('graph', 'グラフ電卓', '好きな式のグラフをかく。文字 a, b, c はスライダーに')}</div></section>
     ${standalone() ? '' : `<section><h2>アプリとして使う</h2><div class="tiles">${tile('app', 'ホーム画面に追加', '追加の手順。オフラインでも使えるようになります')}</div></section>`}
     <section><h2>計算機</h2><div class="calc"><input id="ce" placeholder="例：(1+√5)/2、sin(π/3)、log(2,8)" aria-label="計算する式" autocomplete="off" autocapitalize="off"><output id="co" for="ce"></output></div><div class="calc"><input id="pf" inputmode="numeric" placeholder="素因数分解する自然数 例：2026" aria-label="素因数分解する数"><output id="po" for="pf"></output></div></section>
     <section><h2>公式集</h2><div class="row"><a class="btn pri" href="#cards">公式カードで覚える</a></div><input id="fq" class="sq" type="search" placeholder="公式をさがす 例：余弦、面積" aria-label="公式をさがす"><div id="fl">${formulas('')}</div></section></div>`;
@@ -236,25 +229,26 @@ addEventListener('hashchange', route);
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
   if (d.bgo || d.bng) return plan.bookClick(d);
-  if (d.pf || d.pl || d.pall || d.pm || d.pck || d.pgo || d.pact) { if (await plan.click(t, main, go) === 'redraw') { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
+  if (d.pstep || d.pf || d.pl || d.pall || d.pm || d.pck || d.pgo || d.pact) { if (await plan.click(t, main, go) === 'redraw') { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
   if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: `${u.name}　${g.name}`, back: prev === 'stats' || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, more: { keys: [d.skill] }, items: [{ k: d.skill, seed: newSeed() }] }); }
   else if (d.grade) { store.setting('grade', d.grade); home(); } else if (d.mock) { const m = MOCKS.find(x => x.id === d.mock); if (await ask(`${m.name}：${m.n}題・${m.min}分。始めますか?`, '始める')) startMock(d.mock); }
   else if (d.cu) { cfg.units.has(d.cu) ? cfg.units.delete(d.cu) : cfg.units.add(d.cu); t.setAttribute('aria-pressed', cfg.units.has(d.cu)); } else if (d.all) { const us = UNITS.filter(u => u.grade === d.all).map(u => u.id), on = us.every(u => cfg.units.has(u)); us.forEach(u => on ? cfg.units.delete(u) : cfg.units.add(u)); $$('[data-cu]').forEach(b => b.setAttribute('aria-pressed', cfg.units.has(b.dataset.cu))); }
   else if (d.cl) { const l = +d.cl; cfg.lv.has(l) && cfg.lv.size > 1 ? cfg.lv.delete(l) : cfg.lv.add(l); $$('[data-cl]').forEach(b => b.setAttribute('aria-pressed', cfg.lv.has(+b.dataset.cl))); } else if (d.cn) { cfg.n = +d.cn; $$('[data-cn]').forEach(b => b.setAttribute('aria-pressed', b === t)); }
-  else if (d.hs !== undefined) { hf.set = d.hs; hard(); } else if (d.hr) { hf.star = +d.hr; hard(); } else if (d.hu !== undefined) { hf.un = !hf.un; hard(); } else if (d.nt) { nt = d.nt; stats(); }
-  else if (d.xg) { xg = d.xg; examples(); } else if (d.xm) { xm = +d.xm; examples(); } else if (d.xs) { xs[d.xs] = newSeed(); example(d.xs); scrollTo(0, 0); }
+  else if (d.hs !== undefined) { hf.set = d.hs; hard(); } else if (d.hl) { hf.line = d.hl; hard(); } else if (d.hr) { hf.star = +d.hr; hard(); } else if (d.hu !== undefined) { hf.un = !hf.un; hard(); } else if (d.nt) { nt = d.nt; stats(); }
+  else if (d.tb) { const [n, v] = d.tb.split('|'); setTab(n, v); const y = scrollY, r = t.closest('.tabs'), top = r ? r.offsetTop : 0; route(); scrollTo(0, Math.min(y, top)); }
+  else if (d.xg) { xg = d.xg; xu = ''; examples(); } else if (d.xu) { xu = d.xu; examples(); } else if (d.xs) { xs[d.xs] = newSeed(); example(d.xs); scrollTo(0, 0); }
   else if (d.xk) { const m = +d.m === store.exMark(d.xk) ? 0 : +d.m; store.markEx(d.xk, m); $$('[data-xk]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); }
   else if (d.wg !== undefined) { wf.g = d.wg; waza(); } else if (d.wl !== undefined) { wf.l = d.wl; waza(); }
   else if (d.one) { const [k, s] = d.one.split('#'); player.start({ title: nt === 'fav' ? 'お気に入り' : '解き直し', back: 'stats', items: [{ k, seed: +s }] }); } else if (d.clear) { store.clearWrong(d.clear); stats(); } else if (d.unfav) { store.toggleFav(d.unfav); stats(); }
   else if (d.act) ({
-    back: () => { const p = hist.pop(); go(p && p !== 'play' && p !== prev ? p : 'home'); hist.pop(); }, review, install: async () => { if (!await promptInstall()) appPage(); }, diag: async () => { const g = st().settings.grade || '中1'; if (await ask(`${g}の実力診断を始めますか?(学年は「記録」の設定で変えられます)`, '始める')) diag(g); },
+    back: () => { const p = hist.pop(); go(p && p !== 'play' && p !== prev ? p : 'home'); hist.pop(); }, review, mocks: () => { go('drill'); setTimeout(() => $('#mocks')?.scrollIntoView(), 80); }, install: async () => { if (!await promptInstall()) appPage(); }, diag: async () => { const g = st().settings.grade || '中1'; if (await ask(`${g}の実力診断を始めますか?(学年は「記録」の設定で変えられます)`, '始める')) diag(g); },
     ten: () => player.start({ title: UNIT[d.u].name + ' 10問テスト', back: 'u-' + d.u, items: makeSet(unitKeys(UNIT[d.u]), 10) }), custom: () => player.start({ title: '組み合わせ演習', back: 'drill', items: makeSet(cfgKeys(), cfg.n, [...cfg.lv]) }), sheet, print: () => print(),
     allwrong: () => player.start({ title: '解き直し', back: 'stats', items: store.wrongList().filter(k => valid(k.split('#')[0])).slice(0, 20).map(k => { const [a, b] = k.split('#'); return { k: a, seed: +b }; }) }),
     export: () => saveFile(`lemma-${store.today()}.json`, store.exportJSON()), copyb: () => copy(store.exportJSON()), import: () => { $('#imp').hidden = !$('#imp').hidden; }, doimport: async () => { try { const f = $('#impf').files[0]; store.importJSON(f ? await f.text() : $('#impt').value); toast('記録を統合しました'); stats(); } catch (x) { toast(x instanceof SyntaxError ? 'バックアップとして読めませんでした' : x.message); } },
     reset: async () => { if (await ask('この端末の学習記録をすべて消しますか? 元には戻せません。', '消す')) { store.reset(); theme(); stats(); } }, cards, flip: () => { cd.open = true; card(); }, c0: () => { store.rateCard(cd.list[cd.i].id, false); cd.i++; cd.open = false; card(); }, c1: () => { store.rateCard(cd.list[cd.i].id, true); cd.good++; cd.i++; cd.open = false; card(); },
   }[d.act] || (() => {}))();
 });
-document.addEventListener('change', e => { const k = e.target.dataset?.set; if (!k) return; store.setting(k, k === 'goal' ? +e.target.value : e.target.value); theme(); });
+document.addEventListener('change', e => { if (e.target.dataset?.xsel !== undefined) { xm = +e.target.value; examples(); return; } const k = e.target.dataset?.set; if (!k) return; store.setting(k, k === 'goal' ? +e.target.value : e.target.value); theme(); });
 document.addEventListener('input', e => { plan.input(e); const i = e.target.id; if (i === 'ce') gcalc(); else if (i === 'pf') pfac(); else if (i === 'fq') $('#fl').innerHTML = formulas(e.target.value.trim()); });
 onInstallChange(() => { if (prev === 'app') appPage(); else if (prev === 'home') home(); });
 store.onSync(() => { theme(); if (prev !== 'play' && !prev.startsWith('lab-') && !['graph', 'cards', 'search', 'plan'].includes(prev)) route(); });
