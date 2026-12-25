@@ -5,6 +5,8 @@ import * as store from './core/store.js';
 import * as player from './ui/player.js';
 import { compile, tx, parse, evalC } from './core/expr.js';
 import { mountSolid } from './ui/solid.js';
+import * as plan from './ui/plan.js';
+import { TOTAL, BOOKS } from './core/book.js';
 import { installHTML, promptInstall, canPrompt, standalone, onInstallChange } from './ui/install.js';
 const st = store.state, main = $('#main'), nav = $('#nav');
 const ST = ['未学習', '学習中', 'もう少し', '定着'];
@@ -35,6 +37,7 @@ function home() {
     <div class="row"><button class="btn lt" data-start="${u.id}">この単元を解く</button><a class="btn gh" href="#u-${u.id}">解説を読む</a></div></div></div>
   <div class="wrap">
     ${ses ? `<button class="resume" data-go="play"><b>${esc(ses.title)}の続きから</b><span>${ses.more ? `${ses.i + 1}問目` : `${ses.i + 1} / ${ses.items.length}問目`}${ses.limit ? `　残り ${fmtTime(Math.max(0, ses.limit - ses.used))}` : ''}</span></button>` : ''}
+    ${plan.homeCard()}
     <section class="today"><h2>きょう</h2><div class="goal"><div class="gb" role="img" aria-label="目標${goal}問のうち${d.n}問"><i style="width:${Math.min(100, d.n / goal * 100)}%"></i></div><p><b>${d.n}</b> / ${goal}問${d.n >= goal ? '　目標達成' : ''}${sk ? `　${sk}日連続` : ''}</p></div>
       <div class="todo"><button data-act="review" ${due.length + wr.length ? '' : 'disabled'}><b>復習する</b><span>${due.length + wr.length ? `復習の時期 ${due.length}種類、解き直し ${wr.length}問` : '解いた問題が、忘れたころにここへ届きます'}</span></button>
       <button data-go="cards"><b>公式カード</b><span>${cards ? `きょうの分 ${cards}枚` : '公式をめくって覚える'}</span></button><button data-act="diag"><b>実力診断</b><span>単元ごとに1問ずつ解いて、弱点を路線図に表示</span></button>${standalone() ? '' : `<button data-go="app"><b>ホーム画面に追加</b><span>${canPrompt() ? 'ボタン1つで、アプリとして使えます' : 'アプリのように開く手順'}</span></button>`}</div></section>
@@ -71,7 +74,7 @@ function unit(id) {
 const topbar = (t = '') => `<div class="brand"><button class="ib" data-act="back" aria-label="戻る">${icon('back')}</button><b>${esc(t)}</b><button class="ib" data-go="search" aria-label="さがす">${icon('search')}</button></div>`;
 const tile = (h, t, d) => `<a class="tile" href="#${h}"><b>${esc(t)}</b><span>${esc(d)}</span></a>`;
 const head = (t, d = '') => `<div class="phead"><div class="wrap"><h1>${esc(t)}</h1>${d ? `<p>${esc(d)}</p>` : ''}</div></div>`;
-const startUnit = (id, extra = {}) => { const u = UNIT[id], keys = unitKeys(u), never = !store.mastery(u).tried, lvs = never ? [1, 2] : null; player.start({ title: u.name, back: 'u-' + id, more: { keys, lvs }, items: [{ k: choose(keys, never ? [1] : null), seed: newSeed() }], ...extra }); };
+const startUnit = (id, extra = {}) => { const u = UNIT[id], keys = unitKeys(u), never = !store.mastery(u).tried, lvs = never ? [1, 2] : [1, 2, 3]; player.start({ title: u.name, back: 'u-' + id, more: { keys, lvs }, items: [{ k: choose(keys, never ? [1] : null), seed: newSeed() }], ...extra }); };
 
 /* ---------- 例題集 ---------- */
 const MK = ['', '×', '△', '○'], no3 = n => String(n).padStart(3, '0');
@@ -123,11 +126,11 @@ function appPage() { main.innerHTML = head('ホーム画面に追加', 'アプ�
 let cfg = { units: new Set(), lv: new Set([1, 2]), n: 10 };
 function drill() {
   main.innerHTML = head('演習', `${Object.keys(GEN).length}種類の問題を、数字を変えて何度でも`) + `<div class="wrap">
-    <section><h2>難関校向け</h2><div class="tiles"><a class="tile" href="#hard"><b>難関演習 ${HARD.length}問</b><span>段階ヒントつき。1問にじっくり向き合う</span></a></div></section>
+    <section><h2>問題集</h2><div class="tiles"><a class="tile" href="#b"><b>番号つき ${TOTAL.toLocaleString()}問</b><span>基礎・標準・応用・最難関の4冊。1問ずつ記録が残る</span></a><a class="tile" href="#hard"><b>難関演習 ${HARD.length}問</b><span>段階ヒントつき。1問にじっくり向き合う</span></a></div></section>
     <section><h2>模試</h2><p class="lead">時間を計って通しで解き、最後にまとめて採点します。</p><div class="tiles">${tile('lab-kanagawa', ...LABS.kanagawa)}${MOCKS.map(m => `<button class="tile" data-mock="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.note)}</span><em>${m.n}題・${m.min}分</em></button>`).join('')}</div></section>
     <section><h2>60秒 計算ダッシュ</h2><div class="tiles s">${Object.entries(SPRINT).map(([k, [n]]) => `<a class="tile" href="#sprint-${k}"><b>${esc(n)}</b><span>自己ベスト ${st().settings['sprint-' + k] || 0}問</span></a>`).join('')}</div></section>
     <section><h2>自分で組み合わせる</h2><form id="cf"><fieldset><legend>単元</legend>${GRADES.map(g => `<div class="ug"><button type="button" class="chip g" data-all="${g}">${g} すべて</button>${UNITS.filter(u => u.grade === g).map(u => `<button type="button" class="chip l-${u.line}" data-cu="${u.id}" aria-pressed="${cfg.units.has(u.id)}">${esc(u.name)}</button>`).join('')}</div>`).join('')}</fieldset>
-      <fieldset><legend>レベル</legend><div class="chips">${[1, 2, 3].map(l => `<button type="button" class="chip" data-cl="${l}" aria-pressed="${cfg.lv.has(l)}">${LV[l]}</button>`).join('')}</div></fieldset>
+      <fieldset><legend>レベル</legend><div class="chips">${[1, 2, 3, 4].map(l => `<button type="button" class="chip" data-cl="${l}" aria-pressed="${cfg.lv.has(l)}">${LV[l]}</button>`).join('')}</div></fieldset>
       <fieldset><legend>問題数</legend><div class="chips">${[5, 10, 15, 20, 30].map(n => `<button type="button" class="chip" data-cn="${n}" aria-pressed="${cfg.n === n}">${n}問</button>`).join('')}</div></fieldset>
       <div class="row"><button class="btn pri" data-act="custom" type="button">この内容で解く</button><button class="btn" data-act="sheet" type="button">プリントにする</button></div></form></section></div>`;
 }
@@ -225,13 +228,15 @@ let prev = '', hist = [];
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home'; if (prev === 'play' && h !== 'play') player.leave(); if (h !== prev) { hist.push(prev); hist = hist.slice(-30); } prev = h;
   main.onclick = main.oninput = main.onchange = main.onkeydown = main.onmousedown = null; document.body.classList.toggle('playing', h === 'play'); document.body.classList.toggle('lab', h.startsWith('lab-'));
-  const tab = h === 'play' ? '' : /^u-|^home|^search/.test(h) ? 'home' : /^drill|^sprint|^lab-kana/.test(h) ? 'drill' : /^h-|^hard/.test(h) ? 'drill' : /^x(-|$)/.test(h) ? 'x' : /^w(-|$)/.test(h) ? 'w' : /^stats/.test(h) ? 'stats' : 'tools'; $$('a', nav).forEach(a => a.setAttribute('aria-current', a.hash === '#' + tab ? 'page' : 'false'));
-  if (h === 'play') player.render(main, go); else if (h.startsWith('u-')) unit(h.slice(2)); else if (h.startsWith('h-')) { const id = h.slice(2); if (HARD_BY_ID[id]) { hist.pop(); const L = HARD.filter(x => x.set === HARD_BY_ID[id].set), i = L.findIndex(x => x.id === id); history.replaceState(null, '', '#hard'); prev = 'hard'; player.start({ title: '難関校向け', back: 'hard', items: L.slice(i, i + 1).map(x => ({ k: 'hard.' + x.id, seed: 0 })) }); } else hard(); } else if (h.startsWith('x-')) example(h.slice(2)); else if (h.startsWith('w-')) wazaPage(h.slice(2)); else if (h.startsWith('lab-')) lab(h.slice(4)); else if (h.startsWith('sprint-')) { history.replaceState(null, '', '#drill'); prev = 'drill'; startSprint(h.slice(7)); } else ({ home, drill, hard, stats, tools, graph, search, cards, x: examples, w: waza, app: appPage }[h] || home)();
+  const tab = h === 'play' ? '' : /^u-|^home|^search/.test(h) ? 'home' : /^drill|^sprint|^lab-kana/.test(h) ? 'drill' : /^plan/.test(h) ? 'home' : /^h-|^hard|^b(-|$)|^mock/.test(h) ? 'drill' : /^x(-|$)/.test(h) ? 'x' : /^w(-|$)/.test(h) ? 'w' : /^stats/.test(h) ? 'stats' : 'tools'; $$('a', nav).forEach(a => a.setAttribute('aria-current', a.hash === '#' + tab ? 'page' : 'false'));
+  if (h === 'play') player.render(main, go); else if (h.startsWith('u-')) unit(h.slice(2)); else if (h.startsWith('h-')) { const id = h.slice(2); if (HARD_BY_ID[id]) { hist.pop(); const L = HARD.filter(x => x.set === HARD_BY_ID[id].set), i = L.findIndex(x => x.id === id); history.replaceState(null, '', '#hard'); prev = 'hard'; player.start({ title: '難関校向け', back: 'hard', items: L.slice(i, i + 1).map(x => ({ k: 'hard.' + x.id, seed: 0 })) }); } else hard(); } else if (h.startsWith('x-')) example(h.slice(2)); else if (h.startsWith('b-')) { const [, i, ...r] = h.split('-'); plan.book(main, +i, r.join('-')); } else if (h.startsWith('mock-')) { history.replaceState(null, '', '#drill'); prev = 'drill'; drill(); const b = $(`[data-mock="${h.slice(5)}"]`); if (b) b.click(); } else if (h.startsWith('w-')) wazaPage(h.slice(2)); else if (h.startsWith('lab-')) lab(h.slice(4)); else if (h.startsWith('sprint-')) { history.replaceState(null, '', '#drill'); prev = 'drill'; startSprint(h.slice(7)); } else ({ home, drill, hard, stats, tools, graph, search, cards, x: examples, w: waza, b: () => plan.books(main), plan: () => plan.page(main), app: appPage }[h] || home)();
   if (h !== 'play') scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
+  if (d.bgo || d.bng) return plan.bookClick(d);
+  if (d.pf || d.pl || d.pall || d.pm || d.pck || d.pgo || d.pact) { if (await plan.click(t, main, go) === 'redraw') { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
   if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: `${u.name}　${g.name}`, back: prev === 'stats' || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, more: { keys: [d.skill] }, items: [{ k: d.skill, seed: newSeed() }] }); }
   else if (d.grade) { store.setting('grade', d.grade); home(); } else if (d.mock) { const m = MOCKS.find(x => x.id === d.mock); if (await ask(`${m.name}：${m.n}題・${m.min}分。始めますか?`, '始める')) startMock(d.mock); }
   else if (d.cu) { cfg.units.has(d.cu) ? cfg.units.delete(d.cu) : cfg.units.add(d.cu); t.setAttribute('aria-pressed', cfg.units.has(d.cu)); } else if (d.all) { const us = UNITS.filter(u => u.grade === d.all).map(u => u.id), on = us.every(u => cfg.units.has(u)); us.forEach(u => on ? cfg.units.delete(u) : cfg.units.add(u)); $$('[data-cu]').forEach(b => b.setAttribute('aria-pressed', cfg.units.has(b.dataset.cu))); }
@@ -250,8 +255,8 @@ document.addEventListener('click', async e => {
   }[d.act] || (() => {}))();
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.set; if (!k) return; store.setting(k, k === 'goal' ? +e.target.value : e.target.value); theme(); });
-document.addEventListener('input', e => { const i = e.target.id; if (i === 'ce') gcalc(); else if (i === 'pf') pfac(); else if (i === 'fq') $('#fl').innerHTML = formulas(e.target.value.trim()); });
+document.addEventListener('input', e => { plan.input(e); const i = e.target.id; if (i === 'ce') gcalc(); else if (i === 'pf') pfac(); else if (i === 'fq') $('#fl').innerHTML = formulas(e.target.value.trim()); });
 onInstallChange(() => { if (prev === 'app') appPage(); else if (prev === 'home') home(); });
-store.onSync(() => { theme(); if (prev !== 'play' && !prev.startsWith('lab-') && !['graph', 'cards', 'search'].includes(prev)) route(); });
+store.onSync(() => { theme(); if (prev !== 'play' && !prev.startsWith('lab-') && !['graph', 'cards', 'search', 'plan'].includes(prev)) route(); });
 theme(); route(); store.connect();
 if ('serviceWorker' in navigator && !window.claude && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* オフライン機能なしで続行 */ });

@@ -17,7 +17,7 @@ export const EX = []; export const EXNO = {};
 export const EX_SEED = 20260401;
 /** その問題に使える奥の手 */
 export const wazaOf = k => k.startsWith('w.') ? [WAZA_BY_ID[k.slice(2)]] : WAZA.filter(w => w.drill === k);
-export const LV = ['', '基本', '標準', '発展'];
+export const LV = ['', '基本', '標準', '発展', '難関'];
 export const newSeed = () => Math.floor(Math.random() * 2147483646) + 1;
 export const valid = k => k.startsWith('hard.') ? !!HARD_BY_ID[k.slice(5)] : !!GEN[k];
 export function problem({ k, seed }) {
@@ -44,7 +44,7 @@ export const MOCKS = [
   { id: 'hs-hard', name: '難関高校', note: '難関校向け演習から6題。証明を含むことがあります', n: 6, min: 50, make: r => hardOf(r, 'hs', 6) },
   { id: 'ia', name: '数学I・A', note: '高1範囲を9単元から広く', n: 12, min: 45, make: r => spread(r, byGrade('数I・A'), 12, [1, 2]) },
   { id: 'iib', name: '数学II・B', note: '高2範囲を9単元から広く', n: 12, min: 50, make: r => spread(r, byGrade('数II・B'), 12, [1, 2]) },
-  { id: 'iab-adv', name: '高校 発展', note: '数I・A・II・Bの発展問題だけ', n: 10, min: 60, make: r => spread(r, byGrade('数I・A', '数II・B'), 10, [3]) },
+  { id: 'iab-adv', name: '高校 発展', note: '数I・A・II・Bの発展問題だけ', n: 10, min: 60, make: r => spread(r, byGrade('数I・A', '数II・B'), 10, [3, 4]) },
   { id: 'univ', name: '難関大 文系型', note: '数I・A・II・B範囲の難問4題。証明は自己採点', n: 4, min: 80, make: r => { const p = hardOf(r, 'univ', 1, h => h.rubric), us = new Set(p.map(x => HARD_BY_ID[x.k.slice(5)].unit)); const rest = []; for (const h of r.shuffle(HARD.filter(h => h.set === 'univ' && !h.rubric && h.star >= 2))) if (rest.length < 3 && !us.has(h.unit)) { us.add(h.unit); rest.push({ k: 'hard.' + h.id, seed: 0 }); } return [...rest, ...p]; } },
 ];
 export const makeMock = (m, seed) => m.make(rng(seed));

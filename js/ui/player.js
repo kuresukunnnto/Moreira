@@ -3,7 +3,7 @@ import { $, $$, esc, rich, tex, ansHTML, icon, toast, fmtTime, ask } from './dom
 import { extras, keypadHTML, press } from './keypad.js';
 import { grade, tx } from '../core/expr.js';
 import { problem, choose, newSeed, LV, valid, GEN, GUIDE, wazaOf } from '../core/bank.js';
-import { record, saveSession, loadSession, toggleFav, isFav, addMock, state } from '../core/store.js';
+import { record, planDone, saveSession, loadSession, toggleFav, isFav, addMock, state } from '../core/store.js';
 import { mountSolid } from './solid.js';
 
 let S = null, P = null, inputs = [], active = 0, phase = 'answer', tick = 0, root = null, go = null, solidCtl = null;
@@ -158,6 +158,7 @@ function finish() {
   clearInterval(tick);
   if (isMock()) S.items.forEach((it, i) => { const p = problem(it), r = S.res[i] ||= { inputs: [], tries: 0, hints: 0, sec: 0, score: null }; if (!p.fields.length) return; const g = p.fields.map((f, j) => ['ok', 'near'].includes(grade(r.inputs[j] ?? '', f).r)); r.marks = g; r.score = g.filter(Boolean).length / g.length; r.right = r.score === 1; record(it.k.startsWith('hard.') ? it.k.slice(5) : it.k, r.score, { seed: it.seed, sec: r.sec, kind: it.k.startsWith('hard.') ? 'hard' : 'gen' }); });
   else if (R().score === null) { S.items.pop(); S.res.length = S.items.length; S.i = Math.max(0, S.items.length - 1); }
+  if (S.plan && S.res.length === S.items.length && S.res.every(r => r && r.score !== null)) planDone(S.plan);
   S.done = 1; if (isSprint()) { const ok = S.res.filter(r => r && r.right).length, k = 'sprint-' + S.sid; S.best = state().settings[k] || 0; if (ok > S.best) { state().settings[k] = ok; state().settings.t = Date.now(); } }
   if (isMock()) S.mid = logMock(); persist(); results();
 }

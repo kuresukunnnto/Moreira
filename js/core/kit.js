@@ -89,7 +89,7 @@ export function choice(r, right, wrongs) { const all = r.shuffle([right, ...wron
 /** 生成器の返り値を画面・採点用の形にそろえる */
 export function build(gen, seed) {
   let p = null;
-  for (let k = 0; !p && k < 50; k++) p = gen.f(rng(seed + k * 1000003)); // 条件が悪い数値は null が返るので引き直す
+  for (let k = 0; !p && k < 600; k++) p = gen.f(rng(seed + k * 1000003)); // 条件が悪い数値は null が返るので引き直す
   let fields;
   if (Array.isArray(p.a)) fields = p.a.map(x => Array.isArray(x) ? { label: x[0], ans: String(x[1]), unit: x[2] || '', ...(x[3] || {}) } : { label: '', unit: '', ...x });
   else if (p.a && typeof p.a === 'object') fields = [{ label: '', unit: '', ...p.a }];
