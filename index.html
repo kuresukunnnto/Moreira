@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Moreira 数学</title>
+<meta name="claude:search" content="中学1年から高校の数学II・Bまでの40単元を、路線図の形で学べる数学アプリ。解説と公式を読み、数字が毎回変わる問題を専用キーパッドで解くと自動で採点され、途中式つきの解説が出る。難関校向けの演習75問、模試、復習、公式カード、図形や関数のシミュレーターもある。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="中学・高校数学(I・A・II・B)と難関校向け演習の学習アプリ">
+<meta name="theme-color" content="#191d45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="main"><div class="boot"><b>Moreira 数学</b><p>路線図をひらいています</p></div></main>
+<nav id="nav" aria-label="メニュー">
+  <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M17 3v18M7 8c0 5 10 3 10 8"/></svg>路線図</a>
+  <a href="#drill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>演習</a>
+  <a href="#hard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-11 4 6 2-3 6 8z"/></svg>難関</a>
+  <a href="#stats"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></svg>記録</a>
+  <a href="#tools"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M4 20v-9M4 20h9M7 17h.01M12 4h8v8"/></svg>道具</a>
+</nav>
+<div id="toast" role="status"></div>
+<noscript><p style="padding:20px">このアプリはJavaScriptを使います。ブラウザの設定で有効にしてください。</p></noscript>
+<script src="vendor/katex/katex.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

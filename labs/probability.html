@@ -1,0 +1,962 @@
+<!doctype html><html lang="ja"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>確率シミュレーター</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: pick an experiment, set it up, choose the event; then theory (count + table/tree), the live experiment, and the distribution. Practice and sampling are their own tabs. */
+:root {
+  --bg: #edf2ef;
+  --card: #ffffff;
+  --ink: #14221c;
+  --muted: #586860;
+  --rule: #d4ddd8;
+  --accent: #0f7a55;
+  --accent-soft: #e0f0e8;
+  --hit: #e9a21a;
+  --hit-soft: #fcefd2;
+  --miss: #cfd8d3;
+  --red: #d0453a; --white: #f6f6f1; --blue: #2f63d1; --gold: #d8a018;
+  --good: #1f8a5b; --bad: #c8402f;
+  --f-display: "Dela Gothic One", "Zen Kaku Gothic New", system-ui, sans-serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --f-math: "Newsreader", "Times New Roman", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1411; --card: #161e1a; --ink: #e5eee9; --muted: #98aaa1; --rule: #28342e; --accent: #5fd0a2; --accent-soft: #173327;
+    --hit: #f5bd4f; --hit-soft: #3a2e12; --miss: #34413a; --red: #ff7d70; --white: #e9e9e2; --blue: #82a6ff; --gold: #f2c54b; --good: #6fd3a3; --bad: #ff8a7a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1411; --card: #161e1a; --ink: #e5eee9; --muted: #98aaa1; --rule: #28342e; --accent: #5fd0a2; --accent-soft: #173327;
+  --hit: #f5bd4f; --hit-soft: #3a2e12; --miss: #34413a; --red: #ff7d70; --white: #e9e9e2; --blue: #82a6ff; --gold: #f2c54b; --good: #6fd3a3; --bad: #ff8a7a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+.card[hidden], [hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+.wrap {
+  max-width: 860px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 64px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+header h1 { font-family: var(--f-display); font-weight: 400; font-size: 1.7rem; margin: 0; line-height: 1.2; }
+header p { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 16px; min-width: 0; display: grid; gap: 10px; }
+h2 { margin: 0; font-size: 0.78rem; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+button { font: inherit; cursor: pointer; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.tab { flex: none; border: 1px solid var(--rule); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 14px; font-weight: 500; }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 0.86rem; }
+.seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.prm { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.prm > span { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); font-weight: 700; }
+.stepper b { font-family: var(--f-math); font-size: 1.25rem; min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
+.note { font-size: 0.82rem; color: var(--muted); margin: 0; }
+.err { color: var(--bad); font-size: 0.86rem; margin: 0; font-weight: 500; }
+.setup { margin: 0; font-size: 0.92rem; }
+.btn { border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 700; background: var(--accent); color: var(--card); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--rule); font-weight: 500; }
+.btn.small { padding: 5px 10px; font-size: 0.82rem; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, input[type=text], input[type=number] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 5px 8px; min-width: 0; }
+input.expr { flex: 1 1 14em; font-family: var(--f-math); font-size: 1.05rem; }
+input.n { width: 4.5em; text-align: center; font-family: var(--f-math); font-size: 1.05rem; }
+details summary { cursor: pointer; font-size: 0.88rem; font-weight: 700; color: var(--accent); }
+details[open] summary { margin-bottom: 8px; }
+.vars { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
+.vars code { font-family: var(--f-math); font-size: 1rem; color: var(--ink); font-style: italic; }
+
+/* theory */
+.theory { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 18px; align-items: center; }
+.bigp { font-family: var(--f-math); font-size: 2.6rem; font-weight: 600; line-height: 1; color: var(--accent); display: flex; align-items: center; gap: 10px; }
+.bigp .dec { font-family: var(--f-body); font-size: 0.85rem; color: var(--muted); font-weight: 500; line-height: 1.4; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.05; margin: 0 0.1em; }
+.frac span:first-child { border-bottom: 2px solid currentColor; padding: 0 0.15em; }
+.bigp .frac span:first-child { border-bottom-width: 3px; }
+.small .frac { font-size: 0.8em; }
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 5px; font-size: 0.92rem; }
+.m { font-family: var(--f-math); font-size: 1.08em; }
+.hitlist { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hitlist span { font-size: 0.8rem; background: var(--hit-soft); border: 1px solid var(--hit); border-radius: 6px; padding: 0 6px; }
+@media (max-width: 520px) { .theory { grid-template-columns: 1fr; } }
+
+/* grid & tree */
+.vizwrap { overflow-x: auto; }
+table.grid { border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+table.grid th { font-size: 0.78rem; font-weight: 700; color: var(--muted); padding: 2px 4px; white-space: nowrap; }
+table.grid td { min-width: 34px; height: 30px; text-align: center; border-radius: 6px; background: var(--bg); font-family: var(--f-math); font-size: 0.95rem; border: 1px solid var(--rule); padding: 0 3px; white-space: nowrap; }
+table.grid td.hit { background: var(--hit-soft); border-color: var(--hit); font-weight: 600; }
+table.grid td.none { background: transparent; border-color: transparent; color: var(--muted); }
+table.grid td.last { outline: 3px solid var(--accent); outline-offset: -1px; }
+table.grid td.heat { color: var(--ink); }
+.grids { display: flex; flex-wrap: wrap; gap: 14px; }
+.grids .g h3 { margin: 0 0 2px; font-size: 0.8rem; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid var(--rule); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips span { font-size: 0.82rem; border: 1px solid var(--rule); border-radius: 6px; padding: 1px 7px; background: var(--bg); }
+.chips span.hit { background: var(--hit-soft); border-color: var(--hit); font-weight: 700; }
+
+/* simulation */
+.stage { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 70px; padding: 10px; border-radius: 12px; background: var(--bg); }
+.tok { display: grid; justify-items: center; gap: 2px; }
+.tok small { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+.badge { margin-left: auto; font-weight: 700; font-size: 0.9rem; border-radius: 999px; padding: 4px 12px; }
+.badge.hit { background: var(--hit-soft); color: var(--ink); border: 1px solid var(--hit); }
+.badge.miss { background: var(--card); color: var(--muted); border: 1px solid var(--rule); }
+@media (prefers-reduced-motion: no-preference) {
+  .stage.roll .tok svg { animation: roll .35s ease-out; }
+  @keyframes roll { 0% { transform: rotate(-28deg) scale(.7); opacity: .3; } 100% { transform: none; opacity: 1; } }
+}
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.stat { display: grid; gap: 0; }
+.stat span { font-size: 0.75rem; color: var(--muted); font-weight: 700; }
+.stat b { font-family: var(--f-math); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart { min-width: 0; }
+
+/* quiz */
+.qtext { margin: 0; font-size: 1rem; line-height: 1.9; }
+.qfields { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.qfields input { width: 7em; font-family: var(--f-math); font-size: 1.15rem; text-align: center; border-width: 1.5px; }
+.qfields input.right { border-color: var(--good); }
+.qfields input.wrong { border-color: var(--bad); }
+.verdict { font-weight: 700; margin: 0; }
+.verdict.ok { color: var(--good); } .verdict.ng { color: var(--bad); }
+.score { font-size: 0.82rem; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+.box { padding: 10px 12px; border-radius: 10px; background: var(--bg); display: grid; gap: 8px; }
+
+/* sampling */
+.dots { display: flex; flex-wrap: wrap; gap: 3px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--white); border: 1px solid var(--muted); }
+.dots i.k { background: var(--ink); border-color: var(--ink); }
+.dots i.mk { background: var(--red); border-color: var(--red); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>確率シミュレーター</h1>
+    <p>場合の数を表や樹形図で数えて、理論の確率を出す。同じ実験を何千回もくり返して、本当にその割合に近づくかを確かめる。ネットにつながっていなくても動く。</p>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="実験の種類"></nav>
+
+  <div id="labView" class="wrap" style="padding:0;gap:14px">
+    <section class="card" id="setupCard"></section>
+    <section class="card" id="eventCard"></section>
+    <section class="card" id="theoryCard"></section>
+    <section class="card" id="vizCard"></section>
+    <section class="card" id="simCard"></section>
+    <section class="card" id="distCard"></section>
+  </div>
+  <section class="card" id="quizView" hidden></section>
+  <section class="card" id="sampleView" hidden></section>
+</div>
+
+<script>
+/* ================= basics ================= */
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const isPrime = n => { if (!Number.isInteger(n) || n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+function fracH(k, n) { if (k === 0) return "0"; if (k === n) return "1"; const g = gcd(k, n); return `<span class="frac"><span>${k / g}</span><span>${n / g}</span></span>`; }
+function fracRaw(k, n) { return `<span class="frac"><span>${k}</span><span>${n}</span></span>`; }
+const fracT = (k, n) => { if (k === 0) return "0"; if (k === n) return "1"; const g = gcd(k, n); return `${k / g}/${n / g}`; };
+const dec = v => (Math.round(v * 1000) / 1000).toFixed(3);
+const pct = v => (Math.round(v * 1000) / 10) + "%";
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function product(arrs) { return arrs.reduce((acc, a) => acc.flatMap(x => a.map(y => [...x, y])), [[]]); }
+function perms(items, k) { if (k === 0) return [[]]; const out = []; items.forEach((it, i) => { perms(items.filter((_, j) => j !== i), k - 1).forEach(p => out.push([it, ...p])); }); return out; }
+function combs(items, k, start = 0) { if (k === 0) return [[]]; const out = []; for (let i = start; i <= items.length - k; i++) combs(items, k - 1, i + 1).forEach(c => out.push([items[i], ...c])); return out; }
+
+/* ================= experiments =================
+   build(p) returns { outcomes:[{id, label, vars, tok, seq, g}], vars:[[key,label,phrase]], presets, grid, tree, steps, countText, setup, err }
+   Every outcome in the list is equally likely, so the simulation draws uniformly from it. */
+const EXPS = {};
+const HAND = ["グー", "チョキ", "パー"];
+const BEATS = { "グー": "チョキ", "チョキ": "パー", "パー": "グー" };
+
+EXPS.dice = {
+  name: "サイコロ",
+  params: [{ k: "n", label: "サイコロの数", type: "seg", opts: [[1, "1個"], [2, "2個（大・小）"], [3, "3個（A・B・C）"]] }],
+  def: { n: 2 },
+  build(p) {
+    const n = p.n, tuples = product(Array(n).fill([1, 2, 3, 4, 5, 6]));
+    const outcomes = tuples.map((t, i) => {
+      const v = { a: t[0] }; if (n >= 2) v.b = t[1]; if (n === 3) v.c = t[2];
+      v.s = t.reduce((x, y) => x + y, 0); v.p = t.reduce((x, y) => x * y, 1); v.mx = Math.max(...t); v.mn = Math.min(...t); if (n === 2) v.d = Math.abs(t[0] - t[1]);
+      const caps = n === 2 ? ["大", "小"] : n === 3 ? ["A", "B", "C"] : [""];
+      return { id: i, vars: v, label: n === 1 ? String(t[0]) : `(${t.join(", ")})`, tok: t.map((x, j) => ({ t: "die", v: x, cap: caps[j] })), seq: t.map(x => ({ l: String(x) })), g: n === 2 ? [t[0], t[1]] : n === 3 ? [t[0], t[1], t[2]] : null };
+    });
+    const six = [1, 2, 3, 4, 5, 6].map(x => [x, String(x)]);
+    if (n === 1) return { outcomes, steps: ["目"], tree: true, countText: "6 通り",
+      setup: "1つのサイコロを1回投げる",
+      vars: [["a", "出た目", "出る目"]],
+      presets: [
+        { id: "even", label: "偶数", phrase: "偶数の目が出る", test: v => v.a % 2 === 0 },
+        { id: "ge5", label: "5以上", phrase: "5以上の目が出る", test: v => v.a >= 5 },
+        { id: "prime", label: "素数", phrase: "素数の目が出る", test: v => isPrime(v.a) },
+        { id: "div6", label: "6の約数", phrase: "6の約数の目が出る", test: v => 6 % v.a === 0 },
+      ] };
+    if (n === 2) return { outcomes, steps: ["大", "小"], tree: false, countText: "6 × 6 = 36 通り",
+      setup: "大小2つのサイコロを同時に投げる",
+      grid: { rows: six, cols: six, rowTitle: "大", colTitle: "小" },
+      vars: [["a", "大の目", "大きいサイコロの目"], ["b", "小の目", "小さいサイコロの目"], ["s", "和", "出る目の和"], ["d", "差", "出る目の差"], ["p", "積", "出る目の積"], ["mx", "大きい方の目", "大きい方の目"], ["mn", "小さい方の目", "小さい方の目"]],
+      presets: [
+        { id: "sum7", label: "和が7", phrase: "出る目の和が7になる", test: v => v.s === 7 },
+        { id: "sum10", label: "和が10以上", phrase: "出る目の和が10以上になる", test: v => v.s >= 10 },
+        { id: "zoro", label: "同じ目", phrase: "同じ目が出る", test: v => v.a === v.b },
+        { id: "six", label: "少なくとも1つ6", phrase: "少なくとも一方は6の目が出る", test: v => v.a === 6 || v.b === 6, comp: { label: "どちらも6ではない" } },
+        { id: "peven", label: "積が偶数", phrase: "出る目の積が偶数になる", test: v => v.p % 2 === 0, comp: { label: "積が奇数（どちらも奇数）" } },
+        { id: "agtb", label: "大 > 小", phrase: "大きいサイコロの目が小さいサイコロの目より大きくなる", test: v => v.a > v.b },
+        { id: "mul", label: "大が小の倍数", phrase: "大きいサイコロの目が小さいサイコロの目の倍数になる", test: v => v.a % v.b === 0 },
+        { id: "sprime", label: "和が素数", phrase: "出る目の和が素数になる", test: v => isPrime(v.s) },
+      ] };
+    return { outcomes, steps: ["A", "B", "C"], tree: false, countText: "6 × 6 × 6 = 216 通り",
+      setup: "3つのサイコロ A、B、C を同時に投げる",
+      grid: { rows: six, cols: six, groups: six.map(([k]) => [k, `C が ${k}`]), rowTitle: "A", colTitle: "B" },
+      vars: [["a", "Aの目", "A の目"], ["b", "Bの目", "B の目"], ["c", "Cの目", "C の目"], ["s", "和", "出る目の和"], ["p", "積", "出る目の積"], ["mx", "最大の目", "いちばん大きい目"], ["mn", "最小の目", "いちばん小さい目"]],
+      presets: [
+        { id: "sum10", label: "和が10", phrase: "出る目の和が10になる", test: v => v.s === 10 },
+        { id: "zoro3", label: "3つとも同じ", phrase: "3つとも同じ目が出る", test: v => v.a === v.b && v.b === v.c },
+        { id: "diff3", label: "3つとも違う", phrase: "3つとも異なる目が出る", test: v => v.a !== v.b && v.b !== v.c && v.a !== v.c },
+        { id: "six", label: "少なくとも1つ6", phrase: "少なくとも1つは6の目が出る", test: v => v.a === 6 || v.b === 6 || v.c === 6, comp: { label: "どれも6ではない" } },
+        { id: "peven", label: "積が偶数", phrase: "出る目の積が偶数になる", test: v => v.p % 2 === 0, comp: { label: "積が奇数（全部奇数）" } },
+      ] };
+  },
+};
+
+EXPS.coin = {
+  name: "コイン",
+  params: [{ k: "n", label: "硬貨の枚数", type: "num", min: 1, max: 5 }],
+  def: { n: 3 },
+  build(p) {
+    const n = p.n, names = ["A", "B", "C", "D", "E"].slice(0, n);
+    const outcomes = product(Array(n).fill(["表", "裏"])).map((t, i) => {
+      const h = t.filter(x => x === "表").length;
+      return { id: i, vars: { h, t: n - h }, label: t.join(""), tok: t.map((x, j) => ({ t: "coin", v: x, cap: names[j] })), seq: t.map(x => ({ l: x, c: x === "表" ? "h" : "" })), g: n === 2 ? [t[0], t[1]] : null };
+    });
+    const presets = [
+      { id: "h1", label: "表が1枚", phrase: "表が1枚だけ出る", test: v => v.h === 1 },
+      { id: "atl", label: "少なくとも1枚表", phrase: "少なくとも1枚は表が出る", test: v => v.h >= 1, comp: { label: "全部裏" } },
+      { id: "same", label: "全部同じ面", phrase: "全部同じ面が出る", test: v => v.h === 0 || v.h === n },
+      { id: "more", label: "表が裏より多い", phrase: "表が裏より多く出る", test: v => v.h > n - v.h },
+    ];
+    if (n >= 2) presets.splice(1, 0, { id: "h2", label: "表が2枚", phrase: "表がちょうど2枚出る", test: v => v.h === 2 });
+    return { outcomes, steps: names, tree: true, countText: n === 1 ? "2 通り" : `2${" × 2".repeat(n - 1)} = ${2 ** n} 通り`,
+      setup: `${n}枚の硬貨 ${names.join("、")} を同時に投げる`,
+      grid: n === 2 ? { rows: [["表", "表"], ["裏", "裏"]], cols: [["表", "表"], ["裏", "裏"]], rowTitle: "A", colTitle: "B" } : null,
+      vars: [["h", "表の枚数", "表の出る枚数"], ["t", "裏の枚数", "裏の出る枚数"]], presets };
+  },
+};
+
+EXPS.ball = {
+  name: "玉の取り出し",
+  params: [
+    { k: "r", label: "赤玉", type: "num", min: 0, max: 6 },
+    { k: "w", label: "白玉", type: "num", min: 0, max: 6 },
+    { k: "u", label: "青玉", type: "num", min: 0, max: 4 },
+    { k: "k", label: "取り出す数", type: "seg", opts: [[1, "1個"], [2, "2個"], [3, "3個"]] },
+    { k: "mode", label: "取り出し方", type: "seg", opts: [["same", "同時に"], ["noret", "1個ずつ・戻さない"], ["ret", "1個ずつ・戻す"]] },
+  ],
+  def: { r: 3, w: 2, u: 0, k: 2, mode: "same" },
+  build(p) {
+    const balls = [];
+    [["r", "赤", p.r], ["w", "白", p.w], ["u", "青", p.u]].forEach(([c, nm, cnt]) => { for (let i = 1; i <= cnt; i++) balls.push({ c, nm, lab: nm + i }); });
+    const k = p.k, total = balls.length;
+    if (total === 0) return { err: "玉を1個以上入れて。" };
+    if (p.mode !== "ret" && total < k) return { err: `玉が ${k} 個より少ないので取り出せない。` };
+    const draws = p.mode === "same" ? combs(balls, k) : p.mode === "noret" ? perms(balls, k) : product(Array(k).fill(balls));
+    const ordered = p.mode !== "same";
+    const outcomes = draws.map((d, i) => {
+      const v = { r: d.filter(x => x.c === "r").length, w: d.filter(x => x.c === "w").length, u: d.filter(x => x.c === "u").length };
+      return { id: i, vars: v, cols: d.map(x => x.c), label: d.map(x => x.lab).join(ordered ? "→" : "・"), tok: d.map((x, j) => ({ t: "ball", c: x.c, v: x.lab, cap: ordered ? `${j + 1}回目` : "" })), seq: d.map(x => ({ l: x.lab, c: x.c })), g: k === 2 ? [d[0].lab, d[1].lab] : null };
+    });
+    const colorsIn = [["r", "赤"], ["w", "白"], ["u", "青"]].filter(([c]) => p[c] > 0);
+    const presets = [];
+    if (k >= 2) presets.push({ id: "same", label: "全部同じ色", phrase: k === 2 ? "2個とも同じ色になる" : `${k}個とも同じ色になる`, test: v => v.r === k || v.w === k || v.u === k });
+    if (p.r > 0) presets.push({ id: "r1", label: "赤が少なくとも1個", phrase: "赤玉が少なくとも1個ふくまれる", test: v => v.r >= 1, comp: { label: "赤が1個もない" } });
+    if (k === 2 && p.r > 0 && p.w > 0) presets.push({ id: "rw", label: "赤と白が1個ずつ", phrase: "赤玉と白玉が1個ずつになる", test: v => v.r === 1 && v.w === 1 });
+    if (p.r > 0) presets.push({ id: "rall", label: k === 1 ? "赤" : "全部赤", phrase: k === 1 ? "赤玉が出る" : `${k}個とも赤玉になる`, test: v => v.r === k });
+    if (ordered && k >= 2 && p.r > 0) presets.push({ id: "second", label: "2回目が赤", phrase: "2回目に赤玉が出る", test: (v, o) => o.cols[1] === "r" });
+    if (k >= 2 && colorsIn.length >= 2) presets.push({ id: "diffc", label: "色が全部違う", phrase: k === 2 ? "2個の色が異なる" : `${k}個の色がすべて異なる`, test: v => [v.r, v.w, v.u].filter(x => x > 0).length === k });
+    if (!presets.length) presets.push({ id: "any", label: "何かが出る", phrase: "玉が出る", test: () => true });
+    const desc = colorsIn.map(([c, nm]) => `${nm}玉${p[c]}個`).join("、");
+    const how = k === 1 ? "1個の玉を取り出す" : p.mode === "same" ? `同時に${k}個の玉を取り出す` : p.mode === "noret" ? `1個ずつ${k}回、玉を取り出す（取り出した玉は袋に戻さない）` : `1個取り出して色を調べ、袋に戻してからまた取り出すことを${k}回くり返す`;
+    const n = total;
+    const countText = p.mode === "same" ? `${k === 1 ? `${n}` : `（${n}個から${k}個を選ぶ組み合わせ）`} = ${outcomes.length} 通り` : p.mode === "noret" ? `${Array.from({ length: k }, (_, i) => n - i).join(" × ")} = ${outcomes.length} 通り` : `${Array(k).fill(n).join(" × ")} = ${outcomes.length} 通り`;
+    const labs = balls.map(b => [b.lab, b.lab]);
+    return { outcomes, steps: Array.from({ length: k }, (_, i) => ordered ? `${i + 1}回目` : `${i + 1}個目`), tree: ordered && outcomes.length <= 40, countText,
+      setup: `袋の中に${desc}が入っている。この袋から${how}`,
+      grid: k === 2 ? { rows: labs, cols: labs, rowTitle: ordered ? "1回目" : "", colTitle: ordered ? "2回目" : "", tri: p.mode === "same" } : null,
+      vars: [["r", "赤の個数", "取り出した赤玉の個数"], ["w", "白の個数", "取り出した白玉の個数"], ["u", "青の個数", "取り出した青玉の個数"]], presets,
+      note: p.mode === "same" ? "同じ色の玉にも番号をつけて区別して数えるのがコツ（赤1・赤2 は別の玉）。同時に取り出すときは順番を考えない組み合わせで数える。" : "同じ色の玉にも番号をつけて区別して数えるのがコツ。" };
+  },
+};
+
+EXPS.card = {
+  name: "カード",
+  params: [
+    { k: "n", label: "カードの枚数", type: "num", min: 3, max: 9 },
+    { k: "mode", label: "使い方", type: "seg", opts: [["int", "2けたの整数"], ["int3", "3けたの整数"], ["pair", "2枚の組（同時）"]] },
+  ],
+  def: { n: 5, mode: "int" },
+  build(p) {
+    const nums = Array.from({ length: p.n }, (_, i) => i + 1), nm = nums.map(x => [x, String(x)]);
+    const intro = `1から${p.n}までの数字が1つずつ書かれた${p.n}枚のカードがある。`;
+    if (p.mode === "int" || p.mode === "int3") {
+      const d = p.mode === "int" ? 2 : 3;
+      if (p.n < d) return { err: "カードが足りない。" };
+      const outcomes = perms(nums, d).map((t, i) => {
+        const v = { x: t[0], y: t[1], n: d === 2 ? 10 * t[0] + t[1] : 100 * t[0] + 10 * t[1] + t[2] }; if (d === 3) v.z = t[2];
+        return { id: i, vars: v, label: String(v.n), tok: t.map((x, j) => ({ t: "card", v: x, cap: ["百の位", "十の位", "一の位"].slice(3 - d)[j] })), seq: t.map(x => ({ l: String(x) })), g: d === 2 ? [t[0], t[1]] : null };
+      });
+      const presets = [
+        { id: "even", label: "偶数", phrase: "できる整数が偶数になる", test: v => v.n % 2 === 0 },
+        { id: "m3", label: "3の倍数", phrase: "できる整数が3の倍数になる", test: v => v.n % 3 === 0 },
+        { id: "m4", label: "4の倍数", phrase: "できる整数が4の倍数になる", test: v => v.n % 4 === 0 },
+        { id: "big", label: d === 2 ? "30以上" : "300以上", phrase: d === 2 ? "できる整数が30以上になる" : "できる整数が300以上になる", test: v => v.n >= (d === 2 ? 30 : 300) },
+      ];
+      if (d === 2) presets.push({ id: "prime", label: "素数", phrase: "できる整数が素数になる", test: v => isPrime(v.n) });
+      return { outcomes, steps: ["百の位", "十の位", "一の位"].slice(3 - d), tree: outcomes.length <= 40,
+        countText: `${Array.from({ length: d }, (_, i) => p.n - i).join(" × ")} = ${outcomes.length} 通り`,
+        setup: `${intro}このカードをよくきってから1枚ずつ${d}回続けてひき、ひいた順に${d === 2 ? "十の位、一の位" : "百の位、十の位、一の位"}として${d}けたの整数をつくる`,
+        grid: d === 2 ? { rows: nm, cols: nm, rowTitle: "十の位", colTitle: "一の位" } : null,
+        vars: d === 2 ? [["x", "十の位", "十の位の数"], ["y", "一の位", "一の位の数"], ["n", "できる整数", "できる整数"]] : [["x", "百の位", "百の位の数"], ["y", "十の位", "十の位の数"], ["z", "一の位", "一の位の数"], ["n", "できる整数", "できる整数"]],
+        presets };
+    }
+    const outcomes = combs(nums, 2).map((t, i) => ({ id: i, vars: { x: t[0], y: t[1], s: t[0] + t[1], p: t[0] * t[1] }, label: `{${t[0]}, ${t[1]}}`, tok: t.map(x => ({ t: "card", v: x })), seq: t.map(x => ({ l: String(x) })), g: [t[0], t[1]] }));
+    return { outcomes, steps: ["1枚目", "2枚目"], tree: false, countText: `（${p.n}枚から2枚を選ぶ組み合わせ）= ${outcomes.length} 通り`,
+      setup: `${intro}このカードをよくきってから同時に2枚ひく`,
+      grid: { rows: nm, cols: nm, rowTitle: "", colTitle: "", tri: true },
+      vars: [["x", "小さい方", "小さい方のカードの数"], ["y", "大きい方", "大きい方のカードの数"], ["s", "和", "2枚の数の和"], ["p", "積", "2枚の数の積"]],
+      presets: [
+        { id: "seven", label: "和が偶数", phrase: "2枚の数の和が偶数になる", test: v => v.s % 2 === 0 },
+        { id: "p3", label: "積が3の倍数", phrase: "2枚の数の積が3の倍数になる", test: v => v.p % 3 === 0 },
+        { id: "one", label: "1をふくむ", phrase: "1のカードがふくまれる", test: v => v.x === 1, comp: { label: "1をふくまない" } },
+        { id: "s7", label: "和が7以上", phrase: "2枚の数の和が7以上になる", test: v => v.s >= 7 },
+      ] };
+  },
+};
+
+EXPS.lot = {
+  name: "くじ引き",
+  params: [
+    { k: "n", label: "くじの本数", type: "num", min: 3, max: 10 },
+    { k: "k", label: "当たりの本数", type: "num", min: 1, max: 9 },
+    { k: "m", label: "引く人数", type: "seg", opts: [[2, "2人（A・B）"], [3, "3人（A・B・C）"]] },
+  ],
+  def: { n: 5, k: 2, m: 2 },
+  build(p) {
+    if (p.k >= p.n) return { err: "当たりはくじの本数より少なくして。" };
+    if (p.m > p.n) return { err: "くじが人数より少ない。" };
+    const tickets = []; for (let i = 1; i <= p.k; i++) tickets.push({ hit: 1, lab: "当" + i }); for (let i = 1; i <= p.n - p.k; i++) tickets.push({ hit: 0, lab: "は" + i });
+    const people = ["A", "B", "C"].slice(0, p.m);
+    const outcomes = perms(tickets, p.m).map((d, i) => {
+      const v = { A: d[0].hit, B: d[1].hit, H: d.reduce((s, x) => s + x.hit, 0) }; if (p.m === 3) v.C = d[2].hit;
+      return { id: i, vars: v, label: d.map(x => x.lab).join("→"), tok: d.map((x, j) => ({ t: "lot", hit: x.hit, v: x.lab, cap: people[j] })), seq: d.map(x => ({ l: x.lab, c: x.hit ? "h" : "" })), g: p.m === 2 ? [d[0].lab, d[1].lab] : null };
+    });
+    const labs = tickets.map(t => [t.lab, t.lab]);
+    const presets = [
+      { id: "A", label: "A が当たる", phrase: "A が当たりを引く", test: v => v.A === 1 },
+      { id: "B", label: "B が当たる", phrase: "B が当たりを引く", test: v => v.B === 1, note: "A が先に引いても、B が当たる確率は A と同じ。くじは引く順番で有利・不利は変わらない。" },
+    ];
+    if (p.m === 3) presets.push({ id: "C", label: "C が当たる", phrase: "C が当たりを引く", test: v => v.C === 1, note: "何番目に引いても、当たる確率は同じになる。" });
+    if (p.k >= p.m) presets.push({ id: "all", label: "全員当たる", phrase: p.m === 2 ? "2人とも当たりを引く" : "3人とも当たりを引く", test: v => v.H === p.m });
+    presets.push({ id: "atl", label: "少なくとも1人当たる", phrase: "少なくとも1人は当たりを引く", test: v => v.H >= 1, comp: { label: "全員はずれ" } });
+    presets.push({ id: "onlyA", label: "A だけ当たる", phrase: "A だけが当たりを引く", test: v => v.A === 1 && v.H === 1 });
+    return { outcomes, steps: people, tree: outcomes.length <= 40, countText: `${Array.from({ length: p.m }, (_, i) => p.n - i).join(" × ")} = ${outcomes.length} 通り`,
+      setup: `${p.n}本のうち${p.k}本が当たりのくじがある。${people.join("、")} の順に1本ずつくじを引く（引いたくじはもどさない）`,
+      grid: p.m === 2 ? { rows: labs, cols: labs, rowTitle: "A", colTitle: "B" } : null,
+      vars: [["A", "Aの当たり(1/0)", "A の当たりの本数"], ["B", "Bの当たり(1/0)", "B の当たりの本数"], ...(p.m === 3 ? [["C", "Cの当たり(1/0)", "C の当たりの本数"]] : []), ["H", "当たった人数", "当たった人数"]],
+      presets, note: "当たりくじにも番号をつけて区別して数える（当1・当2 は別のくじ）。" };
+  },
+};
+
+EXPS.jan = {
+  name: "じゃんけん",
+  params: [{ k: "m", label: "人数", type: "seg", opts: [[2, "2人（A・B）"], [3, "3人（A・B・C）"]] }],
+  def: { m: 2 },
+  build(p) {
+    const people = ["A", "B", "C"].slice(0, p.m);
+    const outcomes = product(Array(p.m).fill(HAND)).map((t, i) => {
+      const kinds = [...new Set(t)];
+      let win = [];
+      if (kinds.length === 2) { const [x, y] = kinds; const w = BEATS[x] === y ? x : y; win = t.map((h, j) => h === w ? j : -1).filter(j => j >= 0); }
+      const v = { w: win.length, A: win.includes(0) ? 1 : 0, B: win.includes(1) ? 1 : 0 }; if (p.m === 3) v.C = win.includes(2) ? 1 : 0;
+      return { id: i, vars: v, label: t.join("・"), tok: t.map((h, j) => ({ t: "hand", v: h, cap: people[j], win: win.includes(j) })), seq: t.map(h => ({ l: h })), g: p.m === 2 ? [t[0], t[1]] : [t[0], t[1], t[2]] };
+    });
+    const hd = HAND.map(h => [h, h]);
+    const presets = [
+      { id: "aiko", label: "あいこ", phrase: "あいこになる", test: v => v.w === 0 },
+      { id: "Awin", label: "A が勝つ", phrase: "A が勝つ（勝った人の中に A がいる）", test: v => v.A === 1 },
+      { id: "decided", label: "勝負がつく", phrase: "勝負がつく", test: v => v.w > 0, comp: { label: "あいこ" } },
+    ];
+    if (p.m === 3) presets.push({ id: "onlyA", label: "A だけが勝つ", phrase: "A 1人だけが勝つ", test: v => v.A === 1 && v.w === 1 }, { id: "one", label: "1人だけ勝つ", phrase: "1人だけが勝つ", test: v => v.w === 1 });
+    return { outcomes, steps: people, tree: true, countText: `${Array(p.m).fill(3).join(" × ")} = ${outcomes.length} 通り`,
+      setup: `${people.join("、")} の${p.m}人がじゃんけんを1回する`,
+      grid: { rows: hd, cols: hd, groups: p.m === 3 ? HAND.map(h => [h, `C が ${h}`]) : null, rowTitle: "A", colTitle: "B" },
+      vars: [["w", "勝った人数", "勝った人数"], ["A", "Aの勝ち(1/0)", "A の勝ち"], ["B", "Bの勝ち(1/0)", "B の勝ち"], ...(p.m === 3 ? [["C", "Cの勝ち(1/0)", "C の勝ち"]] : [])],
+      presets, note: "3人のときは、出た手が2種類なら勝負がつき、1種類か3種類全部ならあいこになる。" };
+  },
+};
+
+/* ================= events ================= */
+const RELS = [["eq", "="], ["ne", "≠"], ["ge", "≧（以上）"], ["le", "≦（以下）"], ["gt", "＞"], ["lt", "＜"], ["mul", "の倍数"], ["div", "の約数"], ["even", "偶数"], ["odd", "奇数"], ["prime", "素数"]];
+const RELF = { eq: (x, v) => x === v, ne: (x, v) => x !== v, ge: (x, v) => x >= v, le: (x, v) => x <= v, gt: (x, v) => x > v, lt: (x, v) => x < v, mul: (x, v) => v !== 0 && x % v === 0, div: (x, v) => x !== 0 && v % x === 0, even: x => x % 2 === 0, odd: x => Math.abs(x % 2) === 1, prime: x => isPrime(x) };
+const noVal = r => r === "even" || r === "odd" || r === "prime";
+function relLabel(r, v) { return { eq: `= ${v}`, ne: `≠ ${v}`, ge: `≧ ${v}`, le: `≦ ${v}`, gt: `＞ ${v}`, lt: `＜ ${v}`, mul: `が ${v} の倍数`, div: `が ${v} の約数`, even: "が偶数", odd: "が奇数", prime: "が素数" }[r]; }
+function relPhrase(r, v) { return { eq: `が${v}になる`, ne: `が${v}にならない`, ge: `が${v}以上になる`, le: `が${v}以下になる`, gt: `が${v}より大きくなる`, lt: `が${v}より小さくなる`, mul: `が${v}の倍数になる`, div: `が${v}の約数になる`, even: "が偶数になる", odd: "が奇数になる", prime: "が素数になる" }[r]; }
+
+/* tiny safe expression language: a+2b <= 8 かつ a%3 = 0 */
+function compileExpr(src, allowed) {
+  let s = String(src || "").normalize("NFKC").replace(/×/g, "*").replace(/÷/g, "/").replace(/≦/g, "<=").replace(/≧/g, ">=").replace(/≠/g, "!=").replace(/かつ/g, " && ").replace(/または/g, " || ");
+  s = s.replace(/\band\b/g, " && ").replace(/\bor\b/g, " || ");
+  const toks = []; const re = /\s*(\d+(?:\.\d+)?|[A-Za-z]+|<=|>=|!=|==|&&|\|\||[-+*/%()<>=])/y;
+  let m; re.lastIndex = 0;
+  while (re.lastIndex < s.length) {
+    const at = re.lastIndex; m = re.exec(s);
+    if (!m) { if (/^\s*$/.test(s.slice(at))) break; return { err: `「${s.slice(at).trim().slice(0, 6)}」が読めない。使える記号は + − × ÷ % ( ) と = ≠ < > ≦ ≧、かつ、または。` }; }
+    toks.push(m[1]);
+  }
+  if (!toks.length) return { err: "式を入れて。" };
+  const names = [...allowed].sort((a, b) => b.length - a.length);
+  const ex = []; // expand identifiers like "ab" into a * b
+  for (const t of toks) {
+    if (/^[A-Za-z]+$/.test(t) && !allowed.includes(t)) {
+      let rest = t, parts = [];
+      while (rest) { const nm = names.find(x => rest.startsWith(x)); if (!nm) return { err: `「${t}」という文字は使えない。使える文字：${allowed.join("、")}` }; parts.push(nm); rest = rest.slice(nm.length); }
+      parts.forEach((p, i) => { if (i) ex.push("*"); ex.push(p); });
+    } else ex.push(t);
+  }
+  let i = 0;
+  const peek = () => ex[i], take = () => ex[i++];
+  const isAtomStart = t => t !== undefined && (/^\d/.test(t) || /^[A-Za-z]/.test(t) || t === "(");
+  function primary() {
+    const t = take();
+    if (t === undefined) throw "式が途中で終わっている。";
+    if (/^\d/.test(t)) { const v = Number(t); return () => v; }
+    if (/^[A-Za-z]/.test(t)) return o => o[t];
+    if (t === "(") { const e = sum(); if (take() !== ")") throw "かっこが閉じていない。"; return e; }
+    if (t === "-") { const e = primary(); return o => -e(o); }
+    throw `「${t}」の位置がおかしい。`;
+  }
+  function term() {
+    let l = primary();
+    for (;;) {
+      const t = peek();
+      if (t === "*" || t === "/" || t === "%") { take(); const r = primary(), L = l; l = t === "*" ? o => L(o) * r(o) : t === "/" ? o => L(o) / r(o) : o => { const b = r(o); return b === 0 ? NaN : ((L(o) % b) + b) % b; }; }
+      else if (isAtomStart(t)) { const r = primary(), L = l; l = o => L(o) * r(o); }
+      else return l;
+    }
+  }
+  function sum() {
+    let l = term();
+    while (peek() === "+" || peek() === "-") { const t = take(), r = term(), L = l; l = t === "+" ? o => L(o) + r(o) : o => L(o) - r(o); }
+    return l;
+  }
+  const CMP = { "<": (a, b) => a < b - 1e-9, ">": (a, b) => a > b + 1e-9, "<=": (a, b) => a <= b + 1e-9, ">=": (a, b) => a >= b - 1e-9, "=": (a, b) => Math.abs(a - b) < 1e-9, "==": (a, b) => Math.abs(a - b) < 1e-9, "!=": (a, b) => Math.abs(a - b) >= 1e-9 };
+  function cmp() {
+    const first = sum(); const parts = [first], ops = [];
+    while (CMP[peek()]) { ops.push(take()); parts.push(sum()); }
+    if (!ops.length) throw "比べる記号（= や < など）を入れて。例：a + b = 7";
+    return o => { for (let j = 0; j < ops.length; j++) if (!CMP[ops[j]](parts[j](o), parts[j + 1](o))) return false; return true; };
+  }
+  function and() { let l = cmp(); while (peek() === "&&") { take(); const r = cmp(), L = l; l = o => L(o) && r(o); } return l; }
+  function or() { let l = and(); while (peek() === "||") { take(); const r = and(), L = l; l = o => L(o) || r(o); } return l; }
+  try { const fn = or(); if (i < ex.length) throw `「${ex[i]}」の位置がおかしい。`; return { fn }; }
+  catch (e) { return { err: typeof e === "string" ? e : "式が読めない。" }; }
+}
+
+function eventOf(B, ev) {
+  if (!ev || ev.kind === "preset") {
+    const pr = B.presets.find(x => x.id === (ev && ev.id)) || B.presets[0];
+    return { test: o => pr.test(o.vars, o), label: pr.label, phrase: pr.phrase, comp: pr.comp, note: pr.note, key: "p:" + pr.id };
+  }
+  if (ev.kind === "build") {
+    const q = B.vars.find(x => x[0] === ev.q) || B.vars[0], v = Number(ev.v), f = RELF[ev.rel] || RELF.eq;
+    if (!noVal(ev.rel) && !isFinite(v)) return { err: "数を入れて。" };
+    return { test: o => f(o.vars[q[0]], v), label: `${q[1]} ${relLabel(ev.rel, v)}`, phrase: `${q[2]}${relPhrase(ev.rel, v)}`, q: q[0], key: `b:${q[0]}:${ev.rel}:${v}` };
+  }
+  const c = compileExpr(ev.src, B.vars.map(x => x[0]));
+  if (c.err) return { err: c.err };
+  return { test: o => !!c.fn(o.vars), label: ev.src, phrase: `${B.vars.map(x => `${x[2]}を ${x[0]}`).join("、")} とするとき、${ev.src} が成り立つ`, key: "e:" + ev.src };
+}
+
+/* ================= state ================= */
+const TABS = [["dice", "サイコロ"], ["coin", "コイン"], ["ball", "玉の取り出し"], ["card", "カード"], ["lot", "くじ引き"], ["jan", "じゃんけん"], ["sample", "標本調査"], ["quiz", "練習問題"]];
+let S = { tab: "dice", p: {}, ev: {}, dq: {}, heat: false, speed: 10 };
+try { const t = JSON.parse(localStorage.getItem("kakuritsu-sim") || "null"); if (t && typeof t === "object") S = { ...S, ...t }; } catch (e) {}
+for (const k in EXPS) S.p[k] = { ...EXPS[k].def, ...(S.p[k] || {}) };
+const save = () => { try { localStorage.setItem("kakuritsu-sim", JSON.stringify(S)); } catch (e) {} };
+let B = null, E = null, hitArr = [];
+let SIM = { key: "", counts: [], T: 0, H: 0, hist: [], stride: 1, last: null, running: false };
+
+function rebuild() {
+  if (!EXPS[S.tab]) return;
+  B = EXPS[S.tab].build(S.p[S.tab]);
+  if (B.err) { E = null; return; }
+  E = eventOf(B, S.ev[S.tab]);
+  if (E.err) { hitArr = []; return; }
+  hitArr = B.outcomes.map(o => E.test(o));
+  const key = S.tab + JSON.stringify(S.p[S.tab]);
+  if (SIM.key !== key) { stopAuto(); SIM = { key, counts: new Array(B.outcomes.length).fill(0), T: 0, H: 0, hist: [], stride: 1, last: null, running: false }; }
+  else { SIM.H = SIM.counts.reduce((s, c, i) => s + (hitArr[i] ? c : 0), 0); SIM.hist = SIM.T ? [[SIM.T, SIM.H / SIM.T]] : []; SIM.stride = Math.max(1, SIM.stride); }
+}
+
+/* ================= rendering: lab ================= */
+function render() {
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<button type="button" class="tab" data-tab="${k}" aria-pressed="${k === S.tab}">${l}</button>`).join("");
+  const lab = !!EXPS[S.tab];
+  $("labView").hidden = !lab; $("quizView").hidden = S.tab !== "quiz"; $("sampleView").hidden = S.tab !== "sample";
+  if (S.tab === "quiz") { renderQuiz(); return; }
+  if (S.tab === "sample") { renderSample(); return; }
+  rebuild();
+  renderSetup(); renderEvent(); renderTheory(); renderViz(); renderSim(); renderDist();
+}
+
+function renderSetup() {
+  const X = EXPS[S.tab], p = S.p[S.tab];
+  $("setupCard").innerHTML = `<h2>実験の設定</h2><div class="prm">${X.params.map(q => `<span>${q.label}</span>${q.type === "seg"
+    ? `<div class="seg">${q.opts.map(([v, l]) => `<button type="button" data-prm="${q.k}" data-v="${v}" aria-pressed="${String(p[q.k]) === String(v)}">${l}</button>`).join("")}</div>`
+    : `<div class="stepper"><button type="button" data-step="${q.k}" data-d="-1" aria-label="${q.label}を減らす" ${p[q.k] <= q.min ? "disabled" : ""}>−</button><b>${p[q.k]}</b><button type="button" data-step="${q.k}" data-d="1" aria-label="${q.label}を増やす" ${p[q.k] >= q.max ? "disabled" : ""}>＋</button></div>`}`).join("")}</div>
+    ${B && B.err ? `<p class="err">${esc(B.err)}</p>` : `<p class="setup">${esc(B.setup)}。<span class="note">（どの出方も同じ程度に起こるものとする）</span></p>`}`;
+}
+
+function renderEvent() {
+  const c = $("eventCard");
+  if (B.err) { c.innerHTML = ""; c.hidden = true; return; }
+  c.hidden = false;
+  const ev = S.ev[S.tab] || { kind: "preset", id: B.presets[0].id };
+  const bq = ev.kind === "build" ? ev : { q: B.vars[0][0], rel: "eq", v: "" };
+  c.innerHTML = `<h2>調べること（事象）</h2>
+    <div class="seg">${B.presets.map(pr => `<button type="button" data-preset="${pr.id}" aria-pressed="${!!(E && !E.err && E.key === "p:" + pr.id)}">${pr.label}</button>`).join("")}</div>
+    <details ${ev.kind === "build" ? "open" : ""}><summary>条件を選んで作る</summary>
+      <div class="row"><select id="bq" aria-label="何について">${B.vars.map(([k, l]) => `<option value="${k}" ${bq.q === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <select id="brel" aria-label="条件">${RELS.map(([k, l]) => `<option value="${k}" ${bq.rel === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <input type="number" class="n" id="bv" value="${esc(bq.v)}" ${noVal(bq.rel) ? "disabled" : ""} aria-label="数">
+      <button type="button" class="btn small" id="bApply">この条件にする</button></div></details>
+    <details ${ev.kind === "expr" ? "open" : ""}><summary>式で書く（入試の「a + 2b ≦ 8」のような問題用）</summary>
+      <div class="row"><input type="text" class="expr" id="exprIn" value="${esc(ev.kind === "expr" ? ev.src : "")}" placeholder="例：a + 2b <= 8　/　(a + b) % 3 = 0 かつ a > b" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="条件の式">
+      <button type="button" class="btn small" id="eApply">この式にする</button></div>
+      <p class="vars">使える文字：${B.vars.map(([k, l]) => `<code>${k}</code> = ${l}`).join("、")}。% は割った余り（例：(a + b) % 3 = 0 は「3の倍数」）。2b のようにかけ算の記号は省略できる。</p></details>
+    ${E && E.err ? `<p class="err">${esc(E.err)}</p>` : ""}`;
+}
+
+function theoryHTML(B, E, opts = {}) {
+  const N = B.outcomes.length, hits = B.outcomes.filter(o => E.test(o)), k = hits.length;
+  let h = `<ol class="steps">
+    <li>起こりうる場合は全部で <b class="m">${B.countText}</b>。どれも同じ程度に起こる。</li>
+    <li>「${esc(E.label)}」になるのは <b class="m">${k} 通り</b>。${k && k <= 30 ? `<div class="hitlist">${hits.map(o => `<span>${esc(o.label)}</span>`).join("")}</div>` : ""}</li>
+    <li>確率は <span class="m small">${fracRaw(k, N)}${k && k !== N && gcd(k, N) > 1 ? ` = ${fracH(k, N)}` : ""}</span>${k === 0 ? "（決して起こらない）" : k === N ? "（必ず起こる）" : ""}</li>`;
+  if (E.comp && k > 0 && k < N) h += `<li>「少なくとも」は反対を数えると速い：「${esc(E.comp.label)}」は ${N - k} 通りなので、1 − <span class="small">${fracH(N - k, N)}</span> = <span class="small">${fracH(k, N)}</span></li>`;
+  if (E.note) h += `<li>${esc(E.note)}</li>`;
+  if (B.note && !opts.noNote) h += `<li class="note">${esc(B.note)}</li>`;
+  return h + "</ol>";
+}
+function renderTheory() {
+  const c = $("theoryCard");
+  if (B.err || !E || E.err) { c.hidden = true; return; }
+  c.hidden = false;
+  const N = B.outcomes.length, k = hitArr.filter(Boolean).length;
+  c.innerHTML = `<h2>理論の確率</h2><div class="theory"><div class="bigp"><span>${fracH(k, N)}</span><span class="dec">= ${dec(k / N)}<br>${pct(k / N)}</span></div><div>${theoryHTML(B, E)}</div></div>`;
+}
+
+function cellText(o) {
+  if (E.q) return String(o.vars[E.q]);
+  return hitArr[o.id] ? "○" : "";
+}
+function gridHTML(G, groupKey, last) {
+  const map = new Map(); B.outcomes.forEach(o => { if (o.g) map.set(o.g.join("|"), o); });
+  const maxC = Math.max(1, ...SIM.counts);
+  let h = `<table class="grid"><tr><th>${G.rowTitle && G.colTitle ? `${esc(G.rowTitle)}＼${esc(G.colTitle)}` : ""}</th>${G.cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}</tr>`;
+  G.rows.forEach(([rk, rl], ri) => {
+    h += `<tr><th>${esc(rl)}</th>`;
+    G.cols.forEach(([ck], ci) => {
+      if (G.tri && ci <= ri) { h += `<td class="none"></td>`; return; }
+      const key = groupKey === undefined ? `${rk}|${ck}` : `${rk}|${ck}|${groupKey}`;
+      const o = map.get(key);
+      if (!o) { h += `<td class="none">—</td>`; return; }
+      const hit = hitArr[o.id];
+      if (S.heat) { const c = SIM.counts[o.id], a = c / maxC; h += `<td class="heat${hit ? " hit" : ""}${last === o.id ? " last" : ""}" style="background:color-mix(in srgb, var(--accent) ${Math.round(a * 55)}%, var(--bg))" title="${esc(o.label)}：${c}回">${c}</td>`; }
+      else h += `<td class="${hit ? "hit" : ""}${last === o.id ? " last" : ""}" title="${esc(o.label)}">${esc(cellText(o))}</td>`;
+    });
+    h += "</tr>";
+  });
+  return h + "</table>";
+}
+function treeHTML(last) {
+  const root = { ch: new Map() };
+  B.outcomes.forEach(o => { let nd = root; o.seq.forEach(st => { if (!nd.ch.has(st.l)) nd.ch.set(st.l, { lab: st.l, c: st.c || "", ch: new Map() }); nd = nd.ch.get(st.l); }); nd.leaf = o; });
+  let y = 0; const rowH = 22, colW = 64, padL = 14, padT = 26;
+  (function lay(nd, d) {
+    nd.d = d;
+    if (!nd.ch.size) { nd.y = y++; nd.hit = !!(nd.leaf && hitArr[nd.leaf.id]); nd.last = !!(nd.leaf && nd.leaf.id === last); return; }
+    const ys = []; let hit = false, ls = false;
+    for (const c of nd.ch.values()) { lay(c, d + 1); ys.push(c.y); hit = hit || c.hit; ls = ls || c.last; }
+    nd.y = (ys[0] + ys[ys.length - 1]) / 2; nd.hit = hit; nd.last = ls;
+  })(root, 0);
+  const D = B.outcomes[0].seq.length, W = padL + 10 + D * colW + 70, H = padT + y * rowH + 8;
+  const X = d => padL + (d - 1) * colW + 16, Y = r => padT + r * rowH + 6;
+  let g = B.steps.map((s, i) => `<text x="${X(i + 1)}" y="14" font-size="11" font-weight="700" fill="var(--muted)">${esc(s)}</text>`).join("");
+  (function draw(nd) {
+    for (const c of nd.ch.values()) {
+      const x1 = nd.d === 0 ? padL : X(nd.d) + 34, y1 = Y(nd.y), x2 = X(c.d) - 3, y2 = Y(c.y);
+      g += `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${c.last ? "var(--accent)" : c.hit ? "var(--hit)" : "var(--miss)"}" stroke-width="${c.last ? 2.5 : c.hit ? 2 : 1.2}" fill="none"/>`;
+      const col = c.c === "r" ? "var(--red)" : c.c === "u" ? "var(--blue)" : c.c === "h" ? "var(--gold)" : "var(--ink)";
+      g += `<text x="${X(c.d)}" y="${Y(c.y) + 4}" font-size="12.5" font-weight="${c.hit ? 700 : 500}" fill="${col}">${esc(c.lab)}</text>`;
+      if (!c.ch.size && c.hit) g += `<text x="${X(c.d) + 40}" y="${Y(c.y) + 4}" font-size="13" font-weight="700" fill="var(--hit)">○</text>`;
+      draw(c);
+    }
+  })(root);
+  g = `<circle cx="${padL}" cy="${Y(root.y)}" r="3.5" fill="var(--ink)"/>` + g;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="樹形図" style="display:block">${g}</svg>`;
+}
+function renderViz() {
+  const c = $("vizCard");
+  if (B.err || !E || E.err) { c.hidden = true; return; }
+  c.hidden = false;
+  const last = SIM.last ? SIM.last.id : null;
+  let body = "", kind = "";
+  const G = B.grid;
+  if (G && G.groups) { kind = "表"; body = `<div class="grids">${G.groups.map(([gk, gl]) => `<div class="g"><h3>${esc(gl)}</h3>${gridHTML(G, gk, last)}</div>`).join("")}</div>`; }
+  else if (G) { kind = "表"; body = gridHTML(G, undefined, last); }
+  let tree = "";
+  if (B.tree && B.outcomes.length <= 64) tree = treeHTML(last);
+  if (!body && !tree) body = `<div class="chips">${B.outcomes.map(o => `<span class="${hitArr[o.id] ? "hit" : ""}">${esc(o.label)}</span>`).join("")}</div>`;
+  c.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${body && tree ? "表と樹形図" : tree ? "樹形図" : kind || "起こりうる場合"}</h2>
+      ${G ? `<label class="note" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="heat" ${S.heat ? "checked" : ""}> 表に実験の回数を出す</label>` : ""}</div>
+    <div class="legend"><span><i style="background:var(--hit-soft);border-color:var(--hit)"></i>あてはまる場合</span>${SIM.last ? `<span><i style="outline:3px solid var(--accent);outline-offset:-1px"></i>いま出た結果</span>` : ""}${S.heat ? `<span>数字は実験で出た回数（色が濃いほど多い）</span>` : ""}</div>
+    ${body ? `<div class="vizwrap">${body}</div>` : ""}${tree ? `<div class="vizwrap">${tree}</div>` : ""}`;
+}
+
+/* ---------- tokens ---------- */
+const PIPS = { 1: [[2, 2]], 2: [[1, 1], [3, 3]], 3: [[1, 1], [2, 2], [3, 3]], 4: [[1, 1], [3, 1], [1, 3], [3, 3]], 5: [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]], 6: [[1, 1], [3, 1], [1, 2], [3, 2], [1, 3], [3, 3]] };
+function tokSVG(t) {
+  if (t.t === "die") return `<svg width="46" height="46" viewBox="0 0 46 46" aria-label="${t.v}の目"><rect x="2" y="2" width="42" height="42" rx="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>${PIPS[t.v].map(([x, y]) => `<circle cx="${x * 10.5 + 1.5}" cy="${y * 10.5 + 1.5}" r="${t.v === 1 ? 6 : 4.2}" fill="${t.v === 1 ? "var(--red)" : "var(--ink)"}"/>`).join("")}</svg>`;
+  if (t.t === "coin") return `<svg width="46" height="46" viewBox="0 0 46 46" aria-label="${t.v}"><circle cx="23" cy="23" r="20" fill="${t.v === "表" ? "var(--gold)" : "var(--miss)"}" stroke="var(--ink)" stroke-width="1.5"/><text x="23" y="29" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${t.v}</text></svg>`;
+  if (t.t === "ball") { const f = t.c === "r" ? "var(--red)" : t.c === "u" ? "var(--blue)" : "var(--white)"; return `<svg width="46" height="46" viewBox="0 0 46 46" aria-label="${t.v}"><circle cx="23" cy="23" r="19" fill="${f}" stroke="var(--ink)" stroke-width="1.5"/><text x="23" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="${t.c === "w" ? "var(--ink)" : "#fff"}">${esc(t.v)}</text></svg>`; }
+  if (t.t === "card") return `<svg width="38" height="50" viewBox="0 0 38 50" aria-label="${t.v}のカード"><rect x="2" y="2" width="34" height="46" rx="6" fill="var(--card)" stroke="var(--ink)" stroke-width="1.8"/><text x="19" y="33" text-anchor="middle" font-size="22" font-weight="700" font-family="Newsreader, serif" fill="var(--ink)">${t.v}</text></svg>`;
+  if (t.t === "lot") return `<svg width="56" height="40" viewBox="0 0 56 40" aria-label="${t.hit ? "当たり" : "はずれ"}"><rect x="2" y="2" width="52" height="36" rx="7" fill="${t.hit ? "var(--hit-soft)" : "var(--card)"}" stroke="${t.hit ? "var(--hit)" : "var(--ink)"}" stroke-width="1.8"/><text x="28" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${t.hit ? "当たり" : "はずれ"}</text></svg>`;
+  if (t.t === "hand") return `<svg width="54" height="46" viewBox="0 0 54 46" aria-label="${t.v}"><rect x="2" y="2" width="50" height="42" rx="21" fill="${t.win ? "var(--hit-soft)" : "var(--card)"}" stroke="${t.win ? "var(--hit)" : "var(--ink)"}" stroke-width="1.8"/><text x="27" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${t.v}</text></svg>`;
+  return "";
+}
+
+/* ---------- simulation ---------- */
+let rafId = 0;
+function runTrials(n) {
+  if (!B || B.err || !E || E.err) return;
+  const N = B.outcomes.length;
+  for (let j = 0; j < n; j++) {
+    const idx = Math.floor(Math.random() * N);
+    SIM.counts[idx]++; SIM.T++; if (hitArr[idx]) SIM.H++;
+    if (SIM.T % SIM.stride === 0) { SIM.hist.push([SIM.T, SIM.H / SIM.T]); if (SIM.hist.length > 1600) { SIM.hist = SIM.hist.filter((_, i) => i % 2 === 0); SIM.stride *= 2; } }
+    if (j === n - 1) SIM.last = B.outcomes[idx];
+  }
+}
+function stopAuto() { if (SIM) SIM.running = false; cancelAnimationFrame(rafId); }
+function loop() {
+  if (!SIM.running) return;
+  runTrials(S.speed);
+  renderSim(true); renderViz(); renderDist();
+  if (SIM.T >= 1000000) { SIM.running = false; renderSim(); return; }
+  rafId = requestAnimationFrame(loop);
+}
+const cw = id => Math.max(300, Math.min(900, (($(id) && $(id).clientWidth) || 672) - 34));
+function freqChart() {
+  const W = cw("simCard"), H = 220, L = 46, R = 14, T = 14, Bm = 30;
+  const N = B.outcomes.length, th = hitArr.filter(Boolean).length / N;
+  const pts = SIM.hist;
+  if (!pts.length) return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="相対度数の変化"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="var(--muted)">実験するとここに、当てはまった割合の変化が出る。</text></svg>`;
+  const tMax = Math.max(10, SIM.T), X = t => L + (W - L - R) * t / tMax, Y = v => T + (H - T - Bm) * (1 - v);
+  let g = "";
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(tMax * f));
+  ticks.forEach(t => { g += `<text x="${X(t)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${t}</text>`; });
+  g += `<text x="${W - R}" y="${H - 22}" text-anchor="end" font-size="10.5" fill="var(--muted)">回数</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(th)}" y2="${Y(th)}" stroke="var(--hit)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - R}" y="${Y(th) - 6}" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--ink)">理論 ${dec(th)}</text>`;
+  const d = pts.map(([t, v], i) => (i ? "L" : "M") + X(t).toFixed(1) + " " + Y(v).toFixed(1)).join("");
+  g += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const [lt, lv] = pts[pts.length - 1];
+  g += `<circle cx="${X(lt)}" cy="${Y(lv)}" r="4.5" fill="var(--accent)"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="当てはまった割合（相対度数）の変化">${g}</svg>`;
+}
+function renderSim(fromLoop) {
+  const c = $("simCard");
+  if (B.err || !E || E.err) { c.hidden = true; return; }
+  c.hidden = false;
+  const N = B.outcomes.length, th = hitArr.filter(Boolean).length / N, f = SIM.T ? SIM.H / SIM.T : null;
+  const L = SIM.last;
+  const stage = L ? `${L.tok.map(t => `<div class="tok">${t.cap ? `<small>${esc(t.cap)}</small>` : ""}${tokSVG(t)}</div>`).join("")}<span class="badge ${hitArr[L.id] ? "hit" : "miss"}">${hitArr[L.id] ? "あてはまる" : "あてはまらない"}</span>` : `<span class="note">「1回」を押すと実験が始まる。</span>`;
+  if (fromLoop && $("stage")) {
+    $("stage").innerHTML = stage;
+    $("sT").textContent = SIM.T.toLocaleString(); $("sH").textContent = SIM.H.toLocaleString(); $("sF").textContent = f === null ? "—" : dec(f); $("sD").textContent = f === null ? "—" : (f - th >= 0 ? "+" : "−") + dec(Math.abs(f - th));
+    $("fchart").innerHTML = freqChart();
+    return;
+  }
+  c.innerHTML = `<div class="row" style="justify-content:space-between"><h2>実験してみる</h2><span class="note">結果はどれも同じ確率で、でたらめに出る。</span></div>
+    <div class="stage" id="stage">${stage}</div>
+    <div class="row">
+      ${[1, 10, 100, 1000, 10000].map(n => `<button type="button" class="btn ${n === 1 ? "" : "ghost"} small" data-run="${n}" ${SIM.running ? "disabled" : ""}>${n.toLocaleString()}回</button>`).join("")}
+      <button type="button" class="btn small" id="autoBtn">${SIM.running ? "止める" : "自動で続ける"}</button>
+      <select id="speed" aria-label="自動の速さ">${[[1, "ゆっくり"], [10, "ふつう"], [200, "速い"]].map(([v, l]) => `<option value="${v}" ${S.speed === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <button type="button" class="btn ghost small" id="resetBtn">リセット</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>実験の回数</span><b id="sT">${SIM.T.toLocaleString()}</b></div>
+      <div class="stat"><span>あてはまった回数</span><b id="sH">${SIM.H.toLocaleString()}</b></div>
+      <div class="stat"><span>相対度数（割合）</span><b id="sF">${f === null ? "—" : dec(f)}</b></div>
+      <div class="stat"><span>理論の確率とのずれ</span><b id="sD">${f === null ? "—" : (f - th >= 0 ? "+" : "−") + dec(Math.abs(f - th))}</b></div>
+    </div>
+    <div class="chart" id="fchart">${freqChart()}</div>
+    <p class="note">回数が少ないうちは割合が大きくぶれるが、回数を増やすほど理論の確率（点線）に近づいていく。これが「確率」の意味。事象を変えても、それまでの実験結果はそのまま使える。</p>`;
+}
+function renderDist() {
+  const c = $("distCard");
+  if (B.err || !E || E.err) { c.hidden = true; return; }
+  c.hidden = false;
+  const q = B.vars.find(x => x[0] === S.dq[S.tab]) || B.vars.find(x => x[0] === "s") || B.vars[0];
+  const theo = new Map(), sim = new Map();
+  B.outcomes.forEach((o, i) => { const v = o.vars[q[0]]; theo.set(v, (theo.get(v) || 0) + 1); sim.set(v, (sim.get(v) || 0) + SIM.counts[i]); });
+  const keys = [...theo.keys()].sort((a, b) => a - b), N = B.outcomes.length;
+  const W = cw("distCard"), H = 210, L = 40, R = 10, T = 16, Bm = 30;
+  const maxP = Math.max(...keys.map(k => Math.max(theo.get(k) / N, SIM.T ? sim.get(k) / SIM.T : 0)));
+  const yTop = Math.min(1, Math.ceil(maxP * 10 + 0.5) / 10), bw = (W - L - R) / keys.length;
+  const Y = v => T + (H - T - Bm) * (1 - v / yTop);
+  let g = "";
+  for (let i = 0; i <= 4; i++) { const v = yTop * i / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${(Math.round(v * 100) / 100)}</text>`; }
+  keys.forEach((k, i) => {
+    const x = L + i * bw, pt = theo.get(k) / N, ps = SIM.T ? sim.get(k) / SIM.T : 0, w = Math.min(bw * 0.36, 26);
+    g += `<rect x="${x + bw / 2 - w - 1}" y="${Y(pt)}" width="${w}" height="${Y(0) - Y(pt)}" fill="none" stroke="var(--hit)" stroke-width="2"><title>${q[1]} ${k}：理論 ${theo.get(k)}/${N}</title></rect>`;
+    if (SIM.T) g += `<rect x="${x + bw / 2 + 1}" y="${Y(ps)}" width="${w}" height="${Y(0) - Y(ps)}" fill="var(--accent)"><title>${q[1]} ${k}：実験 ${sim.get(k)}回（${dec(ps)}）</title></rect>`;
+    if (keys.length <= 24 || i % Math.ceil(keys.length / 24) === 0) g += `<text x="${x + bw / 2}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">${k}</text>`;
+  });
+  c.innerHTML = `<div class="row" style="justify-content:space-between"><h2>分布（どの値がどのくらい出るか）</h2>
+    <select id="dq" aria-label="分布を見る量">${B.vars.map(([k, l]) => `<option value="${k}" ${q[0] === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    <div class="legend"><span><i style="background:transparent;border:2px solid var(--hit)"></i>理論の確率</span><span><i style="background:var(--accent);border-color:var(--accent)"></i>実験の相対度数${SIM.T ? `（${SIM.T.toLocaleString()}回）` : "（まだ実験していない）"}</span></div>
+    <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${q[1]}の分布">${g}</svg></div>`;
+}
+
+/* ================= practice ================= */
+let QS = { ok: 0, total: 0, kind: "mix" };
+try { const t = JSON.parse(localStorage.getItem("kakuritsu-quiz") || "null"); if (t) QS = { ...QS, ...t }; } catch (e) {}
+const saveQS = () => { try { localStorage.setItem("kakuritsu-quiz", JSON.stringify(QS)); } catch (e) {} };
+let Q = null;
+const QK = [["mix", "全部まぜる"], ["dice", "サイコロ"], ["coin", "コイン"], ["ball", "玉"], ["card", "カード"], ["lot", "くじ"], ["jan", "じゃんけん"], ["est", "標本調査"]];
+function genEventFor(exp, B) {
+  const choices = B.presets.map(pr => ({ kind: "preset", id: pr.id }));
+  if (exp === "dice" && S_tmpN === 2) {
+    choices.push({ kind: "build", q: "s", rel: pick(["eq", "ge", "le", "mul"]), v: 0 });
+    choices.push({ kind: "build", q: "p", rel: "mul", v: pick([3, 4, 6]) });
+    choices.push({ kind: "expr", src: pick(["a + 2b <= 8", "2a + b >= 12", "(a + b) % 4 = 0", "a > 2b", "a - b = 2 または b - a = 2", "a * b <= 6"]) });
+  }
+  const ev = pick(choices);
+  if (ev.kind === "build" && ev.q === "s") ev.v = ev.rel === "mul" ? pick([3, 4, 5]) : ev.rel === "eq" ? ri(3, 11) : ev.rel === "ge" ? ri(8, 11) : ri(3, 6);
+  return ev;
+}
+let S_tmpN = 2;
+function genQ(kind) {
+  const k = kind === "mix" ? pick(["dice", "dice", "coin", "ball", "ball", "card", "lot", "jan", "est"]) : kind;
+  if (k === "est") return genEst();
+  for (let tries = 0; tries < 200; tries++) {
+    let p;
+    if (k === "dice") p = { n: pick([1, 2, 2, 2, 2, 3]) };
+    else if (k === "coin") p = { n: pick([2, 3, 3, 4]) };
+    else if (k === "ball") { const r = ri(1, 4), w = ri(1, 3), u = Math.random() < 0.3 ? ri(1, 2) : 0; p = { r, w, u, k: Math.random() < 0.85 ? 2 : 1, mode: pick(["same", "same", "noret", "ret"]) }; }
+    else if (k === "card") p = { n: ri(3, 6), mode: pick(["int", "int", "pair", "int3"]) };
+    else if (k === "lot") { const n = ri(3, 7); p = { n, k: ri(1, Math.min(3, n - 1)), m: Math.random() < 0.75 ? 2 : 3 }; }
+    else p = { m: pick([2, 3]) };
+    if (k === "card" && p.mode === "int3" && p.n > 5) continue;
+    S_tmpN = p.n;
+    const Bq = EXPS[k].build(p); if (Bq.err) continue;
+    const ev = genEventFor(k, Bq), Eq = eventOf(Bq, ev); if (Eq.err) continue;
+    const N = Bq.outcomes.length, hits = Bq.outcomes.filter(o => Eq.test(o)).length;
+    if (hits === 0 || hits === N) continue;
+    return { kind: k, title: EXPS[k].name, q: `${esc(Bq.setup)}とき、${esc(Eq.phrase)}確率を求めよ。<br><span class="note">ただし、どの出方も同様に確からしいものとする。</span>`,
+      fields: [{ label: "確率", frac: [hits, N] }], explain: theoryHTML(Bq, Eq, { noNote: true }) + (Bq.note ? `<p class="note">${esc(Bq.note)}</p>` : ""),
+      load: () => { S.tab = k; S.p[k] = { ...p }; S.ev[k] = ev; if (ev.kind === "build") S.dq[k] = ev.q; } };
+  }
+  return genQ("dice");
+}
+function genEst() {
+  if (Math.random() < 0.55) {
+    const m = pick([50, 60, 100, 120, 150, 200]), x = ri(3, 12), kk = ri(3, 12), n = x * kk, total = m * kk, white = total - m;
+    if (n > total) return genEst();
+    return { kind: "est", title: "標本調査",
+      q: `箱の中に白玉だけがたくさん入っている。この箱に黒玉を ${m} 個入れてよくかき混ぜた後、無作為に ${n} 個の玉を取り出したところ、黒玉が ${x} 個ふくまれていた。はじめに箱に入っていた白玉は、およそ何個と考えられるか。`,
+      fields: [{ label: "白玉（個）", num: white }],
+      explain: `<ol class="steps"><li>取り出した ${n} 個のうち黒玉は ${x} 個。箱全体でも、黒玉の割合はおよそ ${fracRaw(x, n)} と考える（標本の割合 ≒ 母集団の割合）。</li>
+        <li>箱全体の玉の数を N 個とすると、${m} : N = ${x} : ${n}　→　N = ${m} × ${n} ÷ ${x} = ${total}</li>
+        <li>入れた黒玉 ${m} 個を引いて、白玉は ${total} − ${m} = <b>${white}</b> 個</li></ol>`,
+      load: () => { S.tab = "sample"; SM.mode = "mark"; SM.T = total; SM.m = m; SM.n = n; SM.hide = false; SM.runs = []; SM.lastS = null; } };
+  }
+  const N = pick([300, 400, 450, 500, 600, 720, 800]), n = pick([20, 25, 30, 40, 50, 60]), x = ri(2, Math.round(n * 0.6));
+  if ((N * x) % n !== 0) return genEst();
+  const ans = N * x / n;
+  return { kind: "est", title: "標本調査",
+    q: `ある中学校の全校生徒 ${N} 人から、無作為に ${n} 人を選んで調べたところ、${x} 人が「毎日朝食を食べる前に勉強する」と答えた。全校生徒のうち、同じように答える生徒はおよそ何人と考えられるか。`,
+    fields: [{ label: "人数（人）", num: ans }],
+    explain: `<ol class="steps"><li>標本（選んだ ${n} 人）での割合は ${fracRaw(x, n)}${gcd(x, n) > 1 ? ` = ${fracH(x, n)}` : ""}。</li><li>母集団（全校 ${N} 人）でも割合は同じくらいと考えて、${N} × ${fracH(x, n)} = <b>${ans}</b> 人</li><li class="note">「無作為に」選ぶから、標本の割合が全体の割合に近いと考えてよい。</li></ol>`,
+    load: () => { S.tab = "sample"; SM.mode = "ratio"; SM.N = N; SM.n = n; SM.k = Math.round(x / n * 100); SM.hide = false; SM.runs = []; SM.lastS = null; } };
+}
+function parseAns(s) {
+  const t = String(s || "").normalize("NFKC").trim().replace(/[−ー]/g, "-");
+  let m = t.match(/^(-?\d+)\s*\/\s*(\d+)$/); if (m) return Number(m[2]) ? [Number(m[1]), Number(m[2])] : null;
+  m = t.match(/^-?\d+(\.\d+)?$/); if (m) { const v = Number(t); if (Number.isInteger(v)) return [v, 1]; const d = 10 ** (t.split(".")[1].length); return [Math.round(v * d), d]; }
+  return null;
+}
+function renderQuiz() {
+  const c = $("quizView");
+  const chips = `<div class="seg">${QK.map(([k, l]) => `<button type="button" data-qk="${k}" aria-pressed="${QS.kind === k}">${l}</button>`).join("")}</div>`;
+  let body;
+  if (!Q) body = `<p class="note">種類を選んで「問題を作る」を押すと、数を変えた問題がいくらでも出る。答えは分数（3/8 のように）で入れる。解説は、表と同じように全部の場合を数えて出している。</p><div><button type="button" class="btn" data-qnew>問題を作る</button></div>`;
+  else body = `<div class="box"><span class="note">${esc(Q.title)}</span><p class="qtext">${Q.q}</p>
+      <div class="qfields">${Q.fields.map((f, i) => `<label>${f.label} <input type="text" inputmode="text" autocomplete="off" data-qi="${i}" value="${esc((Q.vals || [])[i] || "")}" class="${Q.marks ? (Q.marks[i] ? "right" : "wrong") : ""}" aria-label="${f.label}"></label>`).join("")}</div>
+      <div class="row"><button type="button" class="btn" data-qcheck>答え合わせ</button><button type="button" class="btn ghost" data-qshow>答えを見る</button><button type="button" class="btn ghost" data-qnew>次の問題</button></div></div>
+      ${Q.shown ? `<div class="box" style="background:transparent;padding:0">${Q.verdict}${Q.explain}<div><button type="button" class="btn" data-qload>シミュレーターで確かめる</button></div></div>` : ""}`;
+  c.innerHTML = `<h2>練習問題</h2>${chips}<p class="score">正解 ${QS.ok} / ${QS.total} 問</p>${body}`;
+}
+function ansText(f) { return f.frac ? fracH(f.frac[0], f.frac[1]) : String(f.num); }
+function checkQ(reveal) {
+  if (!Q) return;
+  if (reveal) Q.verdict = `<p class="verdict">答え：${Q.fields.map(f => `${f.label} ${ansText(f)}`).join("、")}</p>`;
+  else {
+    let note = "";
+    Q.marks = Q.fields.map((f, i) => {
+      const a = parseAns((Q.vals || [])[i]); if (!a) return false;
+      if (f.frac) { const ok = a[0] * f.frac[1] === f.frac[0] * a[1]; if (ok && gcd(a[0], a[1]) !== 1) note = `（約分すると ${fracH(f.frac[0], f.frac[1])}。答えは約分して書こう）`; return ok; }
+      return a[0] === f.num * a[1];
+    });
+    const all = Q.marks.every(Boolean);
+    Q.verdict = all ? `<p class="verdict ok">正解！${note}</p>` : `<p class="verdict ng">ちがう。答えは ${Q.fields.map(f => ansText(f)).join("、")}</p>`;
+    if (!Q.counted && all) QS.ok++;
+  }
+  if (!Q.counted) { QS.total++; Q.counted = true; saveQS(); }
+  Q.shown = true; renderQuiz();
+}
+
+/* ================= sampling ================= */
+let SM = { mode: "ratio", N: 1000, k: 30, n: 50, hide: false, secret: 30, T: 1200, m: 100, runs: [], lastS: null };
+function hyper(total, special, n) { let s = special, t = total, x = 0; for (let i = 0; i < n; i++) { if (Math.random() < s / t) { x++; s--; } t--; } return x; }
+function smTruth() { return SM.mode === "ratio" ? Math.round(SM.N * (SM.hide ? SM.secret : SM.k) / 100) : SM.T; }
+function smOnce() {
+  if (SM.mode === "ratio") { const black = smTruth(), x = hyper(SM.N, black, SM.n); return { x, est: SM.N * x / SM.n }; }
+  const x = hyper(SM.T, SM.m, SM.n); return { x, est: x ? SM.m * SM.n / x : null };
+}
+function histSVG(vals, truth, label) {
+  const W = cw("sampleView"), H = 200, L = 40, R = 12, T = 14, Bm = 32;
+  const v = vals.filter(x => x !== null && isFinite(x));
+  if (!v.length) return `<svg viewBox="0 0 ${W} ${H}"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="var(--muted)">くり返すと、ここに推定値の分布が出る。</text></svg>`;
+  let lo = Math.min(...v, truth), hi = Math.max(...v, truth); if (hi === lo) { hi += 1; lo -= 1; }
+  const bins = 20, bwv = (hi - lo) / bins, cnt = new Array(bins).fill(0);
+  v.forEach(x => { cnt[Math.min(bins - 1, Math.floor((x - lo) / bwv))]++; });
+  const mx = Math.max(...cnt), X = x => L + (W - L - R) * (x - lo) / (hi - lo), Y = c => T + (H - T - Bm) * (1 - c / mx);
+  let g = "";
+  cnt.forEach((c, i) => { g += `<rect x="${X(lo + i * bwv) + 1}" y="${Y(c)}" width="${Math.max(1, X(lo + (i + 1) * bwv) - X(lo + i * bwv) - 2)}" height="${Y(0) - Y(c)}" fill="var(--accent)" opacity=".85"><title>${Math.round(lo + i * bwv)}〜${Math.round(lo + (i + 1) * bwv)}：${c}回</title></rect>`; });
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule)"/>`;
+  for (let i = 0; i <= 4; i++) { const x = lo + (hi - lo) * i / 4; g += `<text x="${X(x)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--muted)">${Math.round(x)}</text>`; }
+  if (!SM.hide) g += `<line x1="${X(truth)}" x2="${X(truth)}" y1="${T}" y2="${Y(0)}" stroke="var(--hit)" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${X(truth) + 4}" y="${T + 10}" font-size="11.5" font-weight="700" fill="var(--ink)">本当の数 ${truth}</text>`;
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  g += `<line x1="${X(mean)}" x2="${X(mean)}" y1="${T}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(mean) + 4}" y="${T + 26}" font-size="11.5" fill="var(--ink)">推定の平均 ${Math.round(mean)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}</svg>`;
+}
+function renderSample() {
+  const c = $("sampleView"), truth = smTruth(), ratio = SM.mode === "ratio";
+  const runs = SM.runs, last = SM.lastS;
+  const ests = runs.map(r => r.est).filter(x => x !== null);
+  const mean = ests.length ? ests.reduce((a, b) => a + b, 0) / ests.length : null;
+  const dots = last ? `<div class="dots" aria-label="取り出した標本">${Array.from({ length: (ratio ? SM.n : SM.n) }, (_, i) => `<i class="${i < last.x ? (ratio ? "k" : "mk") : ""}"></i>`).join("")}</div>` : "";
+  c.innerHTML = `<h2>標本調査</h2>
+    <div class="seg"><button type="button" data-sm="ratio" aria-pressed="${ratio}">割合から全体を推定</button><button type="button" data-sm="mark" aria-pressed="${!ratio}">印をつけて全体の数を推定</button></div>
+    ${ratio ? `<p class="setup">${SM.N}個の玉が入った箱から ${SM.n} 個を無作為に取り出して、黒玉の割合から箱全体の黒玉の数を推定する。</p>
+      <div class="prm"><span>箱の玉の数</span><div class="seg">${[200, 500, 1000, 2000].map(v => `<button type="button" data-smv="N" data-v="${v}" aria-pressed="${SM.N === v}">${v}個</button>`).join("")}</div>
+      <span>黒玉の割合</span><div>${SM.hide ? `<span class="note">かくしている（推定してから「答えを見る」）</span>` : `<input type="range" min="5" max="80" step="1" value="${SM.k}" id="smk" aria-label="黒玉の割合"> <span class="note">${SM.k}%（本当の黒玉 ${truth} 個）</span>`}</div>
+      <span>取り出す数</span><div class="seg">${[10, 20, 50, 100, 200].map(v => `<button type="button" data-smv="n" data-v="${v}" aria-pressed="${SM.n === v}">${v}個</button>`).join("")}</div></div>`
+    : `<p class="setup">白玉がたくさん入った箱に、印をつけた玉（赤）を ${SM.m} 個入れてよくかき混ぜる。${SM.n} 個取り出して、印のある玉の割合から箱全体の数を推定する。</p>
+      <div class="prm"><span>本当の全体の数</span><div>${SM.hide ? `<span class="note">かくしている</span>` : `<input type="range" min="300" max="3000" step="50" value="${SM.T}" id="smT" aria-label="全体の数"> <span class="note">${SM.T}個</span>`}</div>
+      <span>印をつけた数</span><div class="seg">${[50, 100, 200].map(v => `<button type="button" data-smv="m" data-v="${v}" aria-pressed="${SM.m === v}">${v}個</button>`).join("")}</div>
+      <span>取り出す数</span><div class="seg">${[20, 50, 100, 200].map(v => `<button type="button" data-smv="n" data-v="${v}" aria-pressed="${SM.n === v}">${v}個</button>`).join("")}</div></div>`}
+    <div class="row"><button type="button" class="btn small" data-smrun="1">1回取り出す</button><button type="button" class="btn ghost small" data-smrun="100">100回くり返す</button><button type="button" class="btn ghost small" data-smrun="1000">1000回くり返す</button>
+      <button type="button" class="btn ghost small" id="smHide">${SM.hide ? "答えを見る" : "本当の数をかくして挑戦"}</button><button type="button" class="btn ghost small" id="smReset">リセット</button></div>
+    ${last ? `<div class="box">${dots}
+      <p class="setup">${ratio ? `取り出した ${SM.n} 個のうち黒玉は <b>${last.x}</b> 個 → 割合 ${fracRaw(last.x, SM.n)}。箱全体の黒玉は ${SM.N} × ${fracRaw(last.x, SM.n)} ≒ <b class="m">${Math.round(last.est)}</b> 個と推定。`
+        : last.est === null ? `取り出した ${SM.n} 個に印のある玉が1つもなかった。これでは推定できない（取り出す数を増やそう）。`
+        : `取り出した ${SM.n} 個のうち印のある玉は <b>${last.x}</b> 個。全体を N 個とすると ${SM.m} : N = ${last.x} : ${SM.n} → N ≒ <b class="m">${Math.round(last.est)}</b> 個と推定。`}
+      ${SM.hide ? "" : `<span class="note">本当の数は ${truth} 個。</span>`}</p></div>` : ""}
+    ${runs.length ? `<div class="stats"><div class="stat"><span>くり返した回数</span><b>${runs.length.toLocaleString()}</b></div><div class="stat"><span>推定の平均</span><b>${mean === null ? "—" : Math.round(mean)}</b></div><div class="stat"><span>いちばん小さい推定</span><b>${ests.length ? Math.round(Math.min(...ests)) : "—"}</b></div><div class="stat"><span>いちばん大きい推定</span><b>${ests.length ? Math.round(Math.max(...ests)) : "—"}</b></div></div>` : ""}
+    <div class="chart">${histSVG(ests, truth, "推定値の分布")}</div>
+    <p class="note">1回の推定は当たったりはずれたりするが、くり返すと本当の数のまわりに集まる。取り出す数（標本の大きさ）を増やすと、ばらつきが小さくなるのを確かめてみて。</p>`;
+}
+
+/* ================= events ================= */
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t || t.disabled) return;
+  const d = t.dataset;
+  if (d.tab) { stopAuto(); S.tab = d.tab; save(); render(); return; }
+  if (d.prm) { const X = EXPS[S.tab], q = X.params.find(x => x.k === d.prm); const v = typeof q.opts[0][0] === "number" ? Number(d.v) : d.v; S.p[S.tab][d.prm] = v; save(); render(); return; }
+  if (d.step) { const X = EXPS[S.tab], q = X.params.find(x => x.k === d.step); S.p[S.tab][d.step] = Math.min(q.max, Math.max(q.min, S.p[S.tab][d.step] + Number(d.d))); save(); render(); return; }
+  if (d.preset) { S.ev[S.tab] = { kind: "preset", id: d.preset }; save(); render(); return; }
+  if (t.id === "bApply") { const rel = $("brel").value; S.ev[S.tab] = { kind: "build", q: $("bq").value, rel, v: noVal(rel) ? 0 : $("bv").value }; S.dq[S.tab] = $("bq").value; save(); render(); return; }
+  if (t.id === "eApply") { S.ev[S.tab] = { kind: "expr", src: $("exprIn").value }; save(); render(); return; }
+  if (d.run) { runTrials(Number(d.run)); renderSim(); renderViz(); renderDist(); const st = $("stage"); if (st) { st.classList.remove("roll"); void st.offsetWidth; st.classList.add("roll"); } return; }
+  if (t.id === "autoBtn") { if (SIM.running) { stopAuto(); renderSim(); } else { SIM.running = true; renderSim(); rafId = requestAnimationFrame(loop); } return; }
+  if (t.id === "resetBtn") { stopAuto(); SIM.counts.fill(0); SIM.T = 0; SIM.H = 0; SIM.hist = []; SIM.stride = 1; SIM.last = null; render(); return; }
+  if (d.qk) { QS.kind = d.qk; saveQS(); Q = { ...genQ(QS.kind), vals: [] }; renderQuiz(); return; }
+  if (d.qnew !== undefined) { Q = { ...genQ(QS.kind), vals: [] }; renderQuiz(); const f = document.querySelector("[data-qi]"); if (f) f.focus({ preventScroll: true }); return; }
+  if (d.qcheck !== undefined) { checkQ(false); return; }
+  if (d.qshow !== undefined) { checkQ(true); return; }
+  if (d.qload !== undefined) { Q.load(); stopAuto(); save(); render(); window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" }); return; }
+  if (d.sm) { SM.mode = d.sm; SM.runs = []; SM.lastS = null; renderSample(); return; }
+  if (d.smv) { SM[d.smv] = Number(d.v); SM.runs = []; SM.lastS = null; renderSample(); return; }
+  if (d.smrun) { const n = Number(d.smrun); for (let i = 0; i < n; i++) { const r = smOnce(); SM.runs.push(r); SM.lastS = r; } if (SM.runs.length > 20000) SM.runs = SM.runs.slice(-20000); renderSample(); return; }
+  if (t.id === "smHide") { if (!SM.hide) { SM.hide = true; SM.secret = ri(8, 70); if (SM.mode === "mark") SM.T = ri(12, 56) * 50; } else SM.hide = false; SM.runs = []; SM.lastS = null; renderSample(); return; }
+  if (t.id === "smReset") { SM.runs = []; SM.lastS = null; renderSample(); return; }
+});
+document.addEventListener("change", e => {
+  const id = e.target.id;
+  if (id === "heat") { S.heat = e.target.checked; save(); renderViz(); return; }
+  if (id === "speed") { S.speed = Number(e.target.value); save(); return; }
+  if (id === "dq") { S.dq[S.tab] = e.target.value; save(); renderDist(); return; }
+  if (id === "brel") { const bv = $("bv"); if (bv) bv.disabled = noVal(e.target.value); return; }
+  if (id === "smk") { SM.k = Number(e.target.value); SM.runs = []; SM.lastS = null; renderSample(); return; }
+  if (id === "smT") { SM.T = Number(e.target.value); SM.runs = []; SM.lastS = null; renderSample(); return; }
+});
+document.addEventListener("input", e => {
+  if (e.target.dataset && e.target.dataset.qi !== undefined && Q) { Q.vals = Q.vals || []; Q.vals[+e.target.dataset.qi] = e.target.value; }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "exprIn") { $("eApply").click(); }
+  else if (e.target.id === "bv") { $("bApply").click(); }
+  else if (e.target.dataset && e.target.dataset.qi !== undefined) checkQ(false);
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && SIM.running) { stopAuto(); renderSim(); } });
+
+let lastW = 0;
+new ResizeObserver(() => { const w = document.body.clientWidth; if (Math.abs(w - lastW) < 8) return; lastW = w; if (S.tab === "sample") renderSample(); else if (EXPS[S.tab] && B && !B.err && E && !E.err) { renderSim(); renderDist(); } }).observe(document.body);
+if (!TABS.some(t => t[0] === S.tab)) S.tab = "dice";
+render();
+if (EXPS[S.tab] && B && !B.err && E && !E.err && SIM.T === 0) { runTrials(200); renderSim(); renderViz(); renderDist(); }
+</script>
+
+<script>
+/* アプリ(親ページ)との橋渡し: テーマをそろえる・画面を移る・結果を渡す */
+{const setT=()=>{let t='';try{t=(JSON.parse(localStorage.getItem('moreira-v1')||'{}').settings||{}).theme||''}catch(e){}if(t)document.documentElement.dataset.theme=t;else if(parent!==window){try{const p=parent.document.documentElement.dataset.theme;if(p)document.documentElement.dataset.theme=p}catch(e){}}};setT();
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.moreiraTheme!==undefined)document.documentElement.dataset.theme=e.data.moreiraTheme});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();parent.postMessage({moreiraGo:a.dataset.go},'*')})}
+</script>
+</body></html>

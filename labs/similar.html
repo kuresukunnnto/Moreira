@@ -1,0 +1,585 @@
+<!doctype html><html lang="ja"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>相似シミュレーター</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: 方眼ノートの上で図形を動かす1カラムの学習ツール。図はSVG、外部読み込みなしでオフライン動作。 */
+:root{
+  --bg:#eef1f4; --paper:#ffffff; --grid:#e3e8ee; --ink:#18212e; --muted:#5d6878; --line:#d6dce4;
+  --accent:#1f6b6f; --accent-ink:#ffffff; --x:#c8462f;
+  --f1:rgba(31,107,111,.13); --f2:rgba(214,132,36,.26); --f3:rgba(90,96,200,.18);
+  --s2:#c27c1e; --ok:#1d8656; --ok-bg:#e2f3ea; --ng:#c5372c; --ng-bg:#fbe6e3;
+  --sans:"Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161b; --paper:#1b2128; --grid:#262e37; --ink:#e6ebf1; --muted:#97a2b1; --line:#2e3742;
+  --accent:#5cc2c2; --accent-ink:#0d1a1b; --x:#ff8a6e;
+  --f1:rgba(92,194,194,.16); --f2:rgba(240,168,80,.24); --f3:rgba(150,156,255,.2);
+  --s2:#f0a850; --ok:#4cc38a; --ok-bg:#14301f; --ng:#ff7468; --ng-bg:#3a1a18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161b; --paper:#1b2128; --grid:#262e37; --ink:#e6ebf1; --muted:#97a2b1; --line:#2e3742;
+  --accent:#5cc2c2; --accent-ink:#0d1a1b; --x:#ff8a6e;
+  --f1:rgba(92,194,194,.16); --f2:rgba(240,168,80,.24); --f3:rgba(150,156,255,.2);
+  --s2:#f0a850; --ok:#4cc38a; --ok-bg:#14301f; --ng:#ff7468; --ng-bg:#3a1a18; color-scheme:dark}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--sans);font-size:15px;line-height:1.65;font-variant-numeric:tabular-nums}
+.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 56px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0;letter-spacing:.02em}
+h2{font-size:15px;margin:0}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:4px;gap:4px}
+.tabs button{border:none;background:none;border-radius:7px;padding:9px 6px;font-weight:700;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 13px;font-size:13.5px;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip .r{font-size:11px;opacity:.8}
+.lv{font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;border:1px solid currentColor}
+.primary{background:var(--accent);color:var(--accent-ink);border:none;border-radius:8px;padding:11px 18px;font-weight:700}
+.primary:disabled{opacity:.4;cursor:default}
+.ghost{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 14px}
+.link{background:none;border:none;color:var(--accent);padding:0;text-decoration:underline;font-size:13.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+/* figures */
+.board{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.board svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.fig{display:block;width:100%;max-width:420px;height:auto;margin:0 auto}
+svg .s{stroke:var(--ink);stroke-width:1.8;fill:none;stroke-linecap:round}
+svg .s.acc{stroke:var(--accent);stroke-width:2.4}
+svg .s.s2{stroke:var(--s2);stroke-width:2.2}
+svg .s.dash{stroke-dasharray:5 4;stroke-width:1.4;stroke:var(--muted)}
+svg .s.thin{stroke-width:1;stroke:var(--muted)}
+svg .f1{fill:var(--f1);stroke:none}
+svg .f2{fill:var(--f2);stroke:none}
+svg .f3{fill:var(--f3);stroke:none}
+svg .mk{stroke:var(--ink);stroke-width:1.4;fill:none}
+svg .vl{fill:var(--ink);font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:var(--sans)}
+svg .ll{fill:var(--ink);font-size:13.5px;text-anchor:middle;dominant-baseline:central;font-family:var(--sans);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+svg .ll.x{fill:var(--x);font-weight:700;font-style:italic;font-size:15px}
+svg .ll.acc{fill:var(--accent);font-weight:700}
+svg .dot{fill:var(--ink)}
+svg .h{fill:var(--accent);fill-opacity:.18;stroke:var(--accent);stroke-width:2;cursor:grab}
+svg .h:hover{fill-opacity:.35}
+/* sim */
+.ctl{display:grid;grid-template-columns:auto 1fr 3.5em;gap:8px 12px;align-items:center}
+.ctl label{font-size:13.5px}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl output{text-align:right;font-weight:700}
+.info{width:100%;border-collapse:collapse;font-size:14px}
+.info td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.info td:last-child{text-align:right;font-weight:700;padding-left:12px}
+.info tr.hl td{color:var(--accent)}
+.callout{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:14px}
+.callout b{color:var(--accent)}
+.tip{font-size:12.5px;color:var(--muted)}
+/* drill */
+.qhead{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.qtext{font-size:15.5px}
+.ans{display:flex;gap:8px}
+.ans input{flex:1;min-width:0;font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.fb{border-radius:8px;padding:11px 13px;display:flex;flex-direction:column;gap:3px}
+.fb.ok{background:var(--ok-bg);color:var(--ok)}
+.fb.ng{background:var(--ng-bg);color:var(--ng)}
+.fb b{font-size:16px}
+.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.hint{background:var(--bg);border-left:3px solid var(--s2);padding:8px 12px;font-size:14px;border-radius:0 6px 6px 0}
+.progress{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent)}
+.big{font-size:52px;font-weight:700;line-height:1}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;line-height:1.15;margin:0 1px}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.stat-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.bar{grid-column:1/3;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.mid{background:#d39b1c}.bar i.low{background:var(--ng)}
+/* set */
+.set-item{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.set-item:first-child{border-top:none;padding-top:0}
+.set-no{font-weight:700;font-size:14px}
+.set-ans{font-size:14px;background:var(--bg);border-radius:8px;padding:8px 12px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:2px">
+    <span class="muted small">中3数学・相似な図形</span>
+    <h1>相似シミュレーター</h1>
+  </header>
+  <nav class="tabs" aria-label="モード">
+    <button id="tabSim" aria-pressed="true">図形を動かす</button>
+    <button id="tabProb" aria-pressed="false">問題を作る</button>
+  </nav>
+  <section id="sim" style="display:flex;flex-direction:column;gap:16px"></section>
+  <section id="prob" hidden style="display:flex;flex-direction:column;gap:16px"></section>
+</div>
+
+<script>
+/* ===== 共通 ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const F=(n,d=1)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d);return {n:n/g,d:d/g}};
+const fmt=f=>f.d===1?String(f.n):`<span class="frac"><span>${f.n}</span><span>${f.d}</span></span>`;
+const fq=(n,d)=>fmt(F(n,d));
+const fplain=f=>f.d===1?String(f.n):`${f.n}/${f.d}`;
+const ratio=(a,b)=>{const g=gcd(a,b);return [a/g,b/g]};
+const rtxt=(a,b)=>{const [x,y]=ratio(a,b);return `${x}:${y}`};
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function cop(lo,hi,diff=true){for(;;){const m=R(lo,hi),n=R(lo,hi);if(gcd(m,n)===1&&(!diff||m!==n))return [m,n];}}
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const mid=(a,b)=>lerp(a,b,.5);
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const mul=(a,k)=>[a[0]*k,a[1]*k];
+const unit=v=>{const l=Math.hypot(v[0],v[1])||1;return [v[0]/l,v[1]/l]};
+const areaOf=ps=>Math.abs(ps.reduce((s,p,i)=>{const q=ps[(i+1)%ps.length];return s+p[0]*q[1]-q[0]*p[1]},0))/2;
+
+/* ===== 図を描く（純粋関数） ===== */
+function fig(o){
+  const P={};for(const k in o.P)P[k]=o.P[k].slice();
+  const ks=Object.keys(P);
+  const bb=()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ks.forEach(k=>{const[x,y]=P[k];x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});return [x0,y0,x1,y1]};
+  if(!o.noScale){const[x0,y0,x1,y1]=bb();const s=(o.size||290)/Math.max(x1-x0,y1-y0,1);ks.forEach(k=>P[k]=[(P[k][0]-x0)*s,(P[k][1]-y0)*s]);}
+  const hide=new Set(o.hide||[]);
+  const lab=ks.filter(k=>!hide.has(k));
+  const g=lab.reduce((s,k)=>add(s,P[k]),[0,0]).map(v=>v/(lab.length||1));
+  let out='';
+  (o.fills||[]).forEach(([ps,c])=>{out+=`<polygon class="${c}" points="${ps.map(k=>P[k].join(',')).join(' ')}"/>`});
+  (o.segs||[]).forEach(([a,b,c])=>{out+=`<line class="s ${c||''}" x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}"/>`});
+  if(o.extra)out+=o.extra(P);
+  (o.par||[]).forEach(([a,b,n])=>{const d=unit(sub(P[b],P[a])),nn=[-d[1],d[0]],m=mid(P[a],P[b]);
+    for(let i=0;i<(n||1);i++){const c=add(m,mul(d,i*6-((n||1)-1)*3));const p1=add(sub(c,mul(d,5)),mul(nn,4)),p2=add(c,mul(d,0)),p3=sub(sub(c,mul(d,5)),mul(nn,4));
+      out+=`<polyline class="mk" points="${p1.join(',')} ${p2.join(',')} ${p3.join(',')}"/>`;}});
+  (o.ticks||[]).forEach(([a,b,n])=>{const d=unit(sub(P[b],P[a])),nn=[-d[1],d[0]],m=mid(P[a],P[b]);
+    for(let i=0;i<n;i++){const c=add(m,mul(d,i*5-(n-1)*2.5));const p1=add(c,mul(nn,6)),p2=sub(c,mul(nn,6));out+=`<line class="mk" x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}"/>`;}});
+  (o.right||[]).forEach(([v,a,b])=>{const u1=mul(unit(sub(P[a],P[v])),10),u2=mul(unit(sub(P[b],P[v])),10);const p1=add(P[v],u1),p2=add(add(P[v],u1),u2),p3=add(P[v],u2);
+    out+=`<polyline class="mk" points="${p1.join(',')} ${p2.join(',')} ${p3.join(',')}"/>`});
+  (o.arcs||[]).forEach(([v,a,b,n])=>{const u1=unit(sub(P[a],P[v])),u2=unit(sub(P[b],P[v]));const cr=u1[0]*u2[1]-u1[1]*u2[0];
+    for(let i=0;i<(n||1);i++){const r=18+i*4;const s=add(P[v],mul(u1,r)),e=add(P[v],mul(u2,r));out+=`<path class="mk" d="M${s.join(',')} A${r} ${r} 0 0 ${cr>0?1:0} ${e.join(',')}"/>`;}});
+  (o.lens||[]).forEach(([a,b,t,flip,c])=>{const m=mid(P[a],P[b]);let n=unit([-(P[b][1]-P[a][1]),P[b][0]-P[a][0]]);
+    if((n[0]*(m[0]-g[0])+n[1]*(m[1]-g[1]))<0)n=mul(n,-1);if(flip)n=mul(n,-1);const p=add(m,mul(n,13));
+    out+=`<text class="ll ${t==='x'?'x':(c||'')}" x="${p[0]}" y="${p[1]}">${esc(t)}</text>`});
+  (o.texts||[]).forEach(([x,y,t,c])=>{out+=`<text class="ll ${c||''}" x="${x}" y="${y}">${esc(t)}</text>`});
+  (o.dots||[]).forEach(k=>{out+=`<circle class="dot" cx="${P[k][0]}" cy="${P[k][1]}" r="2.6"/>`});
+  lab.forEach(k=>{const ov=(o.lo||{})[k];let d=ov?ov:mul(unit(sub(P[k],g)),15);const p=add(P[k],d);out+=`<text class="vl" x="${p[0]}" y="${p[1]}">${k}</text>`});
+  (o.handles||[]).forEach(k=>{out+=`<circle class="h" data-h="${k}" cx="${P[k][0]}" cy="${P[k][1]}" r="11"/>`});
+  let vb=o.vb;if(!vb){const[x0,y0,x1,y1]=bb();const pad=32;vb=`${x0-pad} ${y0-pad} ${x1-x0+pad*2} ${y1-y0+pad*2}`;}
+  return `<svg class="${o.cls||'fig'}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="図">${out}</svg>`;
+}
+
+/* ===== 問題ジェネレーター ===== */
+const LV={1:'基本',2:'標準',3:'入試'};
+function tri(){return {A:[R(90,210),0],B:[0,R(180,200)],C:[R(290,320),R(185,200)]}}
+const TOPICS=[
+{id:'pyr',name:'ピラミッド型',v:[
+ {lv:1,f(){const[m,n]=cop(1,5),c=R(1,3),d=R(1,3);const P=tri();P.D=lerp(P.A,P.B,m/(m+n));P.E=lerp(P.A,P.C,m/(m+n));
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['D','E','acc']],par:[['D','E'],['B','C']],lens:[['A','D',m*d],['D','B',n*d],['B','C',(m+n)*c],['D','E','x']]}),
+  q:'図で DE∥BC です。xの値を求めなさい。',ans:{t:'n',v:F(m*c)},hint:'DE∥BC なので △ADE と △ABC は相似。相似比は AD:AB。',
+  steps:['DE∥BC より、同位角が等しいので ∠ADE=∠ABC。∠A は共通なので、2組の角がそれぞれ等しく △ADE∽△ABC',`相似比は AD:AB = ${m*d}:${(m+n)*d} = ${m}:${m+n}`,`DE:BC = ${m}:${m+n} だから x:${(m+n)*c} = ${m}:${m+n}`,`x = ${m*c}`]}}},
+ {lv:1,f(){const[m,n]=cop(1,5),d=R(1,3),e=R(1,3);const P=tri();P.D=lerp(P.A,P.B,m/(m+n));P.E=lerp(P.A,P.C,m/(m+n));
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['D','E','acc']],par:[['D','E'],['B','C']],lens:[['A','D',m*d],['D','B',n*d],['A','E',m*e],['E','C','x']]}),
+  q:'図で DE∥BC です。xの値を求めなさい。',ans:{t:'n',v:F(n*e)},hint:'DE∥BC のとき、AD:DB = AE:EC が成り立つ。',
+  steps:['DE∥BC より AD:DB = AE:EC',`${m*d}:${n*d} = ${m*e}:x`,`${m}:${n} = ${m*e}:x より x = ${n*e}`]}}},
+ {lv:2,f(){const[m,n]=cop(1,5),c=R(1,3),d=R(1,3);const P=tri();P.D=lerp(P.A,P.B,m/(m+n));P.E=lerp(P.A,P.C,m/(m+n));
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['D','E','acc']],par:[['D','E'],['B','C']],lens:[['A','D',m*d],['D','B','x'],['B','C',(m+n)*c],['D','E',m*c]]}),
+  q:'図で DE∥BC です。xの値を求めなさい。',ans:{t:'n',v:F(n*d)},hint:'AD:DB ではなく AD:AB = DE:BC を使う。求めた AB から AD を引く。',
+  steps:['△ADE∽△ABC より AD:AB = DE:BC',`DE:BC = ${m*c}:${(m+n)*c} = ${m}:${m+n}`,`AB = ${m*d} × ${fq(m+n,m)} = ${(m+n)*d}`,`x = AB − AD = ${(m+n)*d} − ${m*d} = ${n*d}`]}}}
+]},
+{id:'hg',name:'砂時計型',v:(()=>{
+ function base(m,n){const a=R(52,72)*Math.PI/180,b=R(30,50)*Math.PI/180;const uA=[-Math.cos(a),-Math.sin(a)],uB=[Math.cos(b),-Math.sin(b)];const s=100/Math.max(m,n);
+  const P={O:[0,0],A:mul(uA,m*s),B:mul(uB,m*s),D:mul(uA,-n*s),C:mul(uB,-n*s)};return P;}
+ const common={segs:[['A','B','acc'],['C','D','acc'],['A','D'],['B','C']],par:[['A','B'],['C','D']],lo:{O:[18,0]}};
+ return [
+ {lv:1,f(){const[m,n]=cop(1,5),c=R(1,3),d=R(1,3);const P=base(m,n);
+  return {svg:fig({P,...common,lens:[['A','O',m*d],['O','D',n*d],['A','B',m*c],['C','D','x']]}),q:'図で AB∥CD です。xの値を求めなさい。',ans:{t:'n',v:F(n*c)},
+  hint:'平行線の錯角と対頂角から、△OAB と △ODC が相似。',
+  steps:['AB∥CD より錯角が等しく ∠OAB=∠ODC。対頂角より ∠AOB=∠DOC。よって △OAB∽△ODC',`相似比は AO:DO = ${m*d}:${n*d} = ${m}:${n}`,`AB:DC = ${m}:${n} より ${m*c}:x = ${m}:${n}`,`x = ${n*c}`]}}},
+ {lv:1,f(){const[m,n]=cop(1,5),c=R(1,3),d=R(1,3);const P=base(m,n);
+  return {svg:fig({P,...common,lens:[['A','O',m*d],['O','D','x'],['A','B',m*c],['C','D',n*c]]}),q:'図で AB∥CD です。xの値を求めなさい。',ans:{t:'n',v:F(n*d)},
+  hint:'△OAB∽△ODC。相似比は AB:DC で分かる。',
+  steps:['錯角・対頂角より △OAB∽△ODC',`相似比は AB:DC = ${m*c}:${n*c} = ${m}:${n}`,`AO:DO = ${m}:${n} より ${m*d}:x = ${m}:${n}`,`x = ${n*d}`]}}},
+ {lv:2,f(){const[m,n]=cop(1,5),d=R(1,3),e=R(1,3);const P=base(m,n);
+  return {svg:fig({P,...common,lens:[['A','O',m*d],['O','D',n*d],['B','O',m*e],['O','C','x']]}),q:'図で AB∥CD です。xの値を求めなさい。',ans:{t:'n',v:F(n*e)},
+  hint:'AO と OD から相似比を出し、それを BO と OC に使う。',
+  steps:['△OAB∽△ODC（錯角・対頂角）',`相似比は AO:DO = ${m*d}:${n*d} = ${m}:${n}`,`BO:CO も ${m}:${n} なので ${m*e}:x = ${m}:${n}`,`x = ${n*e}`]}}}
+ ];})()},
+{id:'mid',name:'中点連結定理',v:[
+ {lv:1,f(){const bc=R(5,17);const P=tri();P.M=mid(P.A,P.B);P.N=mid(P.A,P.C);
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['M','N','acc']],ticks:[['A','M',1],['M','B',1],['A','N',2],['N','C',2]],lens:[['B','C',bc],['M','N','x']]}),
+  q:'図で、点M、Nはそれぞれ辺AB、ACの中点です。xの値を求めなさい。',ans:{t:'n',v:F(bc,2)},hint:'中点連結定理：MN∥BC、MN は BC の半分。',
+  steps:['M、N は AB、AC の中点なので、中点連結定理より MN∥BC、MN = ½BC',`x = ${bc} ÷ 2 = ${fq(bc,2)}`]}}},
+ {lv:1,f(){const mn=R(3,9);const P=tri();P.M=mid(P.A,P.B);P.N=mid(P.A,P.C);
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['M','N','acc']],ticks:[['A','M',1],['M','B',1],['A','N',2],['N','C',2]],lens:[['B','C','x'],['M','N',mn]]}),
+  q:'図で、点M、Nはそれぞれ辺AB、ACの中点です。xの値を求めなさい。',ans:{t:'n',v:F(mn*2)},hint:'MN = ½BC を逆に使う。',
+  steps:['中点連結定理より MN = ½BC',`BC = 2 × ${mn} = ${mn*2}`]}}},
+ {lv:2,f(){const p=R(6,14),q=R(6,14);const P={A:[R(20,70),R(0,30)],B:[R(0,30),R(170,200)],C:[R(260,310),R(180,215)],D:[R(240,300),R(0,25)]};
+  P.E=mid(P.A,P.B);P.F=mid(P.B,P.C);P.G=mid(P.C,P.D);P.H=mid(P.D,P.A);
+  return {svg:fig({P,segs:[['A','B'],['B','C'],['C','D'],['D','A'],['A','C','dash'],['B','D','dash'],['E','F','acc'],['F','G','acc'],['G','H','acc'],['H','E','acc']],ticks:[['A','E',1],['E','B',1],['B','F',2],['F','C',2],['C','G',3],['G','D',3]]}),
+  q:`四角形ABCDの辺AB、BC、CD、DAの中点をそれぞれE、F、G、Hとします。AC=${p}、BD=${q} のとき、四角形EFGHの周の長さを求めなさい。`,ans:{t:'n',v:F(p+q)},
+  hint:'対角線で四角形を2つの三角形に分けて、中点連結定理を4回使う。',
+  steps:['△ABC で中点連結定理より EF = ½AC、△ACD で GH = ½AC',`△ABD で HE = ½BD、△BCD で FG = ½BD`,`周 = AC + BD = ${p} + ${q} = ${p+q}`]}}}
+]},
+{id:'bis',name:'角の二等分線',v:[0,1].map(which=>({lv:2,f(){let a,b,c;do{a=R(3,10);b=R(3,10)}while(a===b);c=R(Math.abs(a-b)+2,a+b-2);
+  const x=(a*a-b*b+c*c)/(2*c),y=-Math.sqrt(Math.max(a*a-x*x,1));const P={A:[x,y],B:[0,0],C:[c,0]};P.D=lerp(P.B,P.C,a/(a+b));
+  const ans=which===0?F(c*a,a+b):F(c*b,a+b);
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['A','D','acc']],arcs:[['A','B','D',1],['A','D','C',1]],lens:[['A','B',a],['A','C',b],which===0?['B','D','x']:['D','C','x']]}),
+  q:`図で、ADは∠BACの二等分線です。BC=${c} のとき、xの値を求めなさい。`,ans:{t:'n',v:ans},hint:'角の二等分線の性質：BD:DC = AB:AC',
+  steps:[`AD は ∠A の二等分線なので BD:DC = AB:AC = ${a}:${b}`,`${which===0?'BD':'DC'} = BC × ${fq(which===0?a:b,a+b)} = ${c} × ${fq(which===0?a:b,a+b)} = ${fmt(ans)}`,'（理由）C を通り AD に平行な直線と BA の延長の交点を E とすると、∠ACE=∠AEC になり AE=AC。平行線と比より BD:DC = BA:AE = AB:AC']}}}))},
+{id:'par',name:'平行線と線分の比',v:[
+ {lv:1,f(){const[a,b]=cop(1,5),s=R(1,3),t=R(1,3);const y2=180*a/(a+b);const P1=[R(0,40),-20],P2=[R(50,120),205],Q1=[R(190,230),-20],Q2=[R(250,320),205];
+  const at=(p,q,y)=>[p[0]+(y-p[1])/(q[1]-p[1])*(q[0]-p[0]),y];
+  const P={P1,P2,Q1,Q2,A:at(P1,P2,0),B:at(P1,P2,y2),C:at(P1,P2,180),D:at(Q1,Q2,0),E:at(Q1,Q2,y2),F:at(Q1,Q2,180),L1:[-30,0],L2:[350,0],M1:[-30,y2],M2:[350,y2],N1:[-30,180],N2:[350,180]};
+  return {svg:fig({P,noScale:true,hide:Object.keys(P),segs:[['L1','L2','acc'],['M1','M2','acc'],['N1','N2','acc'],['P1','P2'],['Q1','Q2']],lens:[['A','B',a*s,true],['B','C',b*s,true],['D','E',a*t],['E','F','x']],
+   texts:[[362,0,'ℓ','acc'],[362,y2,'m','acc'],[362,180,'n','acc']],dots:['A','B','C','D','E','F'],vb:'-50 -40 430 270'}),
+  q:'図で ℓ∥m∥n です。xの値を求めなさい。',ans:{t:'n',v:F(b*t)},hint:'平行線で区切られた2本の直線上の線分の比は等しい。',
+  steps:['ℓ∥m∥n のとき、平行線によって切り取られる線分の比は等しい',`${a*s}:${b*s} = ${a*t}:x`,`x = ${b*s} × ${a*t} ÷ ${a*s} = ${b*t}`]}}},
+ {lv:2,f(){const a=R(2,6),b=R(a+2,13);const[m,n]=cop(1,4);const k=300/b;const P={B:[0,160],C:[b*k,160]};const ax=(b-a)*k/2+R(-25,25);P.A=[ax,0];P.D=[ax+a*k,0];
+  P.E=lerp(P.A,P.B,m/(m+n));P.F=lerp(P.D,P.C,m/(m+n));const ans=F(n*a+m*b,m+n);
+  return {svg:fig({P,segs:[['A','B'],['B','C'],['C','D'],['D','A'],['E','F','acc']],par:[['A','D'],['E','F'],['B','C']],lens:[['A','D',a],['B','C',b],['E','F','x']]}),
+  q:`台形ABCDで AD∥EF∥BC、AE:EB=${m}:${n} です。xの値を求めなさい。`,ans:{t:'n',v:ans},hint:'対角線 AC を引いて、EF を2つに分けて考える。',
+  steps:['対角線 AC を引き、EF との交点を G とする',`△ABC で EG∥BC より EG = BC × AE/AB = ${b} × ${fq(m,m+n)} = ${fq(b*m,m+n)}`,`△CDA で GF∥AD より GF = AD × CF/CD = ${a} × ${fq(n,m+n)} = ${fq(a*n,m+n)}`,`x = EG + GF = ${fmt(ans)}`]}}}
+]},
+{id:'trap',name:'台形と対角線',v:(()=>{
+ function base(a,b){const k=300/b;const P={B:[0,170],C:[b*k,170]};const ax=(b-a)*k/2+R(-25,25);P.A=[ax,0];P.D=[ax+a*k,0];P.O=lerp(P.A,P.C,a/(a+b));return P;}
+ const gen=()=>{let a,b;do{a=R(2,6);b=R(a+1,10)}while(gcd(a,b)!==1);return [a,b]};
+ const segs=[['A','B'],['B','C'],['C','D'],['D','A'],['A','C'],['B','D']];
+ return [
+ {lv:2,f(){const[a,b]=gen();const P=base(a,b);
+  return {svg:fig({P,segs,par:[['A','D'],['B','C']],lens:[['A','D',a],['B','C',b]],lo:{O:[0,-16]}}),q:'台形ABCDで AD∥BC、対角線の交点を O とします。AO:OC を最も簡単な整数の比で答えなさい。',ans:{t:'r',v:[a,b]},
+  hint:'△AOD と △COB は相似（錯角が2組）。',steps:['AD∥BC より錯角が等しく、∠OAD=∠OCB、∠ODA=∠OBC。よって △AOD∽△COB',`相似比は AD:CB = ${a}:${b}`,`AO:OC = ${a}:${b}`]}}},
+ {lv:2,f(){const[a,b]=gen(),k=R(1,3);const P=base(a,b);
+  return {svg:fig({P,segs,fills:[[['A','O','D'],'f1'],[['B','O','C'],'f2']],par:[['A','D'],['B','C']],lens:[['A','D',a],['B','C',b]],lo:{O:[0,-16]}}),q:`台形ABCDで AD∥BC、対角線の交点を O とします。△AOD の面積が ${a*a*k} のとき、△BOC の面積を求めなさい。`,ans:{t:'n',v:F(b*b*k)},
+  hint:'相似比が a:b なら面積比は a²:b²。',steps:['△AOD∽△COB（錯角が2組）、相似比は '+a+':'+b,`面積比は ${a}²:${b}² = ${a*a}:${b*b}`,`△BOC = ${a*a*k} × ${fq(b*b,a*a)} = ${b*b*k}`]}}},
+ {lv:3,f(){const[a,b]=gen(),k=R(1,2);const P=base(a,b);
+  return {svg:fig({P,segs,fills:[[['A','O','D'],'f2']],par:[['A','D'],['B','C']],lens:[['A','D',a],['B','C',b]],lo:{O:[0,-16]}}),q:`台形ABCDで AD∥BC、対角線の交点を O とします。△AOD の面積が ${a*a*k} のとき、台形ABCD の面積を求めなさい。`,ans:{t:'n',v:F((a+b)*(a+b)*k)},
+  hint:'4つの三角形に分ける。△ABO は △AOD と高さが共通で、底辺の比は BO:OD。',
+  steps:[`△AOD∽△COB、相似比 ${a}:${b} より △BOC = ${a*a*k}×${fq(b*b,a*a)} = ${b*b*k}`,`△ABO と △AOD は高さが共通。BO:OD = ${b}:${a} なので △ABO = ${a*a*k}×${fq(b,a)} = ${a*b*k}`,`同様に △DOC = ${a*b*k}`,`台形 = ${a*a*k} + ${a*b*k} + ${a*b*k} + ${b*b*k} = ${(a+b)*(a+b)*k}`]}}}
+ ];})()},
+{id:'area',name:'面積比',v:(()=>{
+ function two(a,b){const T=[[0,0],[-R(10,40),70],[R(50,80),70]];const sx=a*24,lx=b*24;const off=sx*1.6+30;
+  const P={A:mul(T[0],a/3),B:mul(T[1],a/3),C:mul(T[2],a/3),D:add(mul(T[0],b/3),[off+40,0]),E:add(mul(T[1],b/3),[off+40,0]),F:add(mul(T[2],b/3),[off+40,0])};
+  const s=a/3,l=b/3;P.A=add(P.A,[40,(70*l-70*s)]);P.B=add(P.B,[40,(70*l-70*s)]);P.C=add(P.C,[40,(70*l-70*s)]);return P;}
+ return [
+ {lv:1,f(){const[a,b]=cop(1,5);const [s,l]=a<b?[a,b]:[b,a];const k=R(1,4),u=R(1,3);const P=two(s,l);
+  return {svg:fig({P,segs:[['A','B'],['B','C'],['C','A'],['D','E'],['E','F'],['F','D']],fills:[[['A','B','C'],'f1'],[['D','E','F'],'f2']],lens:[['B','C',s*u],['E','F',l*u]],lo:{}}),
+  q:`△ABC∽△DEF です。△ABC の面積が ${s*s*k} のとき、△DEF の面積を求めなさい。`,ans:{t:'n',v:F(l*l*k)},hint:'相似比が a:b のとき、面積比は a²:b²。',
+  steps:[`相似比は BC:EF = ${s*u}:${l*u} = ${s}:${l}`,`面積比は ${s}²:${l}² = ${s*s}:${l*l}`,`△DEF = ${s*s*k} × ${fq(l*l,s*s)} = ${l*l*k}`]}}},
+ {lv:1,f(){const[s,l]=(()=>{const[a,b]=cop(1,6);return a<b?[a,b]:[b,a]})();
+  return {svg:null,q:`相似な2つの図形 P、Q があり、面積比は P:Q = ${s*s}:${l*l} です。P と Q の相似比を答えなさい。`,ans:{t:'r',v:[s,l]},hint:`面積比は相似比の2乗。2乗すると ${s*s} と ${l*l} になる数を探す。`,
+  steps:[`相似比を a:b とすると 面積比は a²:b²`,`${s*s} = ${s}²、${l*l} = ${l}² なので 相似比は ${s}:${l}`]}}},
+ {lv:2,f(){const[m,n]=cop(1,4),k=R(1,3);const P=tri();P.D=lerp(P.A,P.B,m/(m+n));P.E=lerp(P.A,P.C,m/(m+n));const T=(m+n)*(m+n);
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['D','E','acc']],fills:[[['A','D','E'],'f1'],[['D','B','C','E'],'f2']],par:[['D','E'],['B','C']]}),
+  q:`図で DE∥BC、AD:DB=${m}:${n} です。△ADE の面積が ${m*m*k} のとき、四角形DBCE の面積を求めなさい。`,ans:{t:'n',v:F((T-m*m)*k)},hint:'先に △ABC の面積を求めて、△ADE を引く。',
+  steps:[`△ADE∽△ABC、相似比は AD:AB = ${m}:${m+n}`,`面積比は ${m*m}:${T} なので △ABC = ${m*m*k} × ${fq(T,m*m)} = ${T*k}`,`四角形DBCE = ${T*k} − ${m*m*k} = ${(T-m*m)*k}`]}}}
+ ];})()},
+{id:'vol',name:'体積比',v:(()=>{
+ function cone(m,n){const f=m/(m+n);const P={O:[160,0],Q:[160,220],L:[50,220],Rr:[270,220]};P.P=[160,220*f];P.l=[160-110*f,220*f];P.r=[160+110*f,220*f];
+  return fig({P,noScale:true,hide:['O','Q','L','Rr','P','l','r'],segs:[['O','L'],['O','Rr'],['O','Q','dash']],fills:[[['O','l','r'],'f2']],
+   extra:Q=>`<ellipse class="s" cx="160" cy="220" rx="110" ry="24"/><ellipse class="s acc" cx="160" cy="${220*f}" rx="${110*f}" ry="${24*f}"/>`,
+   lens:[['O','P',`${m}`,true],['P','Q',`${n}`,true]],vb:'20 -30 280 285'});}
+ return [
+ {lv:2,f(){const[m,n]=cop(1,4),k=R(1,3);const T=(m+n)**3;
+  return {svg:cone(m,n),q:`円すいを底面に平行な平面で切り、上の小さい円すいと下の立体に分けました。頂点から切り口まで・切り口から底面までの高さの比は ${m}:${n} です。小さい円すいの体積が ${m**3*k} のとき、下の立体の体積を求めなさい。`,ans:{t:'n',v:F((T-m**3)*k)},
+  hint:'小さい円すいと元の円すいは相似。相似比は高さの比 m:(m+n)、体積比はその3乗。',
+  steps:[`小さい円すいと元の円すいの相似比は ${m}:${m+n}`,`体積比は ${m}³:${m+n}³ = ${m**3}:${T}`,`元の円すい = ${m**3*k} × ${fq(T,m**3)} = ${T*k}`,`下の立体 = ${T*k} − ${m**3*k} = ${(T-m**3)*k}`]}}},
+ {lv:2,f(){const[m,n]=cop(1,3);const T=(m+n)**3;
+  return {svg:cone(m,n),q:`円すいを底面に平行な平面で切りました。頂点から切り口まで・切り口から底面までの高さの比は ${m}:${n} です。上の小さい円すいと下の立体の体積の比を答えなさい。`,ans:{t:'r',v:ratio(m**3,T-m**3)},
+  hint:'元の円すいとの体積比を出してから、引き算で下の立体の分を出す。',
+  steps:[`相似比 ${m}:${m+n} より 体積比は 小さい円すい:元の円すい = ${m**3}:${T}`,`下の立体は ${T} − ${m**3} = ${T-m**3}`,`小さい円すい:下の立体 = ${rtxt(m**3,T-m**3)}`]}}},
+ {lv:1,f(){const[s,l]=(()=>{const[a,b]=cop(1,4);return a<b?[a,b]:[b,a]})(),k=R(1,3);const surf=Math.random()<.5;
+  return {svg:null,q:`相似な2つの立体 P、Q があり、相似比は P:Q = ${s}:${l} です。P の${surf?'表面積':'体積'}が ${(surf?s*s:s**3)*k} のとき、Q の${surf?'表面積':'体積'}を求めなさい。`,ans:{t:'n',v:F((surf?l*l:l**3)*k)},
+  hint:surf?'表面積の比は相似比の2乗。':'体積比は相似比の3乗。',
+  steps:surf?[`表面積の比は ${s}²:${l}² = ${s*s}:${l*l}`,`Q = ${s*s*k} × ${fq(l*l,s*s)} = ${l*l*k}`]:[`体積比は ${s}³:${l}³ = ${s**3}:${l**3}`,`Q = ${s**3*k} × ${fq(l**3,s**3)} = ${l**3*k}`]}}}
+ ];})()},
+{id:'rt',name:'直角三角形の相似',v:[0,1].map(which=>({lv:2,f(){let[p,q,r]=pick([[3,4,5],[5,12,13],[8,15,17],[6,8,10],[9,12,15],[7,24,25]]);if(Math.random()<.5)[p,q]=[q,p];const k=R(1,2);
+  const P={B:[0,0],C:[r,0]};const bh=p*p/r,ah=p*q/r;P.A=[bh,-ah];P.H=[bh,0];
+  const ans=which===0?F(p*q*k,r):F(p*p*k,r);
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['A','H','acc']],right:[['A','B','C'],['H','A','C']],lens:[['A','B',p*k],['A','C',q*k],which===0?['A','H','x',true]:['B','H','x']],lo:{H:[0,15]}}),
+  q:`図で ∠BAC=90°、AH⊥BC、BC=${r*k} です。xの値を求めなさい。`,ans:{t:'n',v:ans},hint:'△ABC と △HBA は相似（∠B が共通で、どちらも直角がある）。',
+  steps:which===0?['∠B が共通、∠BAC=∠BHA=90° より △ABC∽△HBA',`対応する辺で AC:BC = HA:BA`,`${q*k}:${r*k} = x:${p*k} より x = ${q*k}×${p*k}÷${r*k} = ${fmt(ans)}`]
+   :['∠B が共通、∠BAC=∠BHA=90° より △ABC∽△HBA',`対応する辺で AB:BC = HB:BA`,`${p*k}:${r*k} = x:${p*k} より x = ${p*k}² ÷ ${r*k} = ${fmt(ans)}`]}}}))},
+{id:'ex1',name:'入試：平行四辺形',v:(()=>{
+ function base(m,n){const P={B:[0,180],C:[260,180]};P.A=[R(40,90),0];P.D=[P.A[0]+260,0];P.E=lerp(P.A,P.D,m/(m+n));P.F=lerp(P.A,P.C,m/(2*m+n));return P;}
+ const segs=[['A','B'],['B','C'],['C','D'],['D','A'],['A','C'],['B','E','acc']];
+ const qt=(m,n)=>`平行四辺形ABCDで、点Eは辺AD上の点で AE:ED=${m}:${n} です。線分ACとBEの交点を F とします。`;
+ return [
+ {lv:3,f(){const[m,n]=cop(1,4,false);const P=base(m,n);
+  return {svg:fig({P,segs,lo:{F:[0,16]}}),q:qt(m,n)+'AF:FC を最も簡単な整数の比で答えなさい。',ans:{t:'r',v:ratio(m,m+n)},hint:'AD∥BC から、F を頂点にした砂時計型を探す。AD=BC にも注意。',
+  steps:['AD∥BC より錯角が等しく、△FAE∽△FCB',`AE:ED=${m}:${n} より AE:AD = ${m}:${m+n}。平行四辺形なので AD = BC`,`AF:FC = AE:CB = ${rtxt(m,m+n)}`]}}},
+ {lv:3,f(){const[m,n]=cop(1,4,false);const P=base(m,n);
+  return {svg:fig({P,segs,lo:{F:[0,16]}}),q:qt(m,n)+'BF:FE を最も簡単な整数の比で答えなさい。',ans:{t:'r',v:ratio(m+n,m)},hint:'△FAE∽△FCB の相似比を使う。',
+  steps:['△FAE∽△FCB（錯角が2組）',`相似比は AE:CB = ${m}:${m+n}`,`BF:FE = CB:AE = ${rtxt(m+n,m)}`]}}},
+ {lv:3,f(){const[m,n]=cop(1,4,false);const P=base(m,n);const den=2*(2*m+n)*(m+n);const r=ratio(m*m,den);
+  return {svg:fig({P,segs,fills:[[['A','E','F'],'f2']],lo:{F:[0,16]}}),q:qt(m,n)+'△AEF の面積と平行四辺形ABCD の面積の比を、最も簡単な整数の比で答えなさい。',ans:{t:'r',v:r},
+  hint:'□ABCD=S とおく。△ABC=S/2 → △ABF → △AEF の順に、高さが共通な三角形の底辺の比を使って小さくしていく。',
+  steps:[`□ABCD の面積を S とすると △ABC = ${fq(1,2)}S`,`AF:FC = ${m}:${m+n} より AF:AC = ${m}:${2*m+n}。△ABF = ${fq(1,2)}S × ${fq(m,2*m+n)} = ${fq(m,2*(2*m+n))}S`,`△AEF と △ABF は高さが共通なので △AEF:△ABF = EF:FB = ${m}:${m+n}`,`△AEF = ${fq(m,2*(2*m+n))}S × ${fq(m,m+n)} = ${fq(m*m,den)}S`,`よって △AEF:□ABCD = ${r[0]}:${r[1]}`]}}}
+ ];})()},
+{id:'ex2',name:'入試：面積比の連鎖',v:(()=>{
+ function base(a,b,c,d){const P=tri();P.D=lerp(P.A,P.B,a/(a+b));P.E=lerp(P.A,P.C,c/(c+d));return P;}
+ return [
+ {lv:3,f(){const[a,b]=cop(1,4,false),[c,d]=cop(1,4,false);const P=base(a,b,c,d);const r=ratio(a*c,(a+b)*(c+d));
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['D','E','acc'],['B','E','dash']],fills:[[['A','D','E'],'f2']]}),
+  q:`△ABCで、点Dは辺AB上で AD:DB=${a}:${b}、点Eは辺AC上で AE:EC=${c}:${d} です。△ADE と △ABC の面積の比を答えなさい。`,ans:{t:'r',v:r},hint:'BE を結んで、△ADE → △ABE → △ABC と、高さが共通な三角形を経由する。',
+  steps:[`BE を結ぶ。△ADE と △ABE は高さが共通なので △ADE:△ABE = AD:AB = ${a}:${a+b}`,`△ABE と △ABC も高さが共通で △ABE:△ABC = AE:AC = ${c}:${c+d}`,`△ADE = △ABC × ${fq(a,a+b)} × ${fq(c,c+d)} = ${fq(a*c,(a+b)*(c+d))}△ABC`,`よって ${r[0]}:${r[1]}`]}}},
+ {lv:3,f(){const[a,b]=cop(1,4,false),[c,d]=cop(1,4,false),k=R(1,3);const S=(a+b)*(c+d)*k;const P=base(a,b,c,d);
+  return {svg:fig({P,segs:[['A','B'],['A','C'],['B','C'],['D','E','acc'],['B','E','dash']],fills:[[['D','B','C','E'],'f2']]}),
+  q:`△ABCの面積は ${S} です。点Dは辺AB上で AD:DB=${a}:${b}、点Eは辺AC上で AE:EC=${c}:${d} です。四角形DBCE の面積を求めなさい。`,ans:{t:'n',v:F(S-a*c*k)},hint:'先に △ADE を求めて、△ABC から引く。',
+  steps:[`△ABE = ${S} × ${fq(c,c+d)} = ${fmt(F(S*c,c+d))}`,`△ADE = △ABE × ${fq(a,a+b)} = ${a*c*k}`,`四角形DBCE = ${S} − ${a*c*k} = ${S-a*c*k}`]}}}
+ ];})()},
+{id:'ex3',name:'入試：補助線',v:(()=>{
+ function base(p,q){const P={B:[0,200],C:[300,200],A:[R(70,190),0]};P.D=lerp(P.B,P.C,p/(p+q));P.E=mid(P.A,P.D);P.F=lerp(P.A,P.C,p/(2*p+q));return P;}
+ const segs=[['A','B'],['A','C'],['B','C'],['A','D'],['B','F','acc']];
+ const qt=(p,q)=>`△ABCで、点Dは辺BC上で BD:DC=${p}:${q}、点Eは線分ADの中点です。直線BEと辺ACの交点を F とします。`;
+ return [
+ {lv:3,f(){const[p,q]=cop(1,4,false);const P=base(p,q);
+  return {svg:fig({P,segs,ticks:[['A','E',1],['E','D',1]],lo:{E:[-14,-4]}}),q:qt(p,q)+'AF:FC を答えなさい。',ans:{t:'r',v:ratio(p,p+q)},hint:'D を通り BF に平行な直線を引き、AC との交点を G とする。',
+  steps:['D を通り BF に平行な直線を引き、AC との交点を G とする',`△CBF で DG∥BF より CG:GF = CD:DB = ${q}:${p}`,'△ADG で E は AD の中点、EF∥DG なので F は AG の中点。よって AF = FG',`GF = ${p} とおくと CG = ${q}、AF = ${p}`,`AF:FC = ${p}:${p+q}${gcd(p,p+q)>1?' = '+rtxt(p,p+q):''}`]}}},
+ {lv:3,f(){const[p,q]=cop(1,4,false);const P=base(p,q);const r=ratio(2*p+q,q);
+  return {svg:fig({P,segs,ticks:[['A','E',1],['E','D',1]],lo:{E:[-14,-4]}}),q:qt(p,q)+'BE:EF を答えなさい。',ans:{t:'r',v:r},hint:'D を通り BF に平行な直線 DG を引く。DG を BF で表し、中点連結定理で EF を DG で表す。',
+  steps:['D を通り BF に平行な直線を引き、AC との交点を G とする',`△CDG∽△CBF より DG = BF × CD/CB = ${fq(q,p+q)}BF`,`△ADG で中点連結定理より EF = ½DG = ${fq(q,2*(p+q))}BF`,`BE = BF − EF = ${fq(2*p+q,2*(p+q))}BF`,`BE:EF = ${r[0]}:${r[1]}`]}}}
+ ];})()}
+];
+const TM=Object.fromEntries(TOPICS.map(t=>[t.id,t]));
+function makeProblem(topics,levels){
+  const pool=[];topics.forEach(id=>TM[id].v.forEach(v=>{if(levels.includes(v.lv))pool.push([id,v])}));
+  if(!pool.length)topics.forEach(id=>TM[id].v.forEach(v=>pool.push([id,v])));
+  const [id,v]=pick(pool);const p=v.f();p.topic=id;p.lv=v.lv;p.vi=TM[id].v.indexOf(v);return p;
+}
+function ansHTML(a){return a.t==='r'?`${a.v[0]} : ${a.v[1]}`:fmt(a.v)}
+
+/* ===== 解答の判定 ===== */
+function parseNum(s){
+  let m;
+  if((m=s.match(/^(-?\d+(?:\.\d+)?)分の(-?\d+(?:\.\d+)?)$/)))s=m[2]+'/'+m[1];
+  if((m=s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/))){const a=parseNum(m[1]),b=parseNum(m[2]);if(!a||!b||b.n===0)return null;return F(a.n*b.d,a.d*b.n);}
+  if((m=s.match(/^-?\d+(?:\.(\d+))?$/))){const k=m[1]?m[1].length:0;return F(Math.round(parseFloat(s)*10**k),10**k);}
+  return null;
+}
+function judge(input,a){
+  let s=input.normalize('NFKC').replace(/\s/g,'').replace(/(cm|㎝|㎠|㎤|cm2|cm3|²|³|倍)$/,'').replace(/^x=/,'').replace(/：/g,':');
+  if(a.t==='r'){const ps=s.split(':');if(ps.length!==2)return {ok:false,bad:'比の形（例 2:3）で答えてください。'};
+    const x=parseNum(ps[0]),y=parseNum(ps[1]);if(!x||!y)return {ok:false,bad:'数字が読み取れませんでした。'};
+    const ok=x.n*y.d*a.v[1]===y.n*x.d*a.v[0];
+    const simple=ok&&x.d===1&&y.d===1&&gcd(x.n,y.n)===1;return {ok,note:ok&&!simple?'比は合っています。最も簡単な整数の比にすると '+a.v[0]+':'+a.v[1]+' です。':''};}
+  const x=parseNum(s);if(!x)return {ok:false,bad:'数字が読み取れませんでした。分数は 7/2 のように入力してください。'};
+  return {ok:x.n===a.v.n&&x.d===a.v.d};
+}
+
+/* ===== 記録 ===== */
+const KEY='soji-sim-v1';let st={rec:{},topics:['pyr','hg','mid','par'],levels:[1,2],sim:'par'};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function rate(id){const r=st.rec[id];return r&&r.a?r.c/r.a:null}
+const barCls=r=>r>=.8?'':r>=.5?'mid':'low';
+
+/* ===== シミュレーター ===== */
+const U=20;const L=(a,b)=>(dist(a,b)/U).toFixed(1);const n1=v=>(+v).toFixed(2).replace(/\.?0+$/,'');
+const SIMS={
+ par:{name:'平行線と線分の比',init:{A:[200,50],B:[70,250],C:[340,250],t:.6},ctl:[['t','AD:AB の割合',-1.5,2,.05]],handles:['A','B','C'],
+  build(s){let t=s.t;if(Math.abs(t)<.05)t=.05;const D=lerp(s.A,s.B,t),E=lerp(s.A,s.C,t);const P={A:s.A,B:s.B,C:s.C,D,E};
+   const ex=(a,b,ts)=>{const lo=Math.min(0,1,...ts),hi=Math.max(0,1,...ts);return [lerp(a,b,lo),lerp(a,b,hi)]};const[p1,p2]=ex(s.A,s.B,[t]),[q1,q2]=ex(s.A,s.C,[t]);P.p1=p1;P.p2=p2;P.q1=q1;P.q2=q2;
+   const type=t<0?'砂時計型':t<1?'ピラミッド型':'ピラミッド型（DEが外側）';
+   return {svg:fig({P,noScale:true,vb:'0 0 400 300',cls:'',hide:['p1','p2','q1','q2'],fills:[[['A','B','C'],'f1'],[['A','D','E'],'f2']],segs:[['p1','p2'],['q1','q2'],['B','C'],['D','E','s2']],par:[['B','C'],['D','E']],handles:['A','B','C'],lens:[['D','E',L(D,E),false,'acc'],['B','C',L(s.B,s.C)]]}),
+    info:`<div class="callout"><b>${type}</b>　DE∥BC なので △ADE∽△ABC、相似比は ${n1(Math.abs(t))} : 1</div>
+    <table class="info"><tr><td>AD : AB</td><td>${L(s.A,D)} : ${L(s.A,s.B)}</td></tr><tr><td>AE : AC</td><td>${L(s.A,E)} : ${L(s.A,s.C)}</td></tr><tr><td>DE : BC</td><td>${L(D,E)} : ${L(s.B,s.C)}</td></tr>
+    <tr class="hl"><td>どれも同じ割合</td><td>${n1(Math.abs(t))}</td></tr><tr><td>AD : DB</td><td>${L(s.A,D)} : ${L(D,s.B)}</td></tr><tr><td>AE : EC</td><td>${L(s.A,E)} : ${L(E,s.C)}</td></tr>
+    <tr><td>面積 △ADE : △ABC</td><td>${n1(t*t)} : 1</td></tr></table>
+    <p class="tip">AD:DB = AE:EC も成り立つ。ただし DE:BC は AD:DB ではなく AD:AB と等しい。ここはよく間違える所。割合をマイナスにすると砂時計型になる。</p>`};}},
+ hom:{name:'拡大・縮小（相似の中心）',init:{O:[60,150],A:[150,90],B:[130,190],C:[210,170],k:2},ctl:[['k','倍率',-2,3,.1]],handles:['O','A','B','C'],
+  build(s){let k=s.k;if(Math.abs(k)<.1)k=.1;const im=p=>add(s.O,mul(sub(p,s.O),k));const P={O:s.O,A:s.A,B:s.B,C:s.C,"A'":im(s.A),"B'":im(s.B),"C'":im(s.C)};
+   const a1=areaOf([s.A,s.B,s.C])/U/U,a2=a1*k*k;
+   return {svg:fig({P,noScale:true,vb:'0 0 400 300',cls:'',fills:[[['A','B','C'],'f1'],[["A'","B'","C'"],'f2']],segs:[['O',"A'",'dash'],['O',"B'",'dash'],['O',"C'",'dash'],['O','A','dash'],['O','B','dash'],['O','C','dash'],['A','B'],['B','C'],['C','A'],["A'","B'",'s2'],["B'","C'",'s2'],["C'","A'",'s2']],handles:['O','A','B','C'],lo:{O:[-14,0]}}),
+    info:`<div class="callout"><b>相似の位置</b>　O から各頂点までの距離を ${n1(Math.abs(k))} 倍${k<0?'（反対側）':''}すると △A'B'C' ができる</div>
+    <table class="info"><tr><td>OA : OA'</td><td>${L(s.O,s.A)} : ${L(s.O,P["A'"])}</td></tr><tr><td>AB : A'B'</td><td>${L(s.A,s.B)} : ${L(P["A'"],P["B'"])}</td></tr>
+    <tr class="hl"><td>相似比</td><td>1 : ${n1(Math.abs(k))}</td></tr><tr><td>周の長さの比</td><td>1 : ${n1(Math.abs(k))}</td></tr><tr class="hl"><td>面積比</td><td>1 : ${n1(k*k)}</td></tr><tr><td>面積</td><td>${a1.toFixed(1)} → ${a2.toFixed(1)}</td></tr></table>
+    <p class="tip">周の比は相似比と同じ。面積比は相似比の2乗になる。</p>`};}},
+ mid:{name:'中点連結定理',init:{A:[170,40],B:[50,250],C:[350,240]},ctl:[],handles:['A','B','C'],
+  build(s){const M=mid(s.A,s.B),N=mid(s.A,s.C);const P={A:s.A,B:s.B,C:s.C,M,N};
+   return {svg:fig({P,noScale:true,vb:'0 0 400 300',cls:'',fills:[[['A','M','N'],'f2']],segs:[['A','B'],['B','C'],['C','A'],['M','N','s2']],ticks:[['A','M',1],['M','B',1],['A','N',2],['N','C',2]],par:[['M','N'],['B','C']],handles:['A','B','C'],lens:[['M','N',L(M,N),false,'acc'],['B','C',L(s.B,s.C)]]}),
+    info:`<div class="callout"><b>中点連結定理</b>　M、N が AB、AC の中点なら MN∥BC、MN = ½BC</div>
+    <table class="info"><tr><td>BC</td><td>${L(s.B,s.C)}</td></tr><tr><td>MN</td><td>${L(M,N)}</td></tr><tr class="hl"><td>MN ÷ BC</td><td>${(dist(M,N)/dist(s.B,s.C)).toFixed(2)}</td></tr></table>
+    <p class="tip">△AMN∽△ABC で相似比が 1:2 だから成り立つ。頂点をどう動かしても、MN ÷ BC は 0.50 のまま。</p>`};}},
+ bis:{name:'角の二等分線',init:{A:[150,50],B:[50,250],C:[360,250]},ctl:[],handles:['A','B','C'],
+  build(s){const ab=dist(s.A,s.B),ac=dist(s.A,s.C);const D=lerp(s.B,s.C,ab/(ab+ac));const P={A:s.A,B:s.B,C:s.C,D};
+   return {svg:fig({P,noScale:true,vb:'0 0 400 300',cls:'',segs:[['A','B'],['B','C'],['C','A'],['A','D','s2']],arcs:[['A','B','D',1],['A','D','C',1]],handles:['A','B','C'],lens:[['A','B',L(s.A,s.B)],['A','C',L(s.A,s.C)],['B','D',L(s.B,D),false,'acc'],['D','C',L(D,s.C),false,'acc']]}),
+    info:`<div class="callout"><b>角の二等分線の性質</b>　AD が ∠A を二等分するなら BD:DC = AB:AC</div>
+    <table class="info"><tr><td>AB : AC</td><td>${L(s.A,s.B)} : ${L(s.A,s.C)}</td></tr><tr><td>BD : DC</td><td>${L(s.B,D)} : ${L(D,s.C)}</td></tr><tr class="hl"><td>AB÷AC と BD÷DC</td><td>${(ab/ac).toFixed(2)} ＝ ${(dist(s.B,D)/dist(D,s.C)).toFixed(2)}</td></tr></table>
+    <p class="tip">D は BC の真ん中ではない。長い辺の側に寄る。</p>`};}},
+ trap:{name:'台形と対角線',init:{a:3,b:5},ctl:[['a','上底 AD',1,9,1],['b','下底 BC',1,9,1]],handles:[],
+  build(s){const a=+s.a,b=+s.b,k=300/Math.max(a,b);const cx=200;const P={A:[cx-a*k/2,50],D:[cx+a*k/2,50],B:[cx-b*k/2,250],C:[cx+b*k/2,250]};P.O=lerp(P.A,P.C,a/(a+b));
+   const[ra,rb]=ratio(a,b);
+   return {svg:fig({P,noScale:true,vb:'0 0 400 300',cls:'',fills:[[['A','O','D'],'f2'],[['B','O','C'],'f1'],[['A','B','O'],'f3'],[['D','O','C'],'f3']],segs:[['A','B'],['B','C'],['C','D'],['D','A'],['A','C'],['B','D']],par:[['A','D'],['B','C']],lens:[['A','D',a],['B','C',b]],lo:{O:[0,-16]}}),
+    info:`<div class="callout"><b>△AOD∽△COB</b>　相似比は AD:BC = ${ra}:${rb}</div>
+    <table class="info"><tr><td>AO : OC ＝ DO : OB</td><td>${ra} : ${rb}</td></tr><tr><td>△AOD : △BOC</td><td>${ra*ra} : ${rb*rb}</td></tr><tr class="hl"><td>△AOD : △ABO : △DOC : △BOC</td><td>${ra*ra} : ${ra*rb} : ${ra*rb} : ${rb*rb}</td></tr><tr><td>台形全体</td><td>${(ra+rb)**2}</td></tr></table>
+    <p class="tip">紫の2つ（△ABO と △DOC）はいつも同じ面積。△AOD と高さが共通なので、底辺の比 BO:OD から求められる。</p>`};}},
+ rt:{name:'直角三角形の相似',init:{th:120},ctl:[['th','点Aの位置',15,165,1]],handles:['A'],
+  build(s){const c=[200,250],r=160;const th=s.th*Math.PI/180;const A=[c[0]+r*Math.cos(th),c[1]-r*Math.sin(th)];const P={B:[40,250],C:[360,250],A};P.H=[A[0],250];
+   const bh=dist(P.B,P.H)/U,hc=dist(P.H,P.C)/U,ah=dist(A,P.H)/U,ab=dist(A,P.B)/U,bc=16;
+   return {svg:fig({P,noScale:true,vb:'0 0 400 300',cls:'',fills:[[['A','B','H'],'f1'],[['A','H','C'],'f2']],segs:[['A','B'],['A','C'],['B','C'],['A','H','s2']],right:[['A','B','C'],['H','A','C']],handles:['A'],lo:{H:[0,15]},
+     extra:()=>`<path class="s thin" d="M40 250 A160 160 0 0 1 360 250" stroke-dasharray="3 4"/>`}),
+    info:`<div class="callout"><b>△ABC∽△HBA∽△HAC</b>　どれも直角があり、角を1つずつ共有している</div>
+    <table class="info"><tr><td>BH、HC、AH</td><td>${bh.toFixed(1)}、${hc.toFixed(1)}、${ah.toFixed(1)}</td></tr><tr class="hl"><td>AH² と BH×HC</td><td>${(ah*ah).toFixed(1)} ＝ ${(bh*hc).toFixed(1)}</td></tr><tr class="hl"><td>AB² と BH×BC</td><td>${(ab*ab).toFixed(1)} ＝ ${(bh*bc).toFixed(1)}</td></tr></table>
+    <p class="tip">A は BC を直径とする半円の上を動く（直径に対する円周角は 90°）。AH² = BH×HC は入試の時短に使える。</p>`};},
+  drag(s,name,p){const c=[200,250];let th=Math.atan2(c[1]-p[1],p[0]-c[0])*180/Math.PI;s.th=Math.round(Math.min(165,Math.max(15,th)));}},
+ cone:{name:'円すいの切断（体積比）',init:{m:1,n:2},ctl:[['m','上の高さ',1,6,1],['n','下の高さ',1,6,1]],handles:[],
+  build(s){const m=+s.m,n=+s.n,f=m/(m+n);const T=(m+n)**3;
+   const P={O:[200,30],Q:[200,260],L:[80,260],Rr:[320,260],P:[200,30+230*f],l:[200-120*f,30+230*f],r:[200+120*f,30+230*f]};
+   const vr=ratio(m**3,T-m**3);
+   return {svg:fig({P,noScale:true,vb:'0 0 400 300',cls:'',hide:['O','Q','L','Rr','P','l','r'],segs:[['O','L'],['O','Rr'],['O','Q','dash']],fills:[[['O','l','r'],'f2']],
+     extra:()=>`<ellipse class="s" cx="200" cy="260" rx="120" ry="24"/><ellipse class="s s2" cx="200" cy="${30+230*f}" rx="${120*f}" ry="${24*f}"/>`,lens:[['O','P',m,true],['P','Q',n,true]]}),
+    info:`<div class="callout"><b>小さい円すい∽元の円すい</b>　相似比は ${rtxt(m,m+n)}</div>
+    <table class="info"><tr><td>底面の半径の比</td><td>${rtxt(m,m+n)}</td></tr><tr><td>底面積の比（2乗）</td><td>${rtxt(m*m,(m+n)**2)}</td></tr><tr><td>体積比（3乗）</td><td>${rtxt(m**3,T)}</td></tr><tr class="hl"><td>小さい円すい : 下の立体</td><td>${vr[0]} : ${vr[1]}</td></tr></table>
+    <p class="tip">下の立体は「元の円すい − 小さい円すい」。${m}:${n} なら ${m**3} と ${T} の差の ${T-m**3} が下の立体の分。</p>`};}}
+};
+let simState={};function simS(id){if(!simState[id])simState[id]=JSON.parse(JSON.stringify(SIMS[id].init));return simState[id];}
+function renderSim(){
+  const id=SIMS[st.sim]?st.sim:'par';const S=SIMS[id],s=simS(id);const b=S.build(s);
+  $('sim').innerHTML=`
+  <div class="chips">${Object.entries(SIMS).map(([k,v])=>`<button class="chip" data-sim="${k}" aria-pressed="${k===id}">${v.name}</button>`).join('')}</div>
+  <div class="board" id="board">${b.svg}</div>
+  ${S.handles.length?'<p class="tip" style="margin:-8px 0 0">丸い点をドラッグすると図形が動きます。</p>':''}
+  ${S.ctl.length?`<div class="panel"><div class="ctl">${S.ctl.map(([k,l,mn,mx,stp])=>`<label for="c_${k}">${l}</label><input type="range" id="c_${k}" data-k="${k}" min="${mn}" max="${mx}" step="${stp}" value="${s[k]}"><output id="o_${k}">${n1(s[k])}</output>`).join('')}</div></div>`:''}
+  <div class="panel" id="simInfo">${b.info}</div>
+  <div class="row"><button class="ghost" id="simReset">図を元に戻す</button><span class="grow"></span><button class="ghost" id="simToProb">この分野の問題を解く</button></div>`;
+}
+function refreshSim(){const S=SIMS[st.sim],s=simS(st.sim);const b=S.build(s);$('board').innerHTML=b.svg;$('simInfo').innerHTML=b.info;S.ctl.forEach(([k])=>{const o=$('o_'+k);if(o)o.textContent=n1(s[k]);});}
+const SIM2TOPIC={par:['pyr','hg'],hom:['area'],mid:['mid'],bis:['bis'],trap:['trap'],rt:['rt'],cone:['vol']};
+$('sim').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.sim){st.sim=t.dataset.sim;save();renderSim();}
+  else if(t.id==='simReset'){delete simState[st.sim];renderSim();}
+  else if(t.id==='simToProb'){st.topics=SIM2TOPIC[st.sim];save();setTab('prob');}
+});
+$('sim').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;simS(st.sim)[k]=+e.target.value;refreshSim();});
+let dragging=null;
+$('sim').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-h]');if(!h)return;dragging=h.dataset.h;e.preventDefault();try{e.target.ownerSVGElement.setPointerCapture(e.pointerId)}catch(_){}});
+$('sim').addEventListener('pointermove',e=>{if(!dragging)return;const svg=$('board').querySelector('svg');const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const q=[Math.min(392,Math.max(8,p.x)),Math.min(292,Math.max(8,p.y))];const S=SIMS[st.sim],s=simS(st.sim);if(S.drag)S.drag(s,dragging,q);else s[dragging]=q;refreshSim();});
+['pointerup','pointercancel'].forEach(ev=>$('sim').addEventListener(ev,()=>dragging=null));
+
+/* ===== 問題 ===== */
+let mode='setup',S=null,setN=6,setList=[],setShow=false,showAll=false;
+function setupHTML(){
+  return `<div class="panel">
+    <div class="row"><h2 class="grow">分野</h2><button class="link" id="tAll">全部</button><button class="link" id="tNone">外す</button></div>
+    <div class="chips">${TOPICS.map(t=>{const r=rate(t.id);const lvs=[...new Set(t.v.map(v=>v.lv))].map(l=>LV[l]).join('・');return `<button class="chip" data-topic="${t.id}" aria-pressed="${st.topics.includes(t.id)}">${t.name}<span class="r">${r===null?lvs:Math.round(r*100)+'%'}</span></button>`}).join('')}</div>
+    <h2>レベル</h2>
+    <div class="chips">${[1,2,3].map(l=>`<button class="chip" data-lv="${l}" aria-pressed="${st.levels.includes(l)}">${LV[l]}${l===3?'（神奈川入試レベル）':''}</button>`).join('')}</div>
+    <p class="tip" style="margin:0">数字は毎回ランダムに作られます。分野の横の％は、これまでの正答率です。</p>
+    <div class="row"><button class="primary grow" id="go10" ${st.topics.length?'':'disabled'}>10問 解く</button><button class="ghost" id="goInf" ${st.topics.length?'':'disabled'}>ずっと解く</button></div>
+  </div>
+  <div class="panel">
+    <h2>問題セットを作る</h2>
+    <p class="tip" style="margin:0">同じ条件で問題を並べて作ります。解答はまとめて表示できます。</p>
+    <div class="row"><div class="chips">${[4,6,10].map(n=>`<button class="chip" data-setn="${n}" aria-pressed="${setN===n}">${n}問</button>`).join('')}</div><span class="grow"></span><button class="primary" id="mkSet" ${st.topics.length?'':'disabled'}>作る</button></div>
+  </div>
+  ${statsHTML()}`;
+}
+function statsHTML(){
+  const rows=TOPICS.filter(t=>st.rec[t.id]&&st.rec[t.id].a).sort((a,b)=>rate(a.id)-rate(b.id));
+  if(!rows.length)return '';
+  return `<div class="panel"><div class="row"><h2 class="grow">分野ごとの正答率</h2>${rows.some(t=>rate(t.id)<.7)?'<button class="link" id="goWeak">苦手な分野だけ解く</button>':''}</div>
+  <div>${rows.map(t=>{const r=st.rec[t.id],x=r.c/r.a;return `<div class="stat-row"><span>${t.name}</span><span><b>${Math.round(x*100)}%</b> <span class="muted small">${r.c}/${r.a}</span></span><span class="bar"><i class="${barCls(x)}" style="width:${x*100}%"></i></span></div>`}).join('')}</div>
+  <div class="row"><span class="grow"></span>${showAll?`<span class="small muted">記録を消しますか？</span><button class="link" id="rsY">消す</button><button class="link" id="rsN">やめる</button>`:`<button class="link" id="rs" style="color:var(--muted)">記録をリセット</button>`}</div></div>`;
+}
+function renderProb(){
+  if(mode==='setup')$('prob').innerHTML=setupHTML();
+  else if(mode==='q')renderQ();
+  else if(mode==='res')renderRes();
+  else if(mode==='set')renderSet();
+}
+function startDrill(n,topics){S={n,topics:topics||st.topics.slice(),levels:st.levels.slice(),i:0,res:[],cur:null,done:false,hint:false};S.cur=makeProblem(S.topics,S.levels);mode='q';renderProb();window.scrollTo(0,0);}
+function renderQ(){
+  const p=S.cur,ok=S.res.filter(r=>r.ok).length;
+  $('prob').innerHTML=`
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="qhead"><button class="link" id="qQuit">やめる</button><span class="grow"></span><span>${S.n?`${S.i+1} / ${S.n}`:`${S.i+1}問目`}</span><span>正解 ${ok}</span></div>
+    ${S.n?`<div class="progress"><i style="width:${S.i/S.n*100}%"></i></div>`:''}
+  </div>
+  <div class="panel">
+    <div class="qhead"><span>${TM[p.topic].name}</span><span class="lv">${LV[p.lv]}</span></div>
+    ${p.svg?`<div class="board" style="padding:6px">${p.svg}</div>`:''}
+    <div class="qtext">${p.q}</div>
+    <div class="ans"><input id="ansIn" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="${p.ans.t==='r'?'例 2:3':'例 12 や 7/2'}" enterkeyhint="done" ${S.done?'readonly':''}>${S.done?'':'<button class="primary" id="qCheck">答え合わせ</button>'}</div>
+    <div id="qFb">${S.fb||''}</div>
+    ${S.hint&&!S.done?`<div class="hint">ヒント：${p.hint}</div>`:''}
+    ${S.done?`<div><h2 style="margin-bottom:6px">解説</h2><ol class="steps">${p.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`:''}
+    <div class="row">${S.done?`<button class="primary" id="qNext">${S.n&&S.i+1>=S.n?'結果を見る':'次の問題'}</button><button class="ghost" id="qSame">同じタイプをもう1問</button>`
+      :`${S.hint?'':'<button class="ghost" id="qHint">ヒント</button>'}<button class="link" id="qGive">わからない（解説を見る）</button>`}</div>
+  </div>`;
+  const inp=$('ansIn');if(S.done){inp.value=S.input||'';const nb=$('qNext');nb&&nb.focus({preventScroll:true});}else inp.focus({preventScroll:true});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();S.done?nextQ():check(false);}});
+}
+function record(topic,ok){const r=st.rec[topic]||(st.rec[topic]={a:0,c:0});r.a++;if(ok)r.c++;save();}
+function check(give){
+  const p=S.cur,v=$('ansIn').value.trim();
+  if(!give){if(!v)return;const j=judge(v,p.ans);if(j.bad){$('qFb').innerHTML=`<div class="fb ng"><span>${j.bad}</span></div>`;return;}
+    S.fb=j.ok?`<div class="fb ok"><b>○ 正解　${ansHTML(p.ans)}</b>${j.note?`<span>${j.note}</span>`:''}</div>`:`<div class="fb ng"><b>× 正解は ${ansHTML(p.ans)}</b><span style="color:var(--ink);font-size:13px">あなたの答え：${esc(v)}</span></div>`;
+    S.res.push({ok:j.ok,p});record(p.topic,j.ok);}
+  else{S.fb=`<div class="fb ng"><b>正解は ${ansHTML(p.ans)}</b></div>`;S.res.push({ok:false,p});record(p.topic,false);}
+  S.done=true;S.input=v;renderQ();
+}
+function nextQ(same){
+  if(S.n&&S.i+1>=S.n&&!same){mode='res';renderProb();window.scrollTo(0,0);return;}
+  if(same){const p=S.cur;const v=TM[p.topic].v[p.vi];const q=v.f();q.topic=p.topic;q.lv=v.lv;q.vi=p.vi;S.cur=q;if(S.n)S.n++;}
+  else S.cur=makeProblem(S.topics,S.levels);
+  S.i++;S.done=false;S.fb='';S.hint=false;S.input='';renderQ();window.scrollTo(0,0);
+}
+function renderRes(){
+  const res=S.res,ok=res.filter(r=>r.ok).length;const by={};res.forEach(r=>{const b=by[r.p.topic]||(by[r.p.topic]={a:0,c:0});b.a++;if(r.ok)b.c++;});
+  const miss=[...new Set(res.filter(r=>!r.ok).map(r=>r.p.topic))];
+  $('prob').innerHTML=`<div class="panel"><span class="muted small">今回の結果</span>
+    <div class="row" style="align-items:baseline;gap:12px"><span class="big">${res.length?Math.round(ok/res.length*100):0}%</span><span class="muted">${ok} / ${res.length}問 正解</span></div>
+    <div>${Object.entries(by).map(([k,v])=>`<div class="stat-row"><span>${TM[k].name}</span><b>${v.c}/${v.a}</b><span class="bar"><i class="${barCls(v.c/v.a)}" style="width:${v.c/v.a*100}%"></i></span></div>`).join('')}</div>
+    <div class="row">${miss.length?`<button class="primary" id="rMiss">間違えた分野をもう10問</button>`:''}<button class="ghost" id="rBack">設定に戻る</button></div></div>`;
+  $('prob').dataset.miss=miss.join(',');
+}
+function renderSet(){
+  $('prob').innerHTML=`<div class="row"><button class="link" id="sBack">← 設定に戻る</button><span class="grow"></span><button class="ghost" id="sRe">作り直す</button><button class="primary" id="sShow">${setShow?'解答を隠す':'解答を表示'}</button></div>
+  <div class="panel">${setList.map((p,i)=>`<div class="set-item"><div class="row"><span class="set-no">問${i+1}</span><span class="muted small">${TM[p.topic].name}</span><span class="lv small" style="color:var(--muted)">${LV[p.lv]}</span></div>
+    ${p.svg?`<div class="board" style="padding:6px">${p.svg}</div>`:''}<div class="qtext">${p.q}</div>
+    ${setShow?`<div class="set-ans"><b>答え　${ansHTML(p.ans)}</b><ol class="steps" style="margin-top:6px">${p.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`:''}</div>`).join('')}</div>`;
+}
+$('prob').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.topic){const id=t.dataset.topic;st.topics=st.topics.includes(id)?st.topics.filter(x=>x!==id):[...st.topics,id];save();renderProb();}
+  else if(t.dataset.lv){const l=+t.dataset.lv;st.levels=st.levels.includes(l)?st.levels.filter(x=>x!==l):[...st.levels,l];if(!st.levels.length)st.levels=[l];save();renderProb();}
+  else if(t.dataset.setn){setN=+t.dataset.setn;renderProb();}
+  else if(t.id==='tAll'){st.topics=TOPICS.map(x=>x.id);save();renderProb();}
+  else if(t.id==='tNone'){st.topics=[];save();renderProb();}
+  else if(t.id==='go10')startDrill(10);
+  else if(t.id==='goInf')startDrill(0);
+  else if(t.id==='goWeak')startDrill(10,TOPICS.filter(x=>rate(x.id)!==null&&rate(x.id)<.7).map(x=>x.id));
+  else if(t.id==='mkSet'||t.id==='sRe'){setList=Array.from({length:setN},()=>makeProblem(st.topics,st.levels));setShow=false;mode='set';renderProb();window.scrollTo(0,0);}
+  else if(t.id==='sShow'){setShow=!setShow;renderProb();}
+  else if(t.id==='sBack'||t.id==='rBack'){mode='setup';renderProb();}
+  else if(t.id==='qCheck')check(false);
+  else if(t.id==='qGive')check(true);
+  else if(t.id==='qHint'){S.hint=true;renderQ();}
+  else if(t.id==='qNext')nextQ(false);
+  else if(t.id==='qSame')nextQ(true);
+  else if(t.id==='qQuit'){if(S.res.length){mode='res';}else mode='setup';renderProb();}
+  else if(t.id==='rMiss'){startDrill(10,$('prob').dataset.miss.split(','));}
+  else if(t.id==='rs'){showAll=true;renderProb();}
+  else if(t.id==='rsN'){showAll=false;renderProb();}
+  else if(t.id==='rsY'){st.rec={};showAll=false;save();renderProb();}
+});
+
+function setTab(tab){$('tabSim').setAttribute('aria-pressed',tab==='sim');$('tabProb').setAttribute('aria-pressed',tab==='prob');$('sim').hidden=tab!=='sim';$('prob').hidden=tab!=='prob';if(tab==='prob'){if(mode!=='q')mode='setup';renderProb();}else renderSim();}
+$('tabSim').onclick=()=>setTab('sim');$('tabProb').onclick=()=>setTab('prob');
+renderSim();
+</script>
+
+<script>
+/* アプリ(親ページ)との橋渡し: テーマをそろえる・画面を移る・結果を渡す */
+{const setT=()=>{let t='';try{t=(JSON.parse(localStorage.getItem('moreira-v1')||'{}').settings||{}).theme||''}catch(e){}if(t)document.documentElement.dataset.theme=t;else if(parent!==window){try{const p=parent.document.documentElement.dataset.theme;if(p)document.documentElement.dataset.theme=p}catch(e){}}};setT();
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.moreiraTheme!==undefined)document.documentElement.dataset.theme=e.data.moreiraTheme});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();parent.postMessage({moreiraGo:a.dataset.go},'*')})}
+</script>
+</body></html>

@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>神奈川入試 数学演習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho+B1:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 本番の問題冊子そのままの落ち着き。採点だけ赤ペン
+   IDEA: 神奈川県公立入試の数学の問題冊子と解答用紙（マークシート）
+   PICTURE: 1枚の試験用紙に問1〜問6が並び、図はその場で動く
+   COLOUR and TYPE: 方眼ノートの白と青ペン、採点の赤（図形ドリル・小問ドリルとおそろい）／Shippori Mincho＋Zen Kaku Gothic
+   LAYOUT: 上に操作バー（セット番号・残り時間・採点）、下に冊子。図は問題文の右（スマホでは下） */
+:root{--paper:#eef1f5;--surface:#fff;--ink:#1c2333;--muted:#5b6476;--line:#d4dae4;--grid:rgba(47,79,179,.06);--accent:#2f4fb3;--accent-soft:#e6ebfa;--red:#d23b2b;--good:#1d8558;--good-soft:#e3f3ea;--bad-soft:#fbe9e6;--face:#9fb0ea;
+  --display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;--body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#11151d;--surface:#192030;--ink:#e7eaf1;--muted:#9ba4b6;--line:#2d3647;--grid:rgba(142,166,255,.05);--accent:#93a9ff;--accent-soft:#232d4a;--red:#ff7b67;--good:#52c48d;--good-soft:#16342a;--bad-soft:#3a1f1c;--face:#5466b8;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#11151d;--surface:#192030;--ink:#e7eaf1;--muted:#9ba4b6;--line:#2d3647;--grid:rgba(142,166,255,.05);--accent:#93a9ff;--accent-soft:#232d4a;--red:#ff7b67;--good:#52c48d;--good-soft:#16342a;--bad-soft:#3a1f1c;--face:#5466b8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.85 var(--body);-webkit-text-size-adjust:100%;overflow-x:clip}
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(20,30,60,.06)}
+.bar .in{max-width:900px;margin:0 auto;padding:8px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.bar h1{font:800 1.15rem/1.2 var(--display);margin:0;flex:1 1 220px}
+.bar h1 small{display:block;font:500 .78rem/1.3 var(--body);color:var(--muted)}
+.timer{font:700 1.25rem/1 var(--body);font-variant-numeric:tabular-nums;color:var(--accent);min-width:4.2em;text-align:right}
+.timer.low{color:var(--red)}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;min-height:44px;padding:0 14px;font-weight:700}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:14px 14px 80px}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.88rem;color:var(--muted);margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.notice input{font:16px var(--body);width:7.5em;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink)}
+.sheet{background-color:var(--surface);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3.5vw,32px);margin-bottom:16px}
+.mon{font:800 1.3rem/1.3 var(--display);margin:0 0 4px;display:flex;align-items:baseline;gap:10px}
+.mon .sc{font:700 .95rem var(--body);color:var(--red);margin-left:auto}
+.lead{margin:0 0 10px}
+.item{margin:18px 0 0;padding-top:12px;border-top:1px dashed var(--line)}
+.item:first-of-type{border-top:0;padding-top:0}
+.ilabel{font-weight:700;margin-right:6px}
+.ctxwrap{display:flow-root}
+.figbox{float:right;width:min(46%,320px);margin:0 0 10px 16px}
+.figbox svg{width:100%;height:auto;display:block;max-height:280px}
+@media(max-width:640px){.figbox{float:none;width:100%;max-width:340px;margin:8px auto}}
+.fig2d text{font:600 12px var(--body);fill:var(--ink)}
+.fig2d .sm{font-size:10px;fill:var(--muted)}.fig2d .it{font-style:italic}
+.fig2d .ln,.fig2d .ln line{stroke:var(--ink);stroke-width:1.3;fill:none}
+.fig2d circle:not(.ln){fill:var(--ink)}
+.fig2d .ax{stroke:var(--ink);stroke-width:1;fill:none}.fig2d .crv{stroke:var(--ink);stroke-width:1.8;fill:none}
+.fig2d .sh{fill:var(--accent-soft);stroke:var(--ink);stroke-width:1.3}.fig2d .road{fill:var(--surface);stroke:var(--ink);stroke-width:.8}
+.fig2d .gl,.boxp .gl{stroke:var(--line);stroke-width:1}.fig2d .bar{fill:#8f9bb8;stroke:var(--ink);stroke-width:1}
+.fig2d .ball{fill:#7d859b}
+.boxp{width:100%;height:auto;display:block}.boxp .ln{stroke:var(--ink);stroke-width:1.4}.boxp .bx{fill:var(--surface);stroke:var(--ink);stroke-width:1.4}.boxp .sm{font:9px var(--body);fill:var(--muted)}
+.cond{border:1px dashed var(--muted);border-radius:8px;padding:6px 12px;font-size:.9rem;margin-top:8px}.cond ul{margin:2px 0;padding-left:1.2em}
+.memo{border:1px dashed var(--muted);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:.95rem}
+.proof{border:1px dashed var(--muted);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.95rem;line-height:2}
+.proof div{padding-left:1em}.proof div:first-child{padding-left:0}
+.blank{display:inline-block;border:1.5px solid var(--ink);min-width:6em;text-align:center;padding:0 8px;line-height:1.5;font-size:.85rem;margin:0 2px}
+.part{margin:12px 0 0;clear:both}
+.ptext{margin:4px 0 8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,42%),1fr));gap:6px}
+.opts.wide{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.opts.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:520px){.opts.grid2{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;min-height:44px;line-height:1.5}
+.opt b{flex:none;width:1.6em;height:1.6em;border-radius:50%;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:.85rem}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed=true] b{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.opt .oc{flex:1}
+.opt.right{border-color:var(--good);background:var(--good-soft)}.opt.wrong{border-color:var(--red);background:var(--bad-soft)}
+.mkw{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;margin:0 2px}
+.mb{width:2.1em;height:2.3em;text-align:center;font:700 1.05rem var(--body);border:1.5px solid var(--ink);border-radius:4px;background:var(--surface);color:var(--ink);padding:0}
+.mb::placeholder{color:var(--muted);font-weight:700;font-size:.85rem}
+.mb.ok{background:var(--good-soft);border-color:var(--good)}.mb.ng{background:var(--bad-soft);border-color:var(--red)}
+.mfr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;gap:3px}
+.mfr>span:first-child{border-bottom:1.5px solid var(--ink);padding-bottom:3px}
+.rad{display:inline-flex;align-items:center}.rad .rr{border-top:1.5px solid var(--ink);padding-top:2px;display:inline-flex;gap:2px}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.rt{border-top:1px solid currentColor;padding:0 1px}
+.sys{display:inline-flex;flex-direction:column;border-left:2px solid var(--ink);padding-left:8px;margin:0 6px;vertical-align:middle;line-height:1.7;border-radius:6px 0 0 6px}
+.res{margin-top:8px;border-left:3px solid var(--red);padding:6px 12px;background:color-mix(in srgb,var(--surface) 92%,var(--red));border-radius:0 10px 10px 0}
+.res .mark{font:800 1.05rem var(--display);color:var(--red)}.res .mark.ok{color:var(--good)}
+.res ol{margin:6px 0 0;padding-left:1.4em}.res li{margin:3px 0}
+.res a{color:var(--accent);font-weight:700}
+.pt{border-collapse:collapse;margin:6px 0;font-size:.85rem}.pt th,.pt td{border:1px solid var(--line);width:2.2em;height:1.9em;text-align:center}.pt td{color:var(--red);font-weight:700}
+.fig3{position:relative;height:280px;touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.fig3 svg{position:absolute;inset:0;width:100%;height:100%}
+.fig3 .tip{position:absolute;left:8px;bottom:4px;font-size:.72rem;color:var(--muted);pointer-events:none}
+.summary{background:var(--surface);border:2px solid var(--red);border-radius:16px;padding:16px 18px;margin-bottom:16px}
+.summary h2{font:800 1.2rem var(--display);margin:0 0 6px}
+.big{font:800 clamp(40px,10vw,60px)/1 var(--display);color:var(--red)}
+.big small{font-size:.4em;color:var(--muted)}
+.bars{display:grid;gap:6px;margin:12px 0}
+.brow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:.9rem}
+.brow .tr{height:12px;background:var(--accent-soft);border-radius:6px;overflow:hidden}.brow .tr i{display:block;height:100%;background:var(--accent)}
+.brow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hist{font-size:.88rem}.hist table{border-collapse:collapse;width:100%}.hist td,.hist th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}.hist td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
+.hist button{background:none;border:0;color:var(--accent);text-decoration:underline;min-height:36px}
+.toast{white-space:nowrap;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.foot{font-size:.8rem;color:var(--muted);text-align:center}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.sheet{background-image:none}
+.sheet .lead,.sheet .ctxwrap,.sheet .ptext,.sheet .opt .oc,.sheet .memo,.proof{font-family:var(--display);font-weight:500}
+.opt b{border:0;border-radius:0;width:auto;min-width:1.6em;font-weight:700}
+.opt[aria-pressed=true] b{background:none;color:var(--accent)}
+.cover{text-align:center;padding:22px 16px}
+.cv-yr{font-size:.9rem;color:var(--muted)}.cv-tt{font:800 1.15rem/1.5 var(--display);margin:4px 0}.cv-sb{font:800 1.6rem/1.4 var(--display);letter-spacing:.2em;margin:6px 0 10px}
+.cv-nt{text-align:left;max-width:560px;margin:0 auto 10px;font-size:.88rem}.cv-nt summary{cursor:pointer;font-weight:700;text-align:center}
+.cv-lv{font-size:.88rem;color:var(--muted)}.cv-lv b{color:var(--accent)}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:36px;padding:0 12px;font-weight:700;margin-left:4px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.okc{color:var(--good)}.ngc{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <h1>神奈川入試 数学演習<small id="setinfo">問1〜問6・100点・50分</small></h1>
+  <span class="timer" id="timer">50:00</span>
+  <button class="btn" id="pause">一時停止</button>
+  <button class="btn" id="newset">新しいセット</button>
+  <button class="btn pri" id="grade">採点する</button>
+</div></div>
+<div class="wrap">
+  <div class="notice">
+    <span>答えに根号が含まれるときは根号の中を最も小さい自然数に，分数は約分した形で答えます。□には0〜9の数字を1つずつ入れます。</span>
+    <span id="lvsel"></span>
+    <span>セット番号で呼び出す <input id="seedin" inputmode="numeric" aria-label="セット番号"> <button class="btn" id="load">開く</button></span>
+  </div>
+  <div id="summary"></div>
+  <div id="paper"></div>
+  <div class="sheet hist" id="history"></div>
+  <p class="foot">令和4〜8年度の神奈川県公立高校入試（共通選抜）数学の出題形式をもとに，数値と設定を変えたオリジナル問題を毎回自動で作ります。難易度は，県教育委員会が公表した小問別の正答率（令和6〜8年度）と合格者平均点をもとに，予想平均点が目標の範囲に入るように問題を組み合わせています。配点・予想平均点は目安です。</p>
+</div>
+<div class="toast" id="toast"></div>
+<span id="probe" style="position:absolute;visibility:hidden"></span>
+<script>
+/* ===== 乱数・分数・書式 ===== */
+let rnd=Math.random;
+function seedRng(s){let a=s>>>0;rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a||1};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+class Q{constructor(n,d=1){if(d<0){n=-n;d=-d}const g=gcd(n,d);this.n=n/g;this.d=d/g}
+  add(o){o=q(o);return new Q(this.n*o.d+o.n*this.d,this.d*o.d)}sub(o){o=q(o);return new Q(this.n*o.d-o.n*this.d,this.d*o.d)}
+  mul(o){o=q(o);return new Q(this.n*o.n,this.d*o.d)}div(o){o=q(o);return new Q(this.n*o.d,this.d*o.n)}
+  neg(){return new Q(-this.n,this.d)}abs(){return new Q(Math.abs(this.n),this.d)}get v(){return this.n/this.d}eq(o){o=q(o);return this.n===o.n&&this.d===o.d}}
+const q=x=>x instanceof Q?x:new Q(x,1);
+const isSq=n=>n>=0&&Math.round(Math.sqrt(n))**2===n;
+const sqFree=n=>{for(let k=2;k*k<=n;k++)if(n%(k*k)===0)return false;return true};
+/* c√m を簡単に：{c:Q, m:int} */
+function rsimp(c,m){c=q(c);let k=1;for(let i=Math.floor(Math.sqrt(m));i>1;i--)if(m%(i*i)===0){k=i;break}
+  if(k>1)return rsimp(c.mul(k),m/(k*k));return{c,m}}
+/* √(有理数 r) を c√m に */
+function sqrtQ(r){r=q(r);return rsimp(new Q(1,r.d),r.n*r.d)}
+const MI='−';
+const num=n=>n<0?MI+(-n):''+n;
+const fr=(t,b)=>`<span class="fr"><span>${t}</span><span>${b}</span></span>`;
+const rt=m=>`√<span class="rt">${m}</span>`;
+function fq(x){x=q(x);if(x.d===1)return num(x.n);return(x.n<0?MI:'')+fr(Math.abs(x.n),x.d)}
+function frad(c,m){c=q(c);if(m===1)return fq(c);const a=Math.abs(c.n),t=(a===1?'':a)+rt(m);return(c.n<0?MI:'')+(c.d===1?t:fr(t,c.d))}
+const V=s=>`<i>${s}</i>`;
+function term(c,v,first){if(c===0)return'';const s=c<0?MI:(first?'':'+'),a=Math.abs(c);return s+(v?(a===1?'':a)+v:a)}
+function lin(pairs){let o='',f=true;for(const[c,v]of pairs){if(c===0)continue;o+=term(c,v,f);f=false}return o||'0'}
+const sup=(v,e)=>e===0?'':e===1?V(v):V(v)+`<sup>${e}</sup>`;
+const pnt=(s)=>`${s}`;
+/* 選択肢：値の配列から昇順に並べ、正解の位置を返す */
+function choices(list,correctIdx,key){const tagged=list.map((x,i)=>({x,i}));if(key)tagged.sort((a,b)=>key(a.x)-key(b.x)||(key.b?key.b(a.x)-key.b(b.x):0));
+  return{opts:tagged.map(t=>t.x),k:tagged.findIndex(t=>t.i===correctIdx)}}
+const uniq=(arr,f=JSON.stringify)=>{const s=new Set();return arr.filter(x=>{const k=f(x);if(s.has(k))return false;s.add(k);return true})};
+/* マーク式の答え */
+const digs=n=>String(n).split('');
+function mQ(x){x=q(x);return x.d===1?{kind:'int',a:digs(x.n)}:{kind:'frac',a:digs(x.n),b:digs(x.d)}}
+function mR(r){const c=r.c;if(r.m===1)return mQ(c);return{kind:'rad',c:c.n===1?[]:digs(c.n),r:digs(r.m),d:c.d===1?[]:digs(c.d)}}
+const mRatio=(a,b)=>({kind:'ratio',a:digs(a),b:digs(b)});
+
+/* ===== 問1 計算 ===== */
+function q1a(){let a,b;do{a=R(2,15);b=R(2,15)}while(a===b);
+  const f=pick([[`${MI}${a}${MI}${b}`,-(a+b)],[`${MI}${a}+(${MI}${b})`,-(a+b)],[`${MI}${a}+${b}`,b-a],[`${a}${MI}(${MI}${b})`,a+b],[`${MI}${a}${MI}(${MI}${b})`,b-a]]);
+  const vals=[-(a+b),-Math.abs(a-b),Math.abs(a-b),a+b];const k=vals.indexOf(f[1]);
+  return{q:f[0],ans:{t:'c',opts:vals.map(num),k},exp:[`${f[0]} ＝ ${num(f[1])}`,'ひく数の符号に注意。「−(−b)」は「+b」になります。'],tool:'calc'}}
+function q1b(){for(;;){const d1=R(2,9),d2=R(2,9);if(d1===d2)continue;const n1=R(1,d1-1),n2=R(1,d2-1);if(gcd(n1,d1)>1||gcd(n2,d2)>1)continue;
+  const L=lcm(d1,d2),A=n1*L/d1,B=n2*L/d2;if(A===B||L===d1&&L===d2)continue;const t=pick([0,1]);
+  const val=t?new Q(-A+B,L):new Q(A-B,L);if(val.d===1)continue;
+  const raw=[-(A+B),-Math.abs(A-B),Math.abs(A-B),A+B].map(n=>new Q(n,L));if(uniq(raw.map(x=>x.v)).length<4)continue;
+  const k=raw.findIndex(x=>x.eq(val));if(k<0)continue;
+  const ex=t?`${MI}${fr(n1,d1)}+${fr(n2,d2)}`:`${fr(n1,d1)}${MI}${fr(n2,d2)}`;
+  return{q:ex,ans:{t:'c',opts:raw.map(fq),k},exp:[`通分して分母を ${L} にそろえる`,(t?`${MI}${fr(A,L)}+${fr(B,L)}`:`${fr(A,L)}${MI}${fr(B,L)}`)+` ＝ ${fq(val)}`],tool:'calc'}}}
+function q1c(){for(;;){const m=R(2,7),n=R(2,7);if(m===n||gcd(m,n)>1)continue;const a=R(1,5),c=R(1,5),b=pick([-5,-4,-3,-2,-1,1,2,3,4,5]),d=pick([-5,-4,-3,-2,-1,1,2,3,4,5]);
+  const X=n*a-m*c,Y=n*b-m*d,Z=n*b+m*d,D=m*n;if(X<=0||Y===0||Z===0||Math.abs(Y)===Math.abs(Z))continue;if(gcd(gcd(X,Y),D)>1||gcd(gcd(X,Z),D)>1)continue;
+  const ks=[Y,-Y,Z,-Z].sort((u,v)=>u-v),k=ks.indexOf(Y);const xs=V('x'),ys=V('y');
+  return{q:`${fr(lin([[a,xs],[b,ys]]),m)}${MI}${fr(lin([[c,xs],[d,ys]]),n)}`,ans:{t:'c',opts:ks.map(y=>fr(lin([[X,xs],[y,ys]]),D)),k},
+   exp:[`分母を ${D} にそろえる：${fr(`${n}(${lin([[a,xs],[b,ys]])})${MI}${m}(${lin([[c,xs],[d,ys]])})`,D)}`,`分子を展開：${lin([[n*a,xs],[n*b,ys]])}${lin([[-m*c,xs],[-m*d,ys]]).replace(/^(?![−+])/,'+')}`,`＝ ${fr(lin([[X,xs],[Y,ys]]),D)}　（ひく式の各項の符号に注意）`],tool:'calc'}}}
+function q1d(){for(;;){const n=R(2,9),c=R(2,12),kk=c*n,ms=[2,3,4,5,6,7,8,9].filter(x=>kk%x===0&&kk/x>1&&kk/x<=60);if(!ms.length)continue;const m=pick(ms),k=kk/m;
+  const p=pick([2,3]),qq=pick([1,2]),r=1,s=1,e1=p-s,e2=qq+r;const a=V('a'),b=V('b');
+  const mono=(cc,x,y)=>`${cc}${sup('a',x)}${sup('b',y)}`;
+  const c2=c*2;const vals=[[c,e1,e2],[c2,e1,e2],[c,e1+1,e2],[c2,e1+1,e2]];
+  return{q:`${k}${sup('a',p)}${sup('b',qq)}×${m}${sup('b',r)}÷${n}${sup('a',s)}`,ans:{t:'c',opts:vals.map(v=>mono(...v)),k:0},
+   exp:[`分数の形にする：${fr(`${k}${sup('a',p)}${sup('b',qq)}×${m}${V('b')}`,`${n}${V('a')}`)}`,`係数：${k}×${m}÷${n} ＝ ${c}`,`文字：${V('a')} は ${p}−1＝${e1} 個、${V('b')} は ${qq}+1＝${e2} 個`,`＝ ${mono(c,e1,e2)}`],tool:'calc'}}}
+function q1e(){const ps=[2,3,5,6,7,10,11];for(;;){const p=pick(ps),k=R(1,4),m=R(2,6),form=pick(['A','B','C']);let ex,u,v,wr,steps;const s=rt(p);
+  if(form==='A'){ex=`(${s}${MI}${k})<sup>2</sup>+${m}(${s}${MI}${k})`;u=p+k*k-m*k;v=m-2*k;wr=[[p+k*k+m*k,m-2*k],[p+k*k-m*k,m+2*k],[p+k*k+m*k,m+2*k],[p-k*k-m*k,m-2*k]];
+    steps=[`(${s}${MI}${k})<sup>2</sup> ＝ ${p}${MI}${2*k}${s}+${k*k}`,`${m}(${s}${MI}${k}) ＝ ${m}${s}${MI}${m*k}`]}
+  else if(form==='B'){ex=`(${k+1}+${s})(${k+1}${MI}${s})${MI}${m}(1${MI}${s})`;const K=k+1;u=K*K-p-m;v=m;wr=[[K*K+p-m,m],[K*K-p-m,-m],[K*K-p+m,-m],[K*K+p+m,m]];
+    steps=[`(${K}+${s})(${K}${MI}${s}) ＝ ${K*K}${MI}${p} ＝ ${K*K-p}`,`${MI}${m}(1${MI}${s}) ＝ ${MI}${m}+${m}${s}`]}
+  else{ex=`(${s}+${k})<sup>2</sup>${MI}${m}${s}`;u=p+k*k;v=2*k-m;wr=[[p+k*k,-m],[p+k*k,2*k+m],[p-k*k,2*k-m],[p+2*k,2*k-m]];
+    steps=[`(${s}+${k})<sup>2</sup> ＝ ${p}+${2*k}${s}+${k*k}`]}
+  if(v===0)continue;const all=uniq([[u,v],...wr]).filter(x=>x[1]!==0).slice(0,4);if(all.length<4)continue;
+  const sorted=all.map((x,i)=>({x,i})).sort((a,b)=>a.x[0]-b.x[0]||a.x[1]-b.x[1]);
+  const f=([a,b])=>(a===0?'':num(a))+(b===0?'':(b<0?MI:(a===0?'':'+'))+(Math.abs(b)===1?'':Math.abs(b))+s);
+  return{q:ex,ans:{t:'c',opts:sorted.map(t=>f(t.x)),k:sorted.findIndex(t=>t.i===0)},exp:[...steps,`まとめて ${f([u,v])}`],tool:'calc'}}}
+
+/* ===== 問2 小問 ===== */
+function q2a(){if(rnd()<.5){for(;;){const p=pick([2,3,4,5]),qq=pick([2,3,4,5]);if(p===qq)continue;const s=R(-3,4),t=R(-4,3),x0=p*s,y0=qq*t,a=R(1,5),b=pick([-5,-4,-3,-2,2,3,4,5]),c=a*x0+b*y0,r=s-t;
+    if(x0===0&&y0===0)continue;const xs=V('x'),ys=V('y');
+    const cand=uniq([[x0,y0],[x0+p,y0-qq],[x0-p,y0+qq*2],[y0,x0],[-x0,y0],[x0,-y0],[x0+qq,y0+p]]).slice(0,4);if(cand.length<4)continue;
+    const srt=cand.map((x,i)=>({x,i})).sort((A,B)=>A.x[0]-B.x[0]||A.x[1]-B.x[1]);
+    const sys=`<span class="sys"><span>${lin([[a,xs],[b,ys]])}＝${num(c)}</span><span>${fr(1,p)}${xs}${MI}${fr(1,qq)}${ys}＝${num(r)}</span></span>`;
+    return{q:`連立方程式 ${sys} を解きなさい。`,ans:{t:'c',opts:srt.map(t=>`${xs}＝${num(t.x[0])}，${ys}＝${num(t.x[1])}`),k:srt.findIndex(t=>t.i===0),wide:1},
+      exp:[`下の式を ${p*qq} 倍して分数をなくす：${lin([[qq,xs],[-p,ys]])}＝${num(r*p*qq)}`,`加減法で解くと ${xs}＝${num(x0)}，${ys}＝${num(y0)}`,'求めた値をもとの2式に代入して確かめよう。'],tool:'calc'}}}
+  for(;;){const h=R(1,6),r=R(-6,9),s=R(-6,9);if(r===s||r===0||s===0)continue;const B=-(r+s),C=r*s;const xs=V('x');
+    const f=(a,b)=>`(${xs}${a>0?MI+a:a<0?'+'+(-a):''})(${xs}${b>0?MI+b:b<0?'+'+(-b):''})`;
+    const cand=uniq([[h+r,h+s].sort((a,b)=>b-a),[h-r,h-s].sort((a,b)=>b-a),[h+r,h-s].sort((a,b)=>b-a),[h-r,h+s].sort((a,b)=>b-a),[r,s].sort((a,b)=>b-a)]).slice(0,4);if(cand.length<4)continue;
+    const srt=cand.map((x,i)=>({x,i})).sort((A,B)=>B.x[0]-A.x[0]||B.x[1]-A.x[1]);
+    return{q:`(${xs}${MI}${h})<sup>2</sup>${term(B,`(${xs}${MI}${h})`,false)}${term(C,'',false)} を因数分解しなさい。`,ans:{t:'c',opts:srt.map(t=>f(...t.x)),k:srt.findIndex(t=>t.i===0)},
+      exp:[`${xs}${MI}${h} ＝ ${V('M')} とおくと ${V('M')}<sup>2</sup>${term(B,V('M'),false)}${term(C,'',false)} ＝ (${V('M')}${r>0?MI+r:'+'+(-r)})(${V('M')}${s>0?MI+s:'+'+(-s)})`,`${V('M')} をもとにもどして ${f(h+r,h+s)}`],tool:'calc'}}}
+function q2b(){for(;;){const a=pick([1,1,1,2,3,5]),b=pick([-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9]),c=pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]);
+  const D=b*b-4*a*c,D2=b*b+4*a*c;if(D<=0||D2<=0||isSq(D)||isSq(D2)||!sqFree(D)||!sqFree(D2)||D===D2)continue;if(gcd(gcd(b,2*a),1)>1&&false)continue;
+  const xs=V('x');const f=(L,d)=>`${xs}＝${fr(`${num(L)}±${rt(d)}`,2*a)}`;const cand=[[-b,D],[-b,D2],[b,D2],[b,D]];
+  const srt=cand.map((x,i)=>({x,i})).sort((A,B)=>A.x[0]-B.x[0]||(A.x[0]<0?B.x[1]-A.x[1]:A.x[1]-B.x[1]));
+  return{q:`2次方程式 ${lin([[a,sup('x',2)],[b,xs],[c,'']])}＝0 を解きなさい。`,ans:{t:'c',opts:srt.map(t=>f(...t.x)),k:srt.findIndex(t=>t.i===0)},
+    exp:[`解の公式 ${xs}＝${fr(`${MI}${V('b')}±√<span class="rt">${V('b')}<sup>2</sup>${MI}4${V('ac')}</span>`,`2${V('a')}`)} に ${V('a')}＝${a}，${V('b')}＝${num(b)}，${V('c')}＝${num(c)} を代入`,`${V('b')}<sup>2</sup>${MI}4${V('ac')} ＝ ${b*b}${MI}(${4*a*c}) ＝ ${D}`,`${f(-b,D)}`],tool:'calc'}}}
+function q2c(){const xs=V('x'),ys=V('y');if(rnd()<.5){for(;;){const a=pick([-5,-4,-3,-2,-1,1,2,3,4,5]),p=R(-6,4),qq=p+R(2,5);if(p===0||qq===0||p+qq===0)continue;
+    const vals=uniq([a*(p+qq),-a*(p+qq),a*(qq-p),-a*(qq-p)]);if(vals.length<4)continue;vals.sort((u,v)=>u-v);
+    return{q:`関数 ${ys}＝${a===1?'':a===-1?MI:num(a)}${sup('x',2)} について，${xs} の値が ${num(p)} から ${num(qq)} まで増加するときの変化の割合を求めなさい。`,ans:{t:'c',opts:vals.map(num),k:vals.indexOf(a*(p+qq))},
+      exp:[`${V('y')} の増加量 ＝ ${num(a)}×(${num(qq)})<sup>2</sup>${MI}${num(a)}×(${num(p)})<sup>2</sup> ＝ ${num(a*qq*qq-a*p*p)}`,`変化の割合 ＝ ${num(a*qq*qq-a*p*p)}÷${qq-p} ＝ ${num(a*(p+qq))}`,`（${V('y')}＝${V('a')}${sup('x',2)} では「${V('a')}×(${V('p')}+${V('q')})」で求められる）`],tool:'func'}}}
+  for(;;){const p=R(1,4),qq=p+R(1,4),k=R(2,9),l=R(-5,5),S=p+qq,Dd=qq-p;const cand=uniq([new Q(k,S),new Q(S,k),new Q(k,Dd),new Q(Dd,k)].map(x=>[x.n,x.d])).map(([n,d])=>new Q(n,d));
+    if(cand.length<4||cand.some(x=>x.d===1&&x.n===1))continue;const corr=new Q(k,S);const srt=cand.slice().sort((A,B)=>A.v-B.v);
+    return{q:`${xs} の値が ${p} から ${qq} まで増加するとき，2つの関数 ${ys}＝${V('a')}${sup('x',2)} と ${ys}＝${lin([[k,xs],[l,'']])} の変化の割合が等しくなるような ${V('a')} の値を求めなさい。`,
+      ans:{t:'c',opts:srt.map(x=>`${V('a')}＝${fq(x)}`),k:srt.findIndex(x=>x.eq(corr))},
+      exp:[`1次関数の変化の割合はいつも ${k}`,`${ys}＝${V('a')}${sup('x',2)} の変化の割合は ${V('a')}(${p}+${qq}) ＝ ${S}${V('a')}`,`${S}${V('a')}＝${k} より ${V('a')}＝${fq(corr)}`],tool:'func'}}}
+function q2d(){if(rnd()<.5){for(;;){const k1=R(2,4),k2=R(2,4),a=R(5,30),S=a*(1+k1+k1*k2);const w=uniq([a,a+7,a-7,Math.round(S/(1+k1+k2)),a*2,a+14].filter(x=>x>0)).slice(0,4);if(w.length<4)continue;w.sort((u,v)=>u-v);
+    return{q:`自然数 ${V('a')}，${V('b')}，${V('c')} において，${V('b')} は ${V('a')} を ${k1} 倍した数であり，${V('c')} は ${V('b')} を ${k2} 倍した数である。${V('a')} と ${V('b')} と ${V('c')} の和が ${S} となるとき，${V('a')} の値を求めなさい。`,
+      ans:{t:'c',opts:w.map(x=>`${V('a')}＝${x}`),k:w.indexOf(a)},exp:[`${V('b')}＝${k1}${V('a')}，${V('c')}＝${k2}×${k1}${V('a')}＝${k1*k2}${V('a')}`,`${V('a')}+${k1}${V('a')}+${k1*k2}${V('a')}＝${S} より ${1+k1+k1*k2}${V('a')}＝${S}`,`${V('a')}＝${a}`],tool:'calc'}}}
+  for(;;){const r=R(1,3),up=rnd()<.6,x=R(15,45)*10,y=up?x*(10+r)/10:x*(10-r)/10,T=x+y;if(!Number.isInteger(y))continue;const wr=uniq([y,x,Math.floor(T/2),Math.ceil(T/2)+(T%2?0:1),y+r*10]).slice(0,4);if(wr.length<4)continue;wr.sort((u,v)=>u-v);
+    const item=pick(['製品A','部品B','お弁当']);
+    return{q:`ある工場で生産している${item}について，今週と先週に生産した個数を比べると，今週は先週より ${r} 割${up?'増え':'減り'}，今週と先週に生産した個数をあわせると ${T} 個だった。このとき，この工場で今週に生産した${item}の個数を求めなさい。`,
+      ans:{t:'c',opts:wr.map(v=>v+' 個'),k:wr.indexOf(y)},exp:[`先週を ${V('x')} 個とすると，今週は ${fr(10+(up?r:-r),10)}${V('x')} 個`,`${V('x')}+${fr(10+(up?r:-r),10)}${V('x')}＝${T} より ${V('x')}＝${x}`,`今週は ${x}×${fr(10+(up?r:-r),10)} ＝ ${y} 個（先週の個数を答えないように）`],tool:'calc'}}}
+function q2e(){if(rnd()<.5){for(;;){const primes=[2,3,5,7,11],m=shuffle(primes).slice(0,R(2,3)).reduce((a,b)=>a*b,1),s=pick([2,3,5,6]),N=m*s*s;if(N>3000||m>100)continue;
+    const divs=[];for(let i=2;i<=N;i++)if(N%i===0&&i!==m)divs.push(i);const wr=shuffle(divs.filter(d=>d<4*m)).slice(0,3);if(wr.length<3)continue;const all=[m,...wr].sort((a,b)=>a-b);
+    const fac=n=>{const f={};let x=n;for(let p=2;p<=x;p++)while(x%p===0){f[p]=(f[p]||0)+1;x/=p}return Object.entries(f).map(([p,e])=>e>1?`${p}<sup>${e}</sup>`:p).join('×')};
+    return{q:`${fr(N,V('n'))} が自然数の平方となるような，最も小さい自然数 ${V('n')} の値を求めなさい。`,ans:{t:'c',opts:all.map(x=>`${V('n')}＝${x}`),k:all.indexOf(m)},
+      exp:[`${N} を素因数分解すると ${fac(N)}`,`指数が奇数の素因数をすべて割れば平方数になる：${V('n')}＝${m}`,`${N}÷${m}＝${s*s}＝${s}<sup>2</sup>`],tool:'calc'}}}
+  for(;;){const k=pick([2,3,5,6,7]),a=R(3,9),b=a+1;const js=[];for(let j=1;j<30;j++){const n=k*j*j;if(n>a*a&&n<b*b)js.push(j)}if(js.length!==1)continue;const n=k*js[0]*js[0];
+    const wr=uniq([n,n-k*2,n+k*2,a*a+R(1,3),k*(js[0]+1)**2].filter(x=>x>0&&x!==n)).slice(0,3);if(wr.length<3)continue;const all=[n,...wr].sort((u,v)=>u-v);
+    return{q:`${a}＜${rt(V('n'))}＜${b} をみたす自然数 ${V('n')} のうち，${rt(k+V('n'))} が整数となるような ${V('n')} の値を求めなさい。`,ans:{t:'c',opts:all.map(x=>`${V('n')}＝${x}`),k:all.indexOf(n)},
+      exp:[`2乗して ${a*a}＜${V('n')}＜${b*b}`,`${k}${V('n')} が平方数になるのは ${V('n')}＝${k}×(平方数) のとき`,`範囲に入るのは ${V('n')}＝${k}×${js[0]*js[0]}＝${n} だけ`],tool:'calc'}}}
+function q2f(){if(rnd()<.5){const[h0,hh,s]=pick([[3,4,5],[4,3,5],[6,8,10],[8,6,10],[5,12,13],[12,5,13]]);const BC=2*h0,Vv=hh*hh*BC/3;if(!Number.isInteger(Vv))return q2f();
+    const all=uniq([Vv,Vv/2,Vv*2,Vv*3].filter(Number.isInteger)).sort((a,b)=>a-b);if(all.length<4)return q2f();
+    const fig=`<svg viewBox="0 0 160 200" class="fig2d"><line x1="120" y1="8" x2="120" y2="192" class="ax"/><polygon points="${120-hh/Math.max(hh,h0)*70},100 120,${100-h0/Math.max(hh,h0)*70} 120,${100+h0/Math.max(hh,h0)*70}" class="sh"/><text x="${120-hh/Math.max(hh,h0)*70-14}" y="104">A</text><text x="126" y="${100+h0/Math.max(hh,h0)*70+4}">B</text><text x="126" y="${100-h0/Math.max(hh,h0)*70+4}">C</text><text x="124" y="16" class="it">ℓ</text></svg>`;
+    return{q:`右の図において，三角形ABCはAB＝ACの二等辺三角形であり，2点B，Cは直線ℓ上の点である。AB＝AC＝${s} cm，BC＝${BC} cm のとき，この二等辺三角形を，直線ℓを軸として1回転させてできる立体の体積を求めなさい。ただし，円周率は π とする。`,fig,
+      ans:{t:'c',opts:all.map(x=>`${x} π cm<sup>3</sup>`),k:all.indexOf(Vv),wide:1},exp:[`できる立体は，底面の半径がAから BCへの距離の円錐2つを合わせたもの`,`BCの中点をMとすると BM＝${h0}，AM＝√(${s}<sup>2</sup>${MI}${h0}<sup>2</sup>)＝${hh}`,`体積 ＝ ${fr(1,3)}×π×${hh}<sup>2</sup>×${BC} ＝ ${Vv}π`],tool:'space'}}
+  for(;;){const r=R(1,4),Rr=r+R(1,3),h=pick([3,6]);const Vv=h*(Rr*Rr+Rr*r+r*r)/3,w1=h*(Rr*Rr+r*r)/3,w2=Rr*Rr*h/3*2,w3=h*(Rr+r)**2/3;const all=uniq([Vv,w1,w2,w3].filter(x=>Number.isInteger(x)&&x>0));if(all.length<4)continue;all.sort((a,b)=>a-b);
+    const s=60/Math.max(Rr,h),fig=`<svg viewBox="0 0 170 200" class="fig2d"><line x1="130" y1="8" x2="130" y2="192" class="ax"/><polygon points="${130-r*s},${100-h*s/2} 130,${100-h*s/2} 130,${100+h*s/2} ${130-Rr*s},${100+h*s/2}" class="sh"/><text x="${130-r*s-14}" y="${100-h*s/2}">A</text><text x="136" y="${100-h*s/2+4}">D</text><text x="136" y="${100+h*s/2+4}">C</text><text x="${130-Rr*s-14}" y="${100+h*s/2+6}">B</text><text x="134" y="16" class="it">ℓ</text></svg>`;
+    return{q:`右の図において，四角形ABCDはAD∥BC，∠BCD＝90°の台形であり，2点C，Dは直線ℓ上の点である。AD＝${r} cm，BC＝${Rr} cm，CD＝${h} cm のとき，この台形を，直線ℓを軸として1回転させてできる立体の体積を求めなさい。ただし，円周率は π とする。`,fig,
+      ans:{t:'c',opts:all.map(x=>`${x} π cm<sup>3</sup>`),k:all.indexOf(Vv),wide:1},exp:[`できる立体は，大きい円錐から小さい円錐を切り取った形（円錐台）`,`BAとCDの延長の交点をOとすると，相似比 ${r}：${Rr} より OD＝${fq(new Q(h*r,Rr-r))}，OC＝${fq(new Q(h*Rr,Rr-r))}`,`${fr(1,3)}π×${Rr}<sup>2</sup>×${fq(new Q(h*Rr,Rr-r))} ${MI} ${fr(1,3)}π×${r}<sup>2</sup>×${fq(new Q(h*r,Rr-r))} ＝ ${Vv}π`],tool:'space'}}}
+
+/* ===== 問3(ア) 円と相似 ===== */
+function q3a(){const[c,k2,d]=pick([[3,4,5],[6,8,10],[5,12,13],[8,6,10],[12,5,13],[12,16,20]]);const Rr=new Q(d,2),k=new Q(k2,2),cx=new Q(c,2);
+  const A=[Rr.neg(),q(0)],B=[Rr,q(0)],C=[cx,k],D=[cx.neg(),k];const u=[cx.div(Rr),k.div(Rr)];const dp=A[0].mul(u[0]).add(A[1].mul(u[1]));
+  const proj=[u[0].mul(dp),u[1].mul(dp)],E=[proj[0].mul(2).sub(A[0]),proj[1].mul(2).sub(A[1])];
+  const DE2=E[0].sub(D[0]).mul(E[0].sub(D[0])).add(E[1].sub(D[1]).mul(E[1].sub(D[1])));const DE=sqrtQ(DE2);
+  const variant=R(0,1);
+  const proof=variant===0?{a:{right:'∠BAC＝∠DCA',opts:['∠ACD＝∠AED','∠AFD＝∠CFE','∠BAC＝∠DCA','∠BAE＝∠BCE']},b:{right:'2組の角がそれぞれ等しい',opts:['1組の辺とその両端の角がそれぞれ等しい','2組の辺の比とその間の角がそれぞれ等しい','3組の辺の比がすべて等しい','2組の角がそれぞれ等しい']}}
+    :{a:{right:'∠AEC＝∠ABC',opts:['∠AEC＝∠ABC','∠AEC＝∠ADC','∠ACE＝∠ABE','∠CAE＝∠CBE']},b:{right:'∠CAE＝∠CDE',opts:['∠CAE＝∠CBE','∠CAE＝∠CDE','∠ACE＝∠ADE','∠DCF＝∠DEC']}};
+  const box=t=>`<span class="blank">${t}</span>`;
+  const L=variant===0?[`△ABCと△CDFにおいて，`,`まず，AB∥CDより，平行線の錯角は等しいから，`,box('(a)'),`よって，∠BAC＝∠DCF ……①`,`次に，AC＝CEより，△CAEは二等辺三角形であり，その2つの底角は等しいから，`,`∠AEC＝∠CAE ……②`,`また，弧ACに対する円周角は等しいから，`,`∠AEC＝∠ABC ……③`,`さらに，弧CEに対する円周角は等しいから，`,`∠CAE＝∠CDE ……④`,`②，③，④より，∠ABC＝∠CDE`,`よって，∠ABC＝∠CDF ……⑤`,`①，⑤より，${box('(b)')} から，`,`△ABC∽△CDF`]
+    :[`△ABCと△CDFにおいて，`,`まず，AB∥CDより，平行線の錯角は等しいから，`,`∠BAC＝∠DCA`,`よって，∠BAC＝∠DCF ……①`,`次に，AC＝CEより，△CAEは二等辺三角形であり，その2つの底角は等しいから，`,`∠AEC＝∠CAE ……②`,`また，弧ACに対する円周角は等しいから，`,box('(a)')+' ……③',`さらに，弧CEに対する円周角は等しいから，`,box('(b)')+' ……④',`②，③，④より，∠ABC＝∠CDE`,`よって，∠ABC＝∠CDF ……⑤`,`①，⑤より，2組の角がそれぞれ等しいから，`,`△ABC∽△CDF`];
+  const F=interQ(A,C,D,E);
+  return{ctx:`右の図1のように，線分ABを直径とする円Oの周上に，2点A，Bとは異なる点Cを，AC＞BCとなるようにとる。また，点Bを含まない弧AC上に点Dを，AB∥CDとなるようにとり，点Cを含まない弧AB上に点Eを，AC＝CEとなるようにとる。さらに，線分ACと線分DEとの交点をFとする。このとき，次の(i)，(ii)に答えなさい。`,
+    fig:circleFig({A,B,C,D,E,F,R:Rr}),proof:L,
+    parts:[{label:'(i)(a)',q:'証明の (a) に最も適するものを選びなさい。',ans:{t:'c',opts:proof.a.opts,k:proof.a.opts.indexOf(proof.a.right),wide:1},pts:2,exp:variant===0?['AB∥CDの錯角は ∠BAC と ∠DCA（Cでの角）']:['弧ACに対する円周角：∠AEC と ∠ABC'],tool:'sim'},
+      {label:'(i)(b)',q:'証明の (b) に最も適するものを選びなさい。',ans:{t:'c',opts:proof.b.opts,k:proof.b.opts.indexOf(proof.b.right),wide:1},pts:2,exp:variant===0?['①と⑤で角が2組等しいことを示したので「2組の角がそれぞれ等しい」']:['弧CEに対する円周角：∠CAE と ∠CDE'],tool:'sim'},
+      {label:'(ii)',q:`AB＝${d} cm，CD＝${c} cm のとき，線分DEの長さは {{M}} cm である。`,ans:{t:'m',spec:mR(DE)},pts:5,
+        exp:[`Oを原点，ABを横軸にとると半径は ${fq(Rr)}，Cの座標は (${fq(cx)}，${fq(k)})（OCの長さが半径になる）`,`CA＝CE なので，E は A を直線OCについて対称に移した点：E(${fq(E[0])}，${fq(E[1])})`,`D(${fq(cx.neg())}，${fq(k)}) なので DE<sup>2</sup> ＝ ${fq(DE2)}`,`DE ＝ ${frad(DE.c,DE.m)} cm`,'（座標を使わない方法：△ABC∽△CDF から CF，さらに相似や三平方の定理を重ねて求める）'],tool:'sim'}]}}
+function interQ(P1,P2,P3,P4){const d1=[P2[0].sub(P1[0]),P2[1].sub(P1[1])],d2=[P4[0].sub(P3[0]),P4[1].sub(P3[1])];const den=d1[0].mul(d2[1]).sub(d1[1].mul(d2[0]));
+  const t=P3[0].sub(P1[0]).mul(d2[1]).sub(P3[1].sub(P1[1]).mul(d2[0])).div(den);return[P1[0].add(d1[0].mul(t)),P1[1].add(d1[1].mul(t))]}
+function circleFig(P){const s=100/P.R.v,X=p=>130+p[0].v*s,Y=p=>125-p[1].v*s;const L=(a,b)=>`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/>`;
+  const lab=(n,p)=>{const dx=X(p)-130,dy=Y(p)-125,l=Math.hypot(dx,dy)||1;return`<text x="${X(p)+dx/l*13-5}" y="${Y(p)+dy/l*13+5}">${n}</text>`};
+  return`<svg viewBox="0 0 260 250" class="fig2d"><circle cx="130" cy="125" r="100" class="ln"/><g class="ln">${L(P.A,P.B)}${L(P.C,P.D)}${L(P.A,P.C)}${L(P.D,P.E)}${L(P.C,P.E)}${L(P.A,P.E)}${L(P.B,P.C)}</g>
+  <circle cx="130" cy="125" r="2.2"/>${lab('A',P.A)}${lab('B',P.B)}${lab('C',P.C)}${lab('D',P.D)}${lab('E',P.E)}<text x="${X(P.F)-16}" y="${Y(P.F)-4}">F</text><text x="124" y="142">O</text></svg>`}
+
+/* ===== 問3(イ) データ（ヒストグラムと箱ひげ図） ===== */
+function q3b(){const ctx=pick([['ある中学校の吹奏楽部に所属する生徒24人が，ある月に自主練習を行った回数','回'],['ある中学校の3年1組の生徒24人が，1か月に図書室で借りた本の冊数','冊'],['ある中学校のバスケットボール部員24人が，練習試合で決めたシュートの本数','本']]);
+  for(;;){const vals=[];const mode=R(3,8);for(let i=0;i<24;i++){let v=Math.round(mode*2+(rnd()+rnd()+rnd()-1.5)*9);v=Math.max(1,Math.min(19,v));vals.push(v)}vals.sort((a,b)=>a-b);
+    const bin=v=>Math.floor(v/2);const pairs=[[5,6],[11,12],[17,18]];if(pairs.some(([i,j])=>bin(vals[i])!==bin(vals[j])))continue;
+    const st=[vals[0],(vals[5]+vals[6])/2,(vals[11]+vals[12])/2,(vals[17]+vals[18])/2,vals[23]];if(st[1]===st[2]||st[2]===st[3]||st[0]===st[1]||st[3]===st[4])continue;
+    const ok=s=>s.every((v,i)=>i===0||v>=s[i-1])&&s[0]>=0&&s[4]<=20;const mods=[];
+    const tryAdd=s=>{if(ok(s)&&!mods.some(m=>m.join()===s.join())&&s.join()!==st.join())mods.push(s)};
+    for(const[i,d]of shuffle([[1,2],[1,-2],[2,2],[2,-2],[3,2],[3,-2]])){const s=st.slice();s[i]+=d;tryAdd(s)}
+    {const s=st.slice();s[0]+=pick([1,-1]);s[4]+=pick([1,-1]);tryAdd(s)}{const s=st.slice();s[1]+=2;s[3]-=2;tryAdd(s)}
+    if(mods.length<5)continue;const opts=shuffle([st,...shuffle(mods).slice(0,5)]);const hist=Array(10).fill(0);vals.forEach(v=>hist[bin(v)]++);
+    const conds=[];const cnt={};vals.forEach(v=>cnt[v]=(cnt[v]||0)+1);const twos=Object.entries(cnt).filter(([v,c])=>c===2).map(([v])=>+v).slice(0,3);
+    if(twos.length)conds.push(`${ctx[1]==='回'?'自主練習を行った回数':'記録'}が ${twos.join(ctx[1]+'，')}${ctx[1]}だった生徒はそれぞれ2人ずつである。`);
+    conds.push(`最小値は ${st[0]}${ctx[1]}で，最大値は ${st[4]}${ctx[1]}である。`);
+    return{ctx:`次のヒストグラムは，${ctx[0]}を表したものである。なお，階級はいずれも，2${ctx[1]}以上4${ctx[1]}未満，4${ctx[1]}以上6${ctx[1]}未満などのように，階級の幅を2${ctx[1]}にとって分けている。このヒストグラムと対応し，条件をみたす箱ひげ図として最も適するものを，あとの1〜6の中から1つ選び，その番号を答えなさい。`,
+      fig:histFig(hist,ctx[1])+`<div class="cond"><b>条件</b><ul>${conds.map(c=>`<li>${c}</li>`).join('')}</ul></div>`,
+      parts:[{label:'',q:'',ans:{t:'c',opts:opts.map(s=>boxFig(s,ctx[1])),k:opts.indexOf(st),grid:1},pts:5,
+        exp:[`24人なので，中央値は12番目と13番目の平均，第1四分位数は6番目と7番目の平均，第3四分位数は18番目と19番目の平均`,`ヒストグラムを下から数えると，6・7番目は ${vals[5]>=0?2*bin(vals[5]):''}〜${2*bin(vals[5])+2}${ctx[1]}，12・13番目は ${2*bin(vals[11])}〜${2*bin(vals[11])+2}${ctx[1]}，18・19番目は ${2*bin(vals[17])}〜${2*bin(vals[17])+2}${ctx[1]} の階級に入る`,`箱ひげ図の値：最小値 ${st[0]}，第1四分位数 ${st[1]}，中央値 ${st[2]}，第3四分位数 ${st[3]}，最大値 ${st[4]}`,`それぞれが正しい階級に入っていて，最小値・最大値が条件と合うものを選ぶ`],tool:'prob'}]}}}
+function histFig(h,u){const W=260,H=150,bw=22,ox=30,oy=125,mx=Math.max(...h,5),sy=100/mx;let s=`<svg viewBox="0 0 ${W} ${H+8}" class="fig2d hist">`;
+  for(let i=1;i<=mx;i++)s+=`<line x1="${ox}" y1="${oy-i*sy}" x2="${ox+bw*10}" y2="${oy-i*sy}" class="gl"/>`+(mx<=8||i%2===0?`<text x="${ox-14}" y="${oy-i*sy+4}" class="sm">${i}</text>`:'');
+  h.forEach((c,i)=>{if(c)s+=`<rect x="${ox+i*bw}" y="${oy-c*sy}" width="${bw}" height="${c*sy}" class="bar"/>`});
+  for(let i=0;i<=10;i++)s+=`<text x="${ox+i*bw-4}" y="${oy+14}" class="sm">${i*2}</text>`;
+  return s+`<line x1="${ox}" y1="${oy}" x2="${ox+bw*10}" y2="${oy}" class="ln"/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="10" class="ln"/><text x="2" y="12" class="sm">(人)</text><text x="${W-2}" y="${oy+26}" class="sm" text-anchor="end">(${u})</text></svg>`}
+function boxFig(s,u){const ox=10,k=11,X=v=>ox+v*k,y=18;let o=`<svg viewBox="0 0 240 46" class="boxp">`;for(let i=0;i<=20;i+=2)o+=`<line x1="${X(i)}" y1="4" x2="${X(i)}" y2="32" class="gl"/><text x="${X(i)-3}" y="44" class="sm">${i}</text>`;
+  return o+`<line x1="${X(s[0])}" y1="${y}" x2="${X(s[1])}" y2="${y}" class="ln"/><line x1="${X(s[3])}" y1="${y}" x2="${X(s[4])}" y2="${y}" class="ln"/><line x1="${X(s[0])}" y1="${y-5}" x2="${X(s[0])}" y2="${y+5}" class="ln"/><line x1="${X(s[4])}" y1="${y-5}" x2="${X(s[4])}" y2="${y+5}" class="ln"/><rect x="${X(s[1])}" y="${y-9}" width="${X(s[3])-X(s[1])}" height="18" class="bx"/><line x1="${X(s[2])}" y1="${y-9}" x2="${X(s[2])}" y2="${y+9}" class="ln"/></svg>`}
+
+/* ===== 問3(ウ)(エ) 図形・文章題 ===== */
+function q3area(){const s=pick([4,6,8,12]),[en,ed,lab]=pick([[1,2,'1：1'],[1,3,'1：2'],[2,3,'2：1']]);const e=new Q(s*en,ed),S=q(s);
+  const f=e.mul(e).add(S.mul(S)).div(S.mul(2)),g=S.add(e.mul(S.sub(e)).div(f.sub(S)));
+  const A=[q(0),S],D=[S,S],E=[e,S],F=[q(0),f],G=[S,g],H=[q(0),g];const I=interQ(D,H,E,G);const area=f.sub(g).mul(I[0]).div(2);
+  const sc=150/s,X=p=>20+p[0].v*sc,Y=p=>170-p[1].v*sc,L=(a,b)=>`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/>`,B=[q(0),q(0)],C=[S,q(0)];
+  const fig=`<svg viewBox="0 0 200 190" class="fig2d"><g class="ln"><polygon points="${[A,B,C,D].map(p=>X(p)+','+Y(p)).join(' ')}" fill="none"/>${L(E,F)}${L(E,G)}${L(H,G)}${L(D,H)}</g><text x="${X(A)-14}" y="${Y(A)}">A</text><text x="${X(B)-14}" y="${Y(B)+6}">B</text><text x="${X(C)+4}" y="${Y(C)+6}">C</text><text x="${X(D)+4}" y="${Y(D)}">D</text><text x="${X(E)-4}" y="${Y(E)-5}">E</text><text x="${X(F)-14}" y="${Y(F)+4}">F</text><text x="${X(G)+4}" y="${Y(G)+4}">G</text><text x="${X(H)-14}" y="${Y(H)+4}">H</text><text x="${X(I)-2}" y="${Y(I)+15}">I</text></svg>`;
+  return{ctx:`右の図において，四角形ABCDは1辺の長さが ${s} cm の正方形である。また，点Eは辺AD上の点で AE：ED＝${lab} であり，点Fは辺AB上の点で，BF＝EF である。さらに，点Gは辺CD上の点で，EF⊥EG であり，点Hは辺AB上の点で，BC∥GH であり，点Iは線分DHと線分EGとの交点である。`,fig,
+    parts:[{label:'',q:`このとき，三角形FHIの面積は {{M}} cm<sup>2</sup> である。`,ans:{t:'m',spec:mQ(area)},pts:5,
+      exp:[`BF＝${V('x')} とすると AF＝${s}${MI}${V('x')}，AE＝${fq(e)}。△AEFで三平方の定理：${V('x')}<sup>2</sup>＝(${s}${MI}${V('x')})<sup>2</sup>+(${fq(e)})<sup>2</sup> より BF＝${fq(f)}`,`∠AEF＋∠DEG＝90° より △AEF∽△DGE。DG＝AE×DE÷AF ＝ ${fq(S.sub(g))} なので BH＝CG＝${fq(g)}`,`FH＝${fq(f)}${MI}${fq(g)}＝${fq(f.sub(g))}`,`B を原点とする座標で DH と EG の交点を求めると I の横の座標は ${fq(I[0])}（＝FHを底辺としたときの高さ）`,`面積 ＝ ${fq(f.sub(g))}×${fq(I[0])}÷2 ＝ ${fq(area)}`],tool:'sim'}]}}
+function q3angle(){const x=R(16,40),ans=45+x;const s=150,ang=x*Math.PI/180;const A=[20,40],Dd=[170,40],B=[20,190],C=[170,190];const AE=150*Math.sin(ang),Ex=170-150*Math.cos(ang)*Math.cos(ang),Ey=40-150*Math.cos(ang)*Math.sin(ang);
+  const dir=[Ex-20,Ey-40],t=(()=>{const dx=Dd[0]-Ex,dy=Dd[1]-Ey;const den=dir[0]*dy-dir[1]*dx;return((Ex-B[0])*dy-(Ey-B[1])*dx)/den})(),Fx=B[0]+dir[0]*t,Fy=B[1]+dir[1]*t;
+  const g=(()=>{const d2=[C[0]-A[0],C[1]-A[1]];const den=dir[0]*d2[1]-dir[1]*d2[0];const tt=((A[0]-B[0])*d2[1]-(A[1]-B[1])*d2[0])/den;return[B[0]+dir[0]*tt,B[1]+dir[1]*tt]})();
+  const fig=`<svg viewBox="0 0 200 205" class="fig2d"><g class="ln"><polygon points="20,40 20,190 170,190 170,40" fill="none"/><polyline points="20,40 ${Ex},${Ey} 170,40" fill="none"/><line x1="20" y1="40" x2="170" y2="190"/><line x1="20" y1="190" x2="${Fx}" y2="${Fy}"/><line x1="${g[0]}" y1="${g[1]}" x2="170" y2="40"/></g><text x="6" y="44">A</text><text x="6" y="198">B</text><text x="174" y="198">C</text><text x="174" y="44">D</text><text x="${Ex-4}" y="${Ey-5}">E</text><text x="${Fx+2}" y="${Fy-4}">F</text><text x="${g[0]-14}" y="${g[1]+4}">G</text><text x="140" y="36" class="sm">${x}°</text></svg>`;
+  return{ctx:`右の図において，四角形ABCDは正方形であり，三角形ADEは∠ADE＝${x}°，∠AED＝90°の直角三角形である。また，点Fは線分DE上の点で，AE∥BFであり，点Gは線分ACと線分BFとの交点である。`,fig,
+    parts:[{label:'',q:`このとき，∠CGD＝ {{M}}° である。`,ans:{t:'m',spec:mQ(ans)},pts:5,
+      exp:[`△ADEで ∠DAE＝90°${MI}${x}°＝${90-x}°`,`AD∥BC，AE∥BF なので，2本ずつ平行な直線がつくる角は等しく ∠GBC＝∠DAE＝${90-x}°`,`△GBCで ∠GCB＝45°，∠BGC＝180°${MI}45°${MI}${90-x}°＝${45+x}°`,`正方形は対角線ACについて対称なので ∠CGD＝∠CGB＝${ans}°`],tool:'geo'}]}}
+function q3speed(){for(;;){const L=pick([12,15,18,20,24,30]),cands=[];for(let d=Math.ceil(L/2);d<=Math.floor(L*1.5);d++)if(L*L%d===0&&d!==L)cands.push(d);if(!cands.length)continue;const v1=pick(cands),v2=L*L/v1;if(v2<5||v2>60||v2===v1)continue;
+  const st=v2-R(0,7);const opts=Array.from({length:8},(_,i)=>`時速 ${st+i} km`);const t=new Q(L,L+v1);
+  return{ctx:'',parts:[{label:'',q:`1周が ${L} km であるサイクリングコースがあり，Aさんと Bさんは，このサイクリングコースを同じ地点から互いに反対方向に向かって同時に出発し，それぞれ1周走った。この2人はある地点Pですれ違い，出発してから1時間で同時に1周を走り終えた。Aさんは，途中で速さを変えることなく走った。Bさんは，時速 ${v1} km で出発し，地点Pで速さを変えて走った。Aさんが走った速さ，Bさんが出発してから地点Pまで走った速さ，Bさんが地点Pから走り終えるまで走った速さは，それぞれ一定である。<br>このとき，Bさんは，地点Pから走り終えるまでの間，時速何 km で走ったか。最も適するものを次の1〜8の中から1つ選び，その番号を答えなさい。`,
+    ans:{t:'c',opts,k:v2-st},pts:5,exp:[`Aさんは1時間で1周なので時速 ${L} km`,`すれ違うまでの時間を ${V('t')} 時間とすると ${L}${V('t')}+${v1}${V('t')}＝${L} より ${V('t')}＝${fq(t)}`,`Bさんが地点Pから走った道のりは，Aさんが地点Pまで走った道のりと同じで ${fq(t.mul(L))} km`,`残りの時間は 1${MI}${fq(t)}＝${fq(q(1).sub(t))} 時間なので，速さは ${fq(t.mul(L))}÷${fq(q(1).sub(t))}＝${v2}`],tool:'calc'}]}}}
+function q3road(){for(;;){const w=R(2,5),x=R(w+6,w+20),S=(x-w)*(2*x-w);if(S<=w*w||S>2000)continue;const X=V('x');
+  const e=(a,b,c)=>lin([[a,sup('x',2)],[b,X],[c,'']]);const cor=e(2,-3*w,w*w);
+  const opts=uniq([cor,e(2,-2*w,w*w),e(1,-3*w,w*w),e(2,-3*w,-w*w),e(2,-4*w,2*w*w),e(1,-2*w,w*w),e(2,-w,w*w)]).slice(0,6);if(opts.length<6)continue;const so=shuffle(opts);
+  const yo=uniq([2*x,x,2*x+2,2*x-2,2*x+w]).slice(0,4).sort((a,b)=>a-b);if(yo.length<4)continue;
+  const fig=`<svg viewBox="0 0 220 120" class="fig2d"><rect x="10" y="10" width="200" height="100" class="sh"/><rect x="${10+120}" y="10" width="${w*4}" height="100" class="road"/><rect x="10" y="${10+40}" width="200" height="${w*4}" class="road"/><text x="${132}" y="8" class="sm">${w}m</text><text x="212" y="${54+w*2}" class="sm">${w}m</text></svg>`;
+  return{ctx:`横の長さが縦の長さの2倍である長方形の土地に，右の図のように，幅 ${w} m の道を縦と横に1本ずつ通し，残りを花だんにしたところ，花だんの面積は ${S} m<sup>2</sup> になった。Kさんは，この土地の横の長さを次のように求めた。<div class="memo">土地の縦の長さを ${X} m として方程式をつくると，<span class="blank">(i)</span>＝${S} となる。この方程式を解き，解が問題に適しているかどうかを確かめることで，縦の長さを求めることができる。土地の横の長さは縦の長さの2倍であるから，横の長さは <span class="blank">(ii)</span> m である。</div>`,fig,
+    parts:[{label:'(i)',q:'(i) にあてはまるものを選びなさい。',ans:{t:'c',opts:so,k:so.indexOf(cor)},pts:2,exp:[`道を端に寄せて考えると，花だんは縦 (${X}${MI}${w})，横 (2${X}${MI}${w}) の長方形`,`(${X}${MI}${w})(2${X}${MI}${w}) を展開して ${cor}`],tool:'calc'},
+      {label:'(ii)',q:'(ii) にあてはまるものを選びなさい。',ans:{t:'c',opts:yo.map(String),k:yo.indexOf(2*x)},pts:3,exp:[`${cor}＝${S} を整理して解くと ${X}＝${x}（もう1つの解は負なので不適）`,`横の長さは 2×${x}＝${2*x} m`],tool:'calc'}]}}}
+
+/* ===== 問4 関数 ===== */
+function q4(){for(let tries=0;;tries++){const p=pick([2,3,4,6]),[r1,r2]=pick([[1,2],[1,3],[2,1],[1,1],[2,3]]),[s1,s2]=pick([[5,3],[2,1],[3,1],[3,2],[4,3],[5,2]]);
+  const P=q(p),a=new Q(1,p),A=[P.neg(),P],B=[P,P],C=[P,q(0)],D=[q(0),P.div(2)],E=[P,P.mul(r2).div(r1+r2)],F=[P.mul(s2).div(s1).neg(),q(0)];
+  const slope=(U,W)=>W[1].sub(U[1]).div(W[0].sub(U[0]));const m=slope(F,E),n=E[1].sub(m.mul(E[0]));
+  const tri=(U,W,Z)=>W[0].sub(U[0]).mul(Z[1].sub(U[1])).sub(Z[0].sub(U[0]).mul(W[1].sub(U[1]))).abs().div(2);
+  const aAFD=tri(A,F,D),aBDC=tri(B,D,C),lam=aAFD.div(aBDC);const wv=rnd()<.6?'G':'R';
+  let G=null,partC;if(wv==='G'){if(lam.v>=1||lam.v<=0)continue;G=[lam.mul(P),D[1].add(C[1].sub(D[1]).mul(lam))];
+    partC={label:'(ウ)',q:`線分CD上に点Gを，三角形AFDと三角形BDGの面積が等しくなるようにとる。このときの，点Gの${V('x')}座標は {{M}} である。`,ans:{t:'m',spec:mQ(G[0])},pts:6,
+      exp:[`△AFD の面積 ＝ ${fq(aAFD)}（A(${fq(A[0])}，${fq(A[1])})，F(${fq(F[0])}，0)，D(0，${fq(D[1])})）`,`△BDC の面積 ＝ ${fq(aBDC)}`,`G は CD 上なので △BDG：△BDC ＝ DG：DC。DG：DC ＝ ${fq(aAFD)}：${fq(aBDC)}`,`D の${V('x')}座標は 0，C の${V('x')}座標は ${p} なので G の${V('x')}座標は ${p}×${fq(lam)}＝${fq(G[0])}`],tool:'func'}}
+  else{const t1=tri(B,E,F),t2=aAFD,g=gcd(t1.n*t2.d,t2.n*t1.d),x1=t1.n*t2.d/g,x2=t2.n*t1.d/g;if(x1>99||x2>99||x1===x2)continue;
+    partC={label:'(ウ)',q:`三角形BEFと三角形AFDの面積の比を最も簡単な整数の比で表すと，△BEF：△AFD＝ {{M}} である。`,ans:{t:'m',spec:mRatio(x1,x2)},pts:6,exp:[`△BEF：底辺BE＝${fq(B[1].sub(E[1]))}，高さ（Fから直線BCまで）＝${fq(P.sub(F[0]))} より ${fq(t1)}`,`△AFD の面積 ＝ ${fq(t2)}`,`${fq(t1)}：${fq(t2)} ＝ ${x1}：${x2}`],tool:'func'}}
+  const aSet=[new Q(1,8),new Q(1,6),new Q(1,4),new Q(1,3),new Q(1,2),new Q(2,3),new Q(3,4),new Q(3,2)];let ao=aSet.filter(x=>!x.eq(a));ao=shuffle(ao).slice(0,5);ao.push(a);ao.sort((x,y)=>x.v-y.v);
+  const near=(x,others)=>{const c=uniq([x,...others].map(z=>[z.n,z.d])).map(([u,v])=>new Q(u,v)).filter(z=>z.v>0);let k=0;while(c.length<6&&k<50){k++;const z=new Q(x.n+R(-3,4),x.d+R(-3,4));if(z.d>0&&z.v>0&&!c.some(w=>w.eq(z)))c.push(z)}return c.slice(0,6).sort((u,v)=>u.v-v.v)};
+  const E2=[P,P.mul(r1).div(r1+r2)],F2=[P.mul(s1).div(s2).neg(),q(0)];const m2=slope(F,E2),m3=slope(F2,E),m4=slope(F2,E2);
+  const mo=near(m,[m2,m3,m4]),no=near(n,[E2[1].sub(m2.mul(E2[0])),E[1].sub(m3.mul(E[0])),new Q(n.d,n.n)].filter(z=>z.n>0));if(mo.length<6||no.length<6||m.v<=0||n.v<=0)continue;
+  const fig=funcFig({p,A,B,C,D,E,F,G});
+  return{ctx:`右の図において，直線①は関数 ${V('y')}＝${MI}${V('x')} のグラフであり，曲線②は関数 ${V('y')}＝${V('a')}${sup('x',2)} のグラフである。点Aは直線①と曲線②との交点で，その${V('x')}座標は ${MI}${p} である。点Bは曲線②上の点で，線分ABは${V('x')}軸に平行である。点Cは${V('x')}軸上の点で，線分BCは${V('y')}軸に平行である。また，点Dは線分ACと${V('y')}軸との交点である。点Eは線分BC上の点で，BE：EC＝${r1}：${r2} である。さらに，原点をOとするとき，点Fは${V('x')}軸上の点で，CO：OF＝${s1}：${s2} であり，その${V('x')}座標は負である。`,fig,
+    parts:[{label:'(ア)',q:`曲線②の式 ${V('y')}＝${V('a')}${sup('x',2)} の ${V('a')} の値として正しいものを次の1〜6の中から1つ選びなさい。`,ans:{t:'c',opts:ao.map(x=>`${V('a')}＝${fq(x)}`),k:ao.findIndex(x=>x.eq(a))},pts:4,exp:[`A は直線①上で${V('x')}＝${MI}${p} なので A(${MI}${p}，${p})`,`${p}＝${V('a')}×(${MI}${p})<sup>2</sup> より ${V('a')}＝${fq(a)}`],tool:'func'},
+      {label:'(イ)(i)',q:`直線EFの式を ${V('y')}＝${V('m')}${V('x')}+${V('n')} とするときの ${V('m')} の値を選びなさい。`,ans:{t:'c',opts:mo.map(x=>`${V('m')}＝${fq(x)}`),k:mo.findIndex(x=>x.eq(m))},pts:2,exp:[`B(${p}，${p})，C(${p}，0) で BE：EC＝${r1}：${r2} より E(${p}，${fq(E[1])})`,`CO＝${p}，CO：OF＝${s1}：${s2} より OF＝${fq(P.mul(s2).div(s1))}，F(${fq(F[0])}，0)`,`傾き ${V('m')}＝${fq(E[1])}÷(${p}+${fq(F[0].neg())})＝${fq(m)}`],tool:'func'},
+      {label:'(イ)(ii)',q:`直線EFの式の ${V('n')} の値を選びなさい。`,ans:{t:'c',opts:no.map(x=>`${V('n')}＝${fq(x)}`),k:no.findIndex(x=>x.eq(n))},pts:3,exp:[`E(${p}，${fq(E[1])}) を ${V('y')}＝${fq(m)}${V('x')}+${V('n')} に代入`,`${V('n')}＝${fq(E[1])}${MI}${fq(m)}×${p}＝${fq(n)}`],tool:'func'},partC]}}}
+function funcFig(o){const p=o.p,sx=110/(p+1),ox=130,oy=175,X=x=>ox+x*sx,Y=y=>oy-y*sx*1.3;let path='';for(let i=0;i<=60;i++){const x=-(p+.6)+i*(2*p+1.2)/60,y=x*x/p;if(y>p*1.25)continue;path+=(path?'L':'M')+X(x).toFixed(1)+','+Y(y).toFixed(1)}
+  const P=pt=>[X(pt[0].v),Y(pt[1].v)],L=(a,b)=>`<line x1="${P(a)[0]}" y1="${P(a)[1]}" x2="${P(b)[0]}" y2="${P(b)[1]}"/>`;const lab=(n,pt,dx,dy)=>`<text x="${P(pt)[0]+dx}" y="${P(pt)[1]+dy}">${n}</text>`;
+  return`<svg viewBox="0 0 260 200" class="fig2d"><line x1="10" y1="${oy}" x2="252" y2="${oy}" class="ax"/><line x1="${ox}" y1="195" x2="${ox}" y2="6" class="ax"/><text x="246" y="${oy-4}" class="it">x</text><text x="${ox+4}" y="12" class="it">y</text>
+  <path d="${path}" class="crv"/><line x1="${X(-(p+.9))}" y1="${Y(p+.9)}" x2="${X(1.1)}" y2="${Y(-1.1)}" class="crv"/><g class="ln">${L(o.A,o.B)}${L(o.B,o.C)}${L(o.A,o.C)}${L(o.E,o.F)}${L(o.A,o.F)}${L(o.F,o.D)}${o.G?L(o.B,o.G)+L(o.D,o.G):''}</g>
+  ${lab('A',o.A,-12,-4)}${lab('B',o.B,4,-4)}${lab('C',o.C,4,14)}${lab('D',o.D,5,-3)}${lab('E',o.E,5,4)}${lab('F',o.F,-4,14)}${o.G?lab('G',o.G,-12,8):''}<text x="${ox-12}" y="${oy+14}">O</text><text x="${X(-(p+.9))-12}" y="${Y(p+.9)+4}" class="sm">①</text><text x="${X(p+.5)}" y="${Y(p*1.2)}" class="sm">②</text></svg>`}
+
+/* ===== 問5 確率 ===== */
+function q5(){if(rnd()<.5){for(;;){const N=R(12,14);const res=[];for(let a=1;a<=6;a++)for(let b=1;b<=6;b++){let P=N-a-b,Qq=a,Rr=b;const arr=[P,Qq,Rr];const eqs=P===Qq||Qq===Rr||P===Rr;
+      if(!eqs){const mi=arr.indexOf(Math.min(...arr));for(let i=0;i<3;i++)if(i!==mi){arr[i]--;arr[mi]++}}res.push({a,b,P:arr[0],Q:arr[1],R:arr[2]})}
+    const ks=[];for(let k=3;k<=N;k++){const c=res.filter(r=>r.P>=k).length;if(c>=4&&c<=28)ks.push([k,c])}if(!ks.length)continue;const[k,c1]=pick(ks);const c2=res.filter(r=>r.Q>r.R).length;if(c2===0||c2===36)continue;
+    const ex=res.find(r=>r.a===4&&r.b===5)||res[0];
+    const fig=`<svg viewBox="0 0 260 70" class="fig2d">${['P','Q','R'].map((n,i)=>`<rect x="${10+i*85}" y="10" width="70" height="40" class="sh"/><text x="${32+i*85}" y="64">箱${n}</text>`).join('')}${Array.from({length:N},(_,i)=>`<circle cx="${18+(i%7)*9}" cy="${20+Math.floor(i/7)*12}" r="4" class="ball"/>`).join('')}</svg>`;
+    const tbl=(f)=>probTable(res,f);
+    return{ctx:`右の図1のように，3つの箱P，Q，Rがあり，箱Pには同じ大きさの玉が ${N} 個入っている。大，小2つのさいころを同時に1回投げ，大きいさいころの出た目の数を ${V('a')}，小さいさいころの出た目の数を ${V('b')} とする。出た目の数によって，次の【操作1】，【操作2】を順に行い，それぞれの箱に入っている玉の個数について考える。
+      <div class="memo">【操作1】箱Pから，玉を ${V('a')} 個箱Qに，玉を ${V('b')} 個箱Rにそれぞれ移す。<br>【操作2】3つの箱のうち，入っている玉の個数が一番少ない箱に，他の2つの箱から玉を1個ずつ移す。ただし，入っている玉の個数が同じ箱がある場合は，玉を移さない。</div>
+      <div class="memo">例：${V('a')}＝4，${V('b')}＝5 のとき，【操作1】で P は ${N-9} 個，Q は4個，R は5個。【操作2】の結果，箱Pは ${ex.P} 個，箱Qは ${ex.Q} 個，箱Rは ${ex.R} 個となる。</div>
+      いま，図1の状態で，大，小2つのさいころを同時に1回投げるとき，次の問いに答えなさい。ただし，大，小2つのさいころはともに，1から6までのどの目が出ることも同様に確からしいものとする。`,fig,
+      parts:[{label:'(ア)',q:`箱Pに入っている玉の個数が ${k} 個以上となる確率は {{M}} である。`,ans:{t:'m',spec:mQ(new Q(c1,36))},pts:5,exp:[`36通りすべてについて操作後の箱Pの個数を調べる（○が ${k} 個以上）`,tbl(r=>r.P>=k),`${c1} 通りなので ${fr(c1,36)}＝${fq(new Q(c1,36))}`],tool:'prob'},
+        {label:'(イ)',q:`箱Qに入っている玉の個数が，箱Rに入っている玉の個数より多くなる確率は {{M}} である。`,ans:{t:'m',spec:mQ(new Q(c2,36))},pts:6,exp:['操作2で一番少ない箱がどれかに注意して，Q＞R となる場合を数える（○）',tbl(r=>r.Q>r.R),`${c2} 通りなので ${fq(new Q(c2,36))}`],tool:'prob'}]}}}
+  for(;;){const X=R(6,8),Y=R(6,8);if((X+Y)%2===0)continue;const w=[30,50,80];const res=[];for(let a=1;a<=6;a++)for(let b=1;b<=6;b++){const kc=a+b,lc=X+Y-a-b;let K=a*30+b*50,L=(X-a)*30+(Y-b)*50;if(kc<lc)K+=80;else L+=80;res.push({a,b,K,L})}
+    const th=[];for(let T=150;T<=600;T+=10){const c=res.filter(r=>r.K<T).length;if(c>=3&&c<=20&&res.filter(r=>r.K<T-10).length!==c)th.push([T,c])}if(!th.length)continue;const[T,c1]=pick(th);const c2=res.filter(r=>r.K>r.L).length;if(c2===0||c2===36)continue;
+    const ex=res.find(r=>r.a===5&&r.b===2);
+    return{ctx:`30 g のおもりが ${X} 個，50 g のおもりが ${Y} 個，80 g のおもりが1個ある。大，小2つのさいころを同時に1回投げ，大きいさいころの出た目の数を ${V('a')}，小さいさいころの出た目の数を ${V('b')} とする。さいころの出た目の数によって，KさんとLさんは，次の【ルール】にしたがってこれらのおもりを取り分ける。それぞれが取ったおもりをすべてはかりにのせ，計測した重さについて考える。
+      <div class="memo">【ルール】まず，Kさんは30 g のおもりを ${V('a')} 個と50 g のおもりを ${V('b')} 個取り，Lさんは残った30 g のおもりと50 g のおもりをすべて取る。次に，KさんとLさんのうち，30 g のおもりと50 g のおもりを合わせた個数の少ない方が80 g のおもりを取る。</div>
+      <div class="memo">例：${V('a')}＝5，${V('b')}＝2 のとき，Kさんは7個，Lさんは ${X+Y-7} 個なので，${7<X+Y-7?'Kさん':'Lさん'}が80 g のおもりを取る。Kさんの計測した重さは ${ex.K} g，Lさんは ${ex.L} g となる。</div>
+      いま，大，小2つのさいころを同時に1回投げるとき，次の問いに答えなさい。ただし，大，小2つのさいころはともに，1から6までのどの目が出ることも同様に確からしいものとする。`,fig:'',
+      parts:[{label:'(ア)',q:`Kさんの計測した重さが ${T} g 未満となる確率は {{M}} である。`,ans:{t:'m',spec:mQ(new Q(c1,36))},pts:5,exp:[`Kさんの重さは 30${V('a')}+50${V('b')}（80 g を取るのは ${V('a')}+${V('b')}＜${fq(new Q(X+Y,2))} のとき）`,probTable(res,r=>r.K<T),`${c1} 通りなので ${fq(new Q(c1,36))}`],tool:'prob'},
+        {label:'(イ)',q:`Kさんの計測した重さがLさんの計測した重さより重くなる確率は {{M}} である。`,ans:{t:'m',spec:mQ(new Q(c2,36))},pts:6,exp:[`全体の重さは ${30*X+50*Y+80} g なので，Kさんが半分の ${fq(new Q(30*X+50*Y+80,2))} g より重い場合を数える`,probTable(res,r=>r.K>r.L),`${c2} 通りなので ${fq(new Q(c2,36))}`],tool:'prob'}]}}}
+function probTable(res,f){let s='<table class="pt"><tr><th>a＼b</th>'+[1,2,3,4,5,6].map(b=>`<th>${b}</th>`).join('')+'</tr>';for(let a=1;a<=6;a++){s+=`<tr><th>${a}</th>`;for(let b=1;b<=6;b++){const r=res.find(x=>x.a===a&&x.b===b);s+=`<td>${f(r)?'○':''}</td>`}s+='</tr>'}return s+'</table>'}
+
+/* ===== 問6 空間図形 ===== */
+function q6(){if(rnd()<.5){for(;;){const d=pick([6,8,10,12]),h=R(4,10),e=R(2,d-2),r=d/2;const area=sqrtQ(new Q((d*d-e*e)*(e*e+h*h),4));if(area.m===1&&area.c.d!==1)continue;
+    const cor=2*r*(r+h),cand=uniq([cor,r*r+2*r*h,2*r*r+r*h,2*r*h,d*d*2+2*r*h,r*(r+h),4*r*(r+h),2*r*r+d*h*2]).filter(x=>x>0).slice(0,6);if(cand.length<6)continue;cand.sort((a,b)=>a-b);
+    const ang=Math.acos(1-e*e/(2*r*r));const Dp=[-r*Math.cos(ang),-r*Math.sin(ang),0];
+    return{ctx:`右の図は，AB＝${d} cm を直径とする円Oを底面とし，AC＝${h} cm を高さとする円柱である。また，点Dは円Oの周上の点である。AD＝${e} cm のとき，次の問いに答えなさい。ただし，円周率は π とする。`,
+      scene:{kind:'cyl',r,h,D:Dp},
+      parts:[{label:'(ア)',q:'この円柱の表面積として正しいものを次の1〜6の中から1つ選びなさい。',ans:{t:'c',opts:cand.map(x=>`${x} π cm<sup>2</sup>`),k:cand.indexOf(cor)},pts:5,exp:[`底面積 π×${r}<sup>2</sup>＝${r*r}π が2つで ${2*r*r}π`,`側面は縦 ${h}，横（円周）${d}π の長方形で ${d*h}π`,`表面積 ${cor}π cm<sup>2</sup>`],tool:'space'},
+        {label:'(イ)',q:`この円柱において，3点B，C，Dを結んでできる三角形の面積は {{M}} cm<sup>2</sup> である。`,ans:{t:'m',spec:mR(area)},pts:6,
+          exp:[`ABは直径なので ∠ADB＝90°（半円の弧に対する円周角）。BD＝√(${d}<sup>2</sup>${MI}${e}<sup>2</sup>)＝${frad(sqrtQ(d*d-e*e).c,sqrtQ(d*d-e*e).m)}`,`CA⊥底面 と BD⊥AD より BD⊥面CAD なので ∠CDB＝90°`,`CD＝√(${e}<sup>2</sup>+${h}<sup>2</sup>)＝${frad(sqrtQ(e*e+h*h).c,sqrtQ(e*e+h*h).m)}`,`面積 ＝ BD×CD÷2 ＝ ${frad(area.c,area.m)} cm<sup>2</sup>`],tool:'space'}]}}}
+  for(;;){const[half,hb,side,H2,Lh]=pick([[5,12,13,9,15],[9,12,15,9,15],[5,12,13,5,13],[3,4,5,3,5],[6,8,10,6,10],[6,8,10,15,17],[8,6,10,8,10],[4,3,5,4,5],[12,5,13,12,13],[12,9,15,12,15]]);const H=2*H2;const[m,n]=pick([[8,1],[5,1],[3,1],[2,1],[1,2],[1,3],[7,2]]);
+    const zG=new Q(H*m,m+n);if(zG.eq(H2))continue;const GH=zG.sub(H2).abs(),GI=GH.mul(hb).div(Lh);if(GI.n>99||GI.d>9)continue;
+    const cor=2*half*hb+(2*side+2*half)*H,cand=uniq([cor,half*hb+(2*side+2*half)*H,(2*side+2*half)*H,2*half*hb+(side+2*half)*H,4*half*hb+(2*side+2*half)*H,2*half*side+(2*side+2*half)*H,cor+10,cor-10]).filter(x=>x>0).slice(0,6);if(cand.length<6)continue;cand.sort((a,b)=>a-b);
+    return{ctx:`右の図は，AB＝BC＝${side} cm，AC＝${2*half} cm の二等辺三角形ABCを底面とし，AD＝BE＝CF＝${H} cm を高さとする三角柱である。また，点Gは辺BE上の点で，BG：GE＝${m}：${n} であり，点Hは辺BEの中点である。このとき，次の問いに答えなさい。`,
+      scene:{kind:'prism',half,hb,H,zG:zG.v},
+      parts:[{label:'(ア)',q:'この三角柱の表面積として正しいものを次の1〜6の中から1つ選びなさい。',ans:{t:'c',opts:cand.map(x=>`${x} cm<sup>2</sup>`),k:cand.indexOf(cor)},pts:5,exp:[`ACの中点をMとすると BM⊥AC，BM＝√(${side}<sup>2</sup>${MI}${half}<sup>2</sup>)＝${hb}`,`底面積 ${2*half}×${hb}÷2＝${half*hb} が2つで ${2*half*hb}`,`側面積 ＝ (底面の周 ${2*side+2*half})×${H}＝${(2*side+2*half)*H}`,`表面積 ${cor} cm<sup>2</sup>`],tool:'space'},
+        {label:'(イ)',q:`この三角柱において，点Gから3点D，F，Hを通る平面に引いた垂線と，3点D，F，Hを通る平面との交点をIとする。このときの，線分GIの長さは {{M}} cm である。`,ans:{t:'m',spec:mQ(GI)},pts:6,
+          exp:[`DFの中点をN，ACの中点をMとする。面DFHは面BEMN（長方形BENM の面）に垂直なので，GIはこの長方形の中で，Gから線分HNにひいた垂線になる`,`長方形BENMで BM＝${hb}，BE＝${H}。HはBEの中点，NはMの真上（EN∥BM）`,`HN＝√(${hb}<sup>2</sup>+${H2}<sup>2</sup>)＝${Lh}`,`BG＝${fq(zG)} なので GH＝${fq(GH)}`,`△GIH∽△NEH より GI：NE＝GH：HN，GI＝${fq(GH)}×${hb}÷${Lh}＝${fq(GI)} cm`],tool:'space'}]}}}
+
+/* ===== 1セット組み立て ===== */
+const KANA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'.split('');
+function makeExam(seed){seedRng(seed);
+  const one=(g,label,pts)=>{const o=g();return o.fig?{label,ctx:o.q,fig:o.fig,parts:[{label:'',q:'',ans:o.ans,pts,exp:o.exp,tool:o.tool}]}:{label,ctx:'',parts:[{label:'',q:o.q,ans:o.ans,pts,exp:o.exp,tool:o.tool}],fig:''}};
+  const p1={no:1,lead:'次の計算をした結果として正しいものを，それぞれあとの1〜4の中から1つずつ選び，その番号を答えなさい。',items:[one(q1a,'(ア)',3),one(q1b,'(イ)',3),...shuffle([[q1c,0],[q1d,0]]).map((g,i)=>one(g[0],['(ウ)','(エ)'][i],3)),one(q1e,'(オ)',3)]};
+  const p2={no:2,lead:'次の問いに対する答えとして正しいものを，それぞれあとの1〜4の中から1つずつ選び，その番号を答えなさい。',items:[q2a,q2b,q2c,q2d,q2e,q2f].map((g,i)=>one(g,['(ア)','(イ)','(ウ)','(エ)','(オ)','(カ)'][i],4))};
+  const a=q3a(),b=q3b(),c1=pick([q3area,q3angle])(),c2=pick([q3speed,q3road])();const cd=rnd()<.5?[c1,c2]:[c2,c1];
+  const p3={no:3,lead:'次の問いに答えなさい。',items:[{label:'(ア)',...a},{label:'(イ)',...b},{label:'(ウ)',...cd[0]},{label:'(エ)',...cd[1]}]};
+  const f4=q4();const p4={no:4,lead:'',items:[{label:'',ctx:f4.ctx,fig:f4.fig,parts:f4.parts}]};
+  const f5=q5();const p5={no:5,lead:'',items:[{label:'',ctx:f5.ctx,fig:f5.fig,parts:f5.parts}]};
+  const f6=q6();const p6={no:6,lead:'',items:[{label:'',ctx:f6.ctx,scene:f6.scene,parts:f6.parts}]};
+  const exam=[p1,p2,p3,p4,p5,p6];let ki=0;
+  exam.forEach(P=>P.items.forEach(it=>it.parts.forEach((pt,j)=>{pt.id=`${P.no}-${it.label}-${pt.label||j}`;pt.no=P.no;pt.name=`問${P.no}${it.label}${pt.label}`;
+    if(pt.ans.t==='m'){const s=pt.ans.spec;const cnt=['a','b','c','r','d'].reduce((t,k)=>t+(s[k]?s[k].length:0),0);pt.ans.kana=KANA.slice(ki,ki+cnt);ki+=cnt}})));
+  return exam}
+
+
+/* ===== 追加の出題型（R4〜R8の過去問の型） ===== */
+/* 問1エ：根号を含む計算（R6型） */
+function q1sq(){for(;;){const p=pick([2,3,5,6,7]),m=R(1,4),k=R(2,5),a=p*m,tot=m+k;
+  const c=uniq([tot,a+k,m*k,k*k-m,tot+p,2*tot].filter(x=>x>0&&x!==tot).concat([tot])).slice(-6);const cand=uniq([tot,...shuffle(c.filter(x=>x!==tot)).slice(0,3)]);if(cand.length<4)continue;cand.sort((x,y)=>x-y);
+  return{q:`${fr(a,rt(p))}＋${rt(p*k*k)}`,ans:{t:'c',opts:cand.map(x=>frad(x,p)),k:cand.indexOf(tot)},
+    exp:[`分母を有理化：${fr(a,rt(p))}＝${fr(a+rt(p),p)}＝${frad(m,p)}`,`${rt(p*k*k)}＝${rt(k*k+'×'+p)}＝${frad(k,p)}`,`あわせて ${frad(tot,p)}`],tool:'calc'}}}
+/* 問1オ：展開して整理（R6型） */
+function q1f(){for(;;){const A=pick([-6,-5,-4,-3,-2,-1,1,2,3,4,5,6]),b=R(1,7),c=R(1,9);if(b===c)continue;const L=2*A-(b-c),C=A*A+b*c;if(L===0)continue;
+  const X=V('x'),f=(l,cc)=>lin([[l,X],[cc,'']]);let opts=uniq([[L,C],[L,A*A-b*c],[2*A+(b-c),C],[-L,C],[L,-C]].map(x=>x.join()));if(opts.length<4)continue;
+  opts=[opts[0],...shuffle(opts.slice(1)).slice(0,3)].map(s=>s.split(',').map(Number));const so=opts.slice().sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
+  const sq=`(${X}${A<0?MI+(-A):'+'+A})<sup>2</sup>`;
+  return{q:`${sq}${MI}(${X}+${b})(${X}${MI}${c})`,ans:{t:'c',opts:so.map(o=>f(o[0],o[1])),k:so.findIndex(o=>o[0]===L&&o[1]===C)},
+    exp:[`${sq}＝${lin([[1,sup('x',2)],[2*A,X],[A*A,'']])}`,`(${X}+${b})(${X}${MI}${c})＝${lin([[1,sup('x',2)],[b-c,X],[-b*c,'']])}`,`ひき算はかっこの符号に注意して ${f(L,C)}`],tool:'calc'}}}
+/* 問2ア：解から係数を求める連立方程式（R6型） */
+function q2sysAB(){for(;;){const a=R(1,6),b=R(1,6),s=pick([-4,-3,-2,-1,1,2,3,4]),t=pick([-4,-3,-2,-1,1,2,3,4]);if(a===b)continue;const P=a*s-b*t,Qv=b*s+a*t;if(P===0||Qv===0)continue;
+  const cand=uniq([[b,a],[-a,b],[a,-b],[-b,a],[b,-a],[-a,-b]].map(x=>x.join())).map(z=>z.split(',').map(Number)).filter(([u,v])=>!(u===a&&v===b));if(cand.length<3)continue;
+  const op=[[a,b],...shuffle(cand).slice(0,3)].sort((x,y)=>x[0]-y[0]||x[1]-y[1]);const X=V('x'),Y=V('y'),A=V('a'),B=V('b');
+  const sys=`<span class="sys"><span>${A}${X}${MI}${B}${Y}＝${num(P)}</span><span>${B}${X}+${A}${Y}＝${num(Qv)}</span></span>`;
+  return{q:`${X}，${Y} についての連立方程式 ${sys} の解が ${X}＝${num(s)}，${Y}＝${num(t)} であるとき，${A}，${B} の値を求めなさい。`,ans:{t:'c',opts:op.map(([u,v])=>`${A}＝${num(u)}，${B}＝${num(v)}`),k:op.findIndex(([u,v])=>u===a&&v===b),wide:1},
+    exp:[`解を代入すると ${lin([[s,A],[-t,B]])}＝${num(P)}，${lin([[s,B],[t,A]])}＝${num(Qv)}`,`これを ${A}，${B} の連立方程式として解く`,`${A}＝${a}，${B}＝${b}`],tool:'calc'}}}
+/* 問2エ：数量の関係を不等式で表す（R6型） */
+function q2ineq(){const it=pick([[['ペン','本'],['ノート','冊']],[['りんご','個'],['なし','個']],[['大人の入館券','枚'],['子どもの入館券','枚']],[['クッキー','袋'],['ケーキ','個']]]);
+  const p=pick([80,90,120,150,180]),qq=pick([60,110,130,200,250]),T=pick([1500,2000,3000,5000]),rel=pick([['以下','≦'],['未満','＜'],['以上','≧'],['より多かった','＞']]);
+  const X=V('x'),Y=V('y'),ops=['≧','＞','≦','＜'];const e=s=>`${p}${X}+${qq}${Y} ${s} ${T}`;
+  return{q:`1${it[0][1]} ${p} 円の${it[0][0]}を ${X} ${it[0][1]}と，1${it[1][1]} ${qq} 円の${it[1][0]}を ${Y} ${it[1][1]}買ったところ，代金の合計は ${T} 円${rel[0]==='より多かった'?'より多かった':rel[0]+'だった'}。この数量の関係を表した不等式を答えなさい。`,
+    ans:{t:'c',opts:ops.map(e),k:ops.indexOf(rel[1])},exp:[`代金の合計は ${p}${X}+${qq}${Y}（円）`,`「${rel[0].replace('かった','い')}」は「${rel[1]}」で表す（以上・以下はその数をふくむ，未満・より多いはふくまない）`],tool:'calc'}}
+/* 問2エ：3けたの自然数（R5型） */
+function q2digit(){for(;;){const a=R(1,7),c=R(a+1,9),m=R(0,9),S=a+c,D=99*(c-a);const others=shuffle([1,2,3,4,5,6,7,8,9].filter(x=>x!==c)).slice(0,3);const op=[c,...others].sort((x,y)=>x-y);
+  return{q:`十の位の数が ${m} である3けたの自然数がある。この自然数の，百の位の数と一の位の数の和は ${S} であり，百の位の数と一の位の数を入れかえた数はこの自然数より ${D} 大きい。このとき，この自然数の一の位の数を求めなさい。`,
+    ans:{t:'c',opts:op.map(String),k:op.indexOf(c)},exp:[`百の位を ${V('a')}，一の位を ${V('c')} とすると，もとの数は 100${V('a')}+${10*m}+${V('c')}，入れかえた数は 100${V('c')}+${10*m}+${V('a')}`,`差は 99(${V('c')}${MI}${V('a')})＝${D} より ${V('c')}${MI}${V('a')}＝${c-a}`,`${V('a')}+${V('c')}＝${S} と合わせて ${V('c')}＝${c}（もとの数は ${100*a+10*m+c}）`],tool:'calc'}}}
+/* 問2オ：球の体積（R6型） */
+function q2sphere(){const r=pick([3,6,9]),Vv=4*r**3/3,S=4*r*r;const cand=uniq([Vv,S,r**3,2*Vv,Vv/2,2*r**3/3].filter(x=>Number.isInteger(x)&&x!==Vv));const op=[Vv,...shuffle(cand).slice(0,3)].sort((a,b)=>a-b);
+  return{q:`半径が ${r} cm の球の体積を求めなさい。ただし，円周率は π とする。`,ans:{t:'c',opts:op.map(x=>`${x} π cm<sup>3</sup>`),k:op.indexOf(Vv)},
+    exp:[`球の体積は ${fr(4,3)}π${V('r')}<sup>3</sup>`,`${fr(4,3)}×π×${r}<sup>3</sup>＝${Vv}π（表面積 4π${V('r')}<sup>2</sup>＝${S}π とまちがえないように）`],tool:'space'}}
+/* 問2カ：計算を工夫して式の値（R6型） */
+function q2val(){for(;;){const k=pick([2,3]),y=R(21,59),d=R(1,4),x=k*y+d;if(x%10===0)continue;const Vv=d*(x+k*y);const X=V('x'),Y=V('y');
+  const cand=uniq([x*x-k*y*y,(d+1)*(x+k*y),d*(x+k*y)+2*d,d*(x-k*y)*(x+k*y)/d+d*d,2*Vv].filter(z=>z>0&&z!==Vv));if(cand.length<3)continue;const op=[Vv,...shuffle(cand).slice(0,3)].sort((a,b)=>a-b);
+  return{q:`${X}＝${x}，${Y}＝${y} のとき，${sup('x',2)}${MI}${k*k}${sup('y',2)} の値を求めなさい。`,ans:{t:'c',opts:op.map(String),k:op.indexOf(Vv)},
+    exp:[`因数分解してから代入：${sup('x',2)}${MI}${k*k}${sup('y',2)}＝(${X}${MI}${k}${Y})(${X}+${k}${Y})`,`${X}${MI}${k}${Y}＝${x}${MI}${k*y}＝${d}，${X}+${k}${Y}＝${x}+${k*y}＝${x+k*y}`,`${d}×${x+k*y}＝${Vv}`],tool:'calc'}}}
+
+/* 問3イ（難）：ヒストグラムから読み取れることをすべて選ぶ（R6・R7型） */
+function q3stat2(){const ctx=pick([['ある中学校の3年生40人の，1週間の家庭学習の時間','時間'],['ある中学校の陸上部員40人が，1か月に参加した朝練習の回数','回'],['ある中学校の生徒40人が，1か月に読んだ本の冊数','冊']]);
+  for(;;){const vals=[];const mode=R(3,7);for(let i=0;i<40;i++){let v=Math.round(mode*2+(rnd()+rnd()+rnd()-1.5)*9);vals.push(Math.max(0,Math.min(19.9,v+rnd()*.9)))}vals.sort((a,b)=>a-b);
+    const bin=v=>Math.floor(v/2),hist=Array(10).fill(0);vals.forEach(v=>hist[bin(v)]++);const mx=Math.max(...hist);if(hist.filter(h=>h===mx).length>1)continue;
+    if(bin(vals[19])!==bin(vals[20])||bin(vals[9])!==bin(vals[10]))continue;const u=ctx[1];
+    const medC=bin(vals[19]),q1C=bin(vals[9]),modeC=hist.indexOf(mx);const thr=2*R(2,7),over=vals.filter(v=>v>=thr).length,pct=over/40*100;
+    const st=[];const tf=()=>rnd()<.5;
+    {const t=tf(),c=t?medC:medC+pick([1,-1]);st.push([`中央値は ${2*c}${u}以上 ${2*c+2}${u}未満の階級にふくまれる。`,t&&c===medC||c===medC])}
+    {const t=tf(),c=t?modeC:modeC+pick([1,-1]);st.push([`最頻値は ${2*c+1}${u}である。`,c===modeC])}
+    {const t=tf(),p=t?Math.floor(pct/5)*5:Math.floor(pct/5)*5+10;st.push([`${thr}${u}以上の生徒の人数は，全体の ${p}% 以上である。`,pct>=p])}
+    {const t=tf(),c=t?q1C:q1C+pick([1,-1]);st.push([`第1四分位数は ${2*c}${u}以上 ${2*c+2}${u}未満の階級にふくまれる。`,c===q1C])}
+    if(st.some(s=>s[1]===undefined))continue;const rom=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'];const corr=st.map((s,i)=>s[1]?i:-1).filter(i=>i>=0);if(corr.length<1||corr.length>3)continue;
+    const subsets=[];for(let m=1;m<16;m++){const s=[0,1,2,3].filter(i=>m>>i&1);if(s.length<=3)subsets.push(s)}const key=s=>s.join();
+    const others=shuffle(subsets.filter(s=>key(s)!==key(corr))).slice(0,5);const opts=[corr,...others].sort((a,b)=>a.length-b.length||key(a).localeCompare(key(b)));
+    return{ctx:`次のヒストグラムは，${ctx[0]}を表したものである。なお，階級はいずれも，0${u}以上2${u}未満，2${u}以上4${u}未満などのように，階級の幅を2${u}にとって分けている。このヒストグラムから読み取れることとして正しいものを次のⅠ〜Ⅳの中からすべて選ぶとき，その組み合わせとして最も適するものを，あとの1〜6の中から1つ選び，その番号を答えなさい。<div class="memo">${st.map((s,i)=>`${rom[i]}　${s[0]}`).join('<br>')}</div>`,
+      fig:histFig(hist,u).replace(/\(人\)/,'(人)'),
+      parts:[{label:'',q:'',ans:{t:'c',opts:opts.map(s=>s.map(i=>rom[i]).join('，')),k:opts.findIndex(s=>key(s)===key(corr))},pts:5,
+        exp:[`40人なので中央値は20番目と21番目の平均，第1四分位数は10番目と11番目の平均`,`小さい方から数えると，10・11番目は ${2*q1C}〜${2*q1C+2}${u}，20・21番目は ${2*medC}〜${2*medC+2}${u} の階級`,`度数がいちばん多い階級は ${2*modeC}〜${2*modeC+2}${u} なので最頻値（階級値）は ${2*modeC+1}${u}`,`${thr}${u}以上は ${over} 人で，全体の ${Math.round(pct*10)/10}%`,`正しいのは ${corr.map(i=>rom[i]).join('，')}`],tool:'prob'}]}}}
+
+/* 問3エ：濃度（R6型・8択） hard=取り出して食塩を加える／easy=2つの食塩水を混ぜる */
+function q3conc(hard){for(;;){if(hard){const p=pick([2,4,5,8,10]),t=p+pick([4,5,6,8,10]),W=pick([200,300,400,500,600]);const num_=W*(t-p),den=100-p;if(num_%den)continue;const a=num_/den;if(a<5||a>W/2)continue;
+      const st=Math.max(1,a-5*R(1,5));const opts=Array.from({length:8},(_,i)=>st+5*i);if(!opts.includes(a))continue;
+      return{ctx:'',parts:[{label:'',q:`${p}% の食塩水 ${W} g がある。この食塩水から ${V('a')} g を取り出し，残った食塩水に食塩 ${V('a')} g を加えてよくかき混ぜたところ，${t}% の食塩水が ${W} g できた。このとき，${V('a')} の値として最も適するものを次の1〜8の中から1つ選び，その番号を答えなさい。`,
+        ans:{t:'c',opts:opts.map(x=>`${V('a')}＝${x}`),k:opts.indexOf(a)},pts:5,exp:[`残った食塩水 (${W}${MI}${V('a')}) g にふくまれる食塩は ${fr(p,100)}(${W}${MI}${V('a')}) g`,`食塩の量で式をつくる：${fr(p,100)}(${W}${MI}${V('a')})+${V('a')}＝${fr(t,100)}×${W}`,`両辺を100倍して ${p}(${W}${MI}${V('a')})+100${V('a')}＝${t*W} → ${100-p}${V('a')}＝${(t-p)*W} → ${V('a')}＝${a}`],tool:'calc'}]}}
+    const p=pick([3,4,5,6]),r=p+pick([2,3,4]),s=r+pick([2,3,4,6]),B=pick([100,150,200,300]);const n_=B*(s-r),d_=r-p;if(n_%d_)continue;const A=n_/d_;if(A>900)continue;
+    const st=Math.max(10,A-pick([10,20,30,50])*R(1,4));const step=A%50===0?50:A%25===0?25:10;const s0=Math.max(step,A-step*R(1,6));const opts=Array.from({length:8},(_,i)=>s0+step*i);if(!opts.includes(A))continue;
+    return{ctx:'',parts:[{label:'',q:`${p}% の食塩水 ${V('x')} g と ${s}% の食塩水 ${B} g を混ぜたところ，${r}% の食塩水ができた。このとき，${V('x')} の値として最も適するものを次の1〜8の中から1つ選び，その番号を答えなさい。`,
+      ans:{t:'c',opts:opts.map(x=>`${V('x')}＝${x}`),k:opts.indexOf(A)},pts:5,exp:[`食塩の量で式をつくる：${fr(p,100)}${V('x')}+${fr(s,100)}×${B}＝${fr(r,100)}(${V('x')}+${B})`,`100倍して ${p}${V('x')}+${s*B}＝${r}${V('x')}+${r*B}`,`${r-p}${V('x')}＝${(s-r)*B} より ${V('x')}＝${A}`],tool:'calc'}]}}}
+
+/* 問5：カードとさいころ（R6型） */
+function q5card(){const ruleA=pick(['div','mul']);
+  for(;;){const N=6,res=[];for(let a=1;a<=6;a++)for(let b=1;b<=6;b++){let cards=[1,2,3,4,5,6];cards=cards.filter(c=>ruleA==='div'?a%c!==0:c%a!==0);
+      if(cards.includes(b))cards=cards.filter(c=>c!==b);else if(cards.length)cards=cards.filter(c=>c!==Math.max(...cards));res.push({a,b,cards})}
+    const qs=[];for(let n=0;n<=4;n++){const c=res.filter(r=>r.cards.length===n).length;if(c>=3&&c<=24)qs.push(['cnt',n,c])}
+    for(const x of[4,5,6]){const c=res.filter(r=>r.cards.includes(x)).length;if(c>=3&&c<=30)qs.push(['has',x,c])}
+    for(const S of[5,7,9,11]){const c=res.filter(r=>r.cards.reduce((t,v)=>t+v,0)>=S).length;if(c>=3&&c<=30)qs.push(['sum',S,c])}
+    const A_=qs.filter(x=>x[0]==='cnt'),B_=qs.filter(x=>x[0]!=='cnt');if(!A_.length||!B_.length)continue;const qa=pick(A_),qb=pick(B_);
+    const ex=res.find(r=>r.a===4&&r.b===2);const fa=r=>r.cards.length===qa[1],fb=qb[0]==='has'?r=>r.cards.includes(qb[1]):r=>r.cards.reduce((t,v)=>t+v,0)>=qb[1];
+    const fig=`<svg viewBox="0 0 270 60" class="fig2d">${[1,2,3,4,5,6].map((n,i)=>`<rect x="${6+i*44}" y="6" width="36" height="48" rx="3" class="sh"/><text x="${19+i*44}" y="36">${n}</text>`).join('')}</svg>`;
+    const r1=ruleA==='div'?`${V('a')} の約数`:`${V('a')} の倍数`;
+    return{ctx:`右の図1のように，1，2，3，4，5，6の数が1つずつ書かれた6枚のカードがある。大，小2つのさいころを同時に1回投げ，大きいさいころの出た目の数を ${V('a')}，小さいさいころの出た目の数を ${V('b')} とする。出た目の数によって，次の【操作1】，【操作2】を順に行い，残ったカードについて考える。
+      <div class="memo">【操作1】${r1}が書かれたカードをすべて取り除く。<br>【操作2】${V('b')} が書かれたカードを取り除く。ただし，${V('b')} が書かれたカードがすでに取り除かれている場合は，残っているカードのうち，最も大きい数が書かれたカードを取り除く。</div>
+      <div class="memo">例：${V('a')}＝4，${V('b')}＝2 のとき，【操作1】で ${[1,2,3,4,5,6].filter(c=>ruleA==='div'?4%c===0:c%4===0).join('，')} のカードを取り除く。【操作2】の結果，残ったカードは ${ex.cards.length?ex.cards.join('，')+' の'+ex.cards.length+'枚':'なし'}となる。</div>
+      いま，図1の状態で，大，小2つのさいころを同時に1回投げるとき，次の問いに答えなさい。ただし，大，小2つのさいころはともに，1から6までのどの目が出ることも同様に確からしいものとする。`,fig,
+      parts:[{label:'(ア)',q:qa[1]===0?`カードがすべて取り除かれる確率は {{M}} である。`:`残ったカードが ${qa[1]} 枚となる確率は {{M}} である。`,ans:{t:'m',spec:mQ(new Q(qa[2],36))},pts:5,exp:[`36通りすべてについて，操作後に残るカードの枚数を調べる（○があてはまる）`,probTable(res,fa),`${qa[2]} 通りなので ${fq(new Q(qa[2],36))}`],tool:'prob'},
+        {label:'(イ)',q:qb[0]==='has'?`残ったカードの中に ${qb[1]} が書かれたカードがふくまれる確率は {{M}} である。`:`残ったカードに書かれた数の和が ${qb[1]} 以上となる確率は {{M}} である。`,ans:{t:'m',spec:mQ(new Q(qb[2],36))},pts:6,exp:[`【操作2】で「すでに取り除かれている」場合に最大のカードが取られることに注意して数える（○）`,probTable(res,fb),`${qb[2]} 通りなので ${fq(new Q(qb[2],36))}`],tool:'prob'}]}}}
+
+/* 問6：円錐（R5型）easy=おうぎ形の中心角／hard=側面上の最短距離 */
+function q6cone(hard){const[nn,dd]=pick([[1,4],[1,3]]);const r=pick([2,3,4]),l=r*dd/nn,th=360*nn/dd;
+  const S=r*r+r*l,cand=uniq([r*l,r*r+2*r*l,2*r*r+r*l,2*r*l,r*r+r*l/2,2*(r*r+r*l)].filter(x=>Number.isInteger(x)&&x!==S));const op=[S,...shuffle(cand).slice(0,5)].sort((a,b)=>a-b);
+  const cos=Math.cos(th*Math.PI/180),d2=new Q(Math.round((1+1/4-cos)*4*l*l),4),dist=sqrtQ(d2);
+  const W=200,cx=100,top=14,by=150,rx=58,ry=16;const Mx=(cx+cx-rx)/2,My=(top+by)/2;
+  const fig=`<svg viewBox="0 0 ${W} 180" class="fig2d"><path d="M ${cx-rx} ${by} A ${rx} ${ry} 0 0 1 ${cx+rx} ${by}" class="ln" stroke-dasharray="4 4"/><path d="M ${cx-rx} ${by} A ${rx} ${ry} 0 0 0 ${cx+rx} ${by}" class="ln"/><line x1="${cx}" y1="${top}" x2="${cx-rx}" y2="${by}" class="ln"/><line x1="${cx}" y1="${top}" x2="${cx+rx}" y2="${by}" class="ln"/><line x1="${cx}" y1="${top}" x2="${cx}" y2="${by}" class="ln" stroke-dasharray="3 3"/><circle cx="${cx}" cy="${by}" r="2.2"/><circle cx="${cx-rx}" cy="${by}" r="2.6"/><circle cx="${Mx}" cy="${My}" r="2.6"/><text x="${cx-6}" y="${top-2}">O</text><text x="${cx-rx-14}" y="${by+6}">A</text><text x="${Mx-16}" y="${My}">M</text><text x="${cx+4}" y="${by+14}">P</text></svg>`;
+  const pB={label:'(イ)',q:'',ans:null,pts:6,exp:[],tool:'space'};
+  if(hard){pB.q=`この円錐の側面に，点Aから側面をちょうど1周して点Mまでひもをかける。ひもの長さが最も短くなるときの，ひもの長さは {{M}} cm である。`;pB.ans={t:'m',spec:mR(dist)};
+    pB.exp=[`側面の展開図はおうぎ形で，中心角は 360°×${fr(r,l)}＝${th}°`,`展開図では，Aと1周後のA′のあいだのおうぎ形の中で，Aから半径OA′の中点Mまでの線分が最短`,th===90?`中心角90°なので，OA＝${l}，OM＝${fq(new Q(l,2))} の直角三角形で AM＝√(${l}<sup>2</sup>+(${fq(new Q(l,2))})<sup>2</sup>)`:`中心角120°なので，Mから直線OAに垂線をひくと30°・60°・90°の直角三角形ができ，三平方の定理で求められる`,`最短の長さは ${frad(dist.c,dist.m)} cm`]}
+  else{pB.q=`この円錐の側面の展開図はおうぎ形になる。このおうぎ形の中心角の大きさは {{M}}° である。`;pB.ans={t:'m',spec:mQ(th)};pB.exp=[`おうぎ形の弧の長さ＝底面の円周 2π×${r}＝${2*r}π`,`中心角 ＝ 360°×${fr(`${2*r}π`,`2π×${l}`)}＝360°×${fr(r,l)}＝${th}°`]}
+  return{ctx:`右の図は，点Oを頂点とし，点Pを中心とする円を底面とする円錐である。点Aは底面の円周上の点で，点Mは母線OAの中点である。OA＝${l} cm，底面の半径が ${r} cm のとき，次の問いに答えなさい。ただし，円周率は π とする。`,fig,
+    parts:[{label:'(ア)',q:'この円錐の表面積として正しいものを次の1〜6の中から1つ選びなさい。',ans:{t:'c',opts:op.map(x=>`${x} π cm<sup>2</sup>`),k:op.indexOf(S)},pts:5,exp:[`底面積 π×${r}<sup>2</sup>＝${r*r}π`,`側面積 π×(母線)×(半径)＝π×${l}×${r}＝${r*l}π`,`表面積 ${S}π cm<sup>2</sup>`],tool:'space'},pB]}}
+
+/* ===== 難易度つきの組み立て ===== */
+/* 正答率は神奈川県教育委員会「学力検査の結果について」（R6〜R8）の小問別正答率と，R4・R5の分析をもとにした目安 */
+const LEVELS={1:{name:'易化',lo:57.5,hi:61,ref:'令和3年度（58.2点）や令和8年度（56.7点）より少し易しい'},2:{name:'標準',lo:53,hi:56,ref:'令和4〜8年度の平均（53.9点）くらい'},3:{name:'難化',lo:49.5,hi:52.5,ref:'令和7年度（51.3点）くらい'}};
+function forced(v,fn){const old=rnd;let used=false;rnd=()=>{if(!used){used=true;return v}return old()};try{return fn()}finally{rnd=old}}
+const B1=g=>()=>forced(.1,g),B2=g=>()=>forced(.9,g);
+const SLOTS={
+  p1e:[{g:q1d,r:.93,t:'mono'},{g:q1sq,r:.94,t:'sq'}],
+  p1o:[{g:q1e,r:.93},{g:q1f,r:.92}],
+  p2a:[{g:B1(q2a),r:.88},{g:B2(q2a),r:.93},{g:q2sysAB,r:.85}],
+  p2c:[{g:B1(q2c),r:.76},{g:B2(q2c),r:.75}],
+  p2d:[{g:B1(q2d),r:.84},{g:B2(q2d),r:.40},{g:q2ineq,r:.77},{g:q2digit,r:.64}],
+  p2e:[{g:B1(q2e),r:.81},{g:B2(q2e),r:.68},{g:q2sphere,r:.56}],
+  p2f:[{g:B1(q2f),r:.71},{g:B2(q2f),r:.47},{g:q2val,r:.86}],
+  p3b:[{g:q3b,r:[.57]},{g:q3stat2,r:[.33]}],
+  p3c:[{g:q3area,r:[.02]},{g:q3angle,r:[.14]}],
+  p3d:[{g:q3speed,r:[.20]},{g:q3road,r:[.18,.18]},{g:()=>q3conc(true),r:[.19]},{g:()=>q3conc(false),r:[.40]}],
+  p5:[{g:B1(q5),r:[.50,.24]},{g:B2(q5),r:[.55,.30]},{g:q5card,r:[.52,.35]}],
+  p6:[{g:B1(q6),r:[.60,.08]},{g:B2(q6),r:[.58,.05]},{g:()=>q6cone(true),r:[.62,.08]},{g:()=>q6cone(false),r:[.62,.45]}]};
+function choose(list,lv){const w=list.map(o=>{const r=Array.isArray(o.r)?o.r.reduce((a,b)=>a+b,0)/o.r.length:o.r;return lv===1?Math.pow(r+.05,3):lv===3?Math.pow(1.05-r,3):1});
+  let s=w.reduce((a,b)=>a+b,0),x=rnd()*s;for(let i=0;i<list.length;i++){x-=w[i];if(x<=0)return list[i]}return list[list.length-1]}
+const JLAB=s=>s.replace(/\((ア|イ|ウ|エ|オ|カ)\)/g,'$1').replace(/\(ii\)/g,'(ⅱ)').replace(/\(i\)/g,'(ⅰ)');
+function buildExam(lv){
+  const one=(o0,label,pts,rate)=>{const o=o0.g();const part={label:'',q:o.fig?'':o.q,ans:o.ans,pts,exp:o.exp,tool:o.tool,rate};return o.fig?{label,ctx:o.q,fig:o.fig,parts:[part]}:{label,ctx:'',parts:[part],fig:''}};
+  const fixed=(g,r)=>({g,r});
+  const e=choose(SLOTS.p1e,lv),o=e.t==='sq'?SLOTS.p1o[1]:choose(SLOTS.p1o,lv);
+  const p1={no:1,lead:'次の計算をした結果として正しいものを，それぞれあとの1〜4の中から1つずつ選び，その番号を答えなさい。',items:[one(fixed(q1a,.97),'ア',3,.97),one(fixed(q1b,.96),'イ',3,.96),one(fixed(q1c,.92),'ウ',3,.92),one(e,'エ',3,e.r),one(o,'オ',3,o.r)]};
+  const s2=[choose(SLOTS.p2a,lv),fixed(q2b,.90),choose(SLOTS.p2c,lv),choose(SLOTS.p2d,lv),choose(SLOTS.p2e,lv),choose(SLOTS.p2f,lv)];
+  const p2={no:2,lead:'次の問いに対する答えとして正しいものを，それぞれあとの1〜4の中から1つずつ選び，その番号を答えなさい。',items:s2.map((s,i)=>one(s,'アイウエオカ'[i],4,s.r))};
+  const withR=(obj,rates)=>{obj.parts.forEach((p,i)=>p.rate=rates[Math.min(i,rates.length-1)]);return obj};
+  const a=withR(q3a(),[.91,.90,.03]);const vb=choose(SLOTS.p3b,lv),vc=choose(SLOTS.p3c,lv),vd=choose(SLOTS.p3d,lv);
+  const b=withR(vb.g(),vb.r),c=withR(vc.g(),vc.r),d=withR(vd.g(),vd.r);const cd=rnd()<.6?[c,d]:[d,c];
+  const p3={no:3,lead:'次の問いに答えなさい。',items:[{label:'ア',...a},{label:'イ',...b},{label:'ウ',...cd[0]},{label:'エ',...cd[1]}]};
+  const f4=withR(q4(),[.89,.65,.62,.08]);const p4={no:4,lead:'',items:[{label:'',ctx:f4.ctx,fig:f4.fig,parts:f4.parts}]};
+  const v5=choose(SLOTS.p5,lv),f5=withR(v5.g(),v5.r);const p5={no:5,lead:'',items:[{label:'',ctx:f5.ctx,fig:f5.fig,parts:f5.parts}]};
+  const v6=choose(SLOTS.p6,lv),f6=withR(v6.g(),v6.r);const p6={no:6,lead:'',items:[{label:'',ctx:f6.ctx,scene:f6.scene,fig:f6.fig||'',parts:f6.parts}]};
+  return[p1,p2,p3,p4,p5,p6]}
+function predicted(exam){return exam.reduce((t,P)=>t+P.items.reduce((u,it)=>u+it.parts.reduce((w,p)=>w+p.pts*(p.rate??.5),0),0),0)}
+function makeExam(seed){const lv=seed>=100000?Math.min(3,Math.max(1,Math.floor(seed/100000))):2;const L=LEVELS[lv];
+  let best=null,bd=1e9;for(let k=0;k<60;k++){seedRng(seed*7919+k*104729);const ex=buildExam(lv);const pr=predicted(ex);const dist=pr<L.lo?L.lo-pr:pr>L.hi?pr-L.hi:0;if(dist<bd){bd=dist;best=ex;best.pred=pr}if(dist===0)break}
+  const exam=best;let ki=0;
+  exam.forEach(P=>P.items.forEach(it=>{it.label=JLAB(it.label||'');it.parts.forEach((pt,j)=>{pt.label=JLAB(pt.label||'');pt.id=`${P.no}-${it.label}-${pt.label||j}`;pt.no=P.no;pt.name=`問${P.no}${it.label}${pt.label}`;
+    if(pt.ans.t==='m'){const s=pt.ans.spec;const cnt=['a','b','c','r','d'].reduce((t,k)=>t+(s[k]?s[k].length:0),0);pt.ans.kana=KANA.slice(ki,ki+cnt);ki+=cnt}})}));
+  exam.level=lv;exam.levelName=L.name;exam.ref=L.ref;return exam}
+if(typeof module!=='undefined')module.exports={makeExam,Q,predicted,LEVELS};
+
+</script>
+<script>
+{
+const TOOLS={calc:['計算の演習','#drill'],func:['関数シミュレーター','function.html'],sim:['相似シミュレーター','similar.html'],geo:['相似シミュレーター','similar.html'],prob:['確率シミュレーター','probability.html'],space:['空間図形シミュレーター','solid.html']};
+const LINK=t=>TOOLS[t][1][0]==='#'?`href="#" data-go="${TOOLS[t][1].slice(1)}"`:`href="#" data-go="lab-${TOOLS[t][1].replace('.html','')}"`;
+const $=s=>document.querySelector(s);
+let S={seed:0,exam:null,ans:{},graded:false,left:3000,run:true,result:null};
+let store={hist:[],cur:null};
+try{store=Object.assign(store,JSON.parse(localStorage.getItem('kngw-math-v1')||'{}'))}catch(e){}
+const save=()=>{try{store.cur={seed:S.seed,ans:S.ans,left:S.left,graded:S.graded};localStorage.setItem('kngw-math-v1',JSON.stringify(store))}catch(e){}};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+
+/* ---------- マーク欄 ---------- */
+function markHTML(p){const s=p.ans.spec,kana=p.ans.kana;let i=0;const box=()=>{const k=kana[i],j=i++;return`<input class="mb" data-id="${p.id}" data-i="${j}" maxlength="1" inputmode="numeric" autocomplete="off" placeholder="${k}" aria-label="${k}">`};
+  const run=a=>a.map(()=>box()).join('');let h;
+  if(s.kind==='int')h=run(s.a);else if(s.kind==='frac')h=`<span class="mfr"><span>${run(s.a)}</span><span>${run(s.b)}</span></span>`;
+  else if(s.kind==='ratio')h=`${run(s.a)}<b style="margin:0 4px">：</b>${run(s.b)}`;
+  else{const top=`${run(s.c)}<span class="rad">√<span class="rr">${run(s.r)}</span></span>`;h=s.d.length?`<span class="mfr"><span>${top}</span><span>${run(s.d)}</span></span>`:top}
+  return`<span class="mkw">${h}</span>`}
+const specDigits=s=>['a','b','c','r','d'].flatMap(k=>s[k]||[]);
+function specText(s){const j=a=>a.join('');if(s.kind==='int')return j(s.a);if(s.kind==='frac')return`${j(s.a)}/${j(s.b)}`;if(s.kind==='ratio')return`${j(s.a)}：${j(s.b)}`;return`${j(s.c)}√${j(s.r)}${s.d.length?'/'+j(s.d):''}`}
+function specKana(p){return p.ans.kana.map((k,i)=>`${k}＝${specDigits(p.ans.spec)[i]}`).join('，')}
+
+/* ---------- 冊子の描画 ---------- */
+function render(){const ex=S.exam;let h='';
+  ex.forEach(P=>{const got=S.result?S.result.per[P.no-1]:null;h+=`<section class="sheet" id="mon${P.no}"><h2 class="mon">問${P.no}${got?`<span class="sc">${got[0]} / ${got[1]} 点</span>`:''}</h2>${P.lead?`<p class="lead">${P.lead}</p>`:''}`;
+    P.items.forEach(it=>{h+=`<div class="item">`;const fig=it.scene?`<div class="figbox"><div class="fig3" data-scene='${JSON.stringify(it.scene)}'><svg></svg><span class="tip">ドラッグで回転</span></div></div>`:(it.fig?`<div class="figbox">${it.fig}</div>`:'');
+      if(it.ctx||fig)h+=`<div class="ctxwrap">${fig}${it.label?`<span class="ilabel">${it.label}</span>`:''}${it.ctx||''}</div>`;
+      if(it.proof)h+=`<div class="proof"><b>［証明］</b>${it.proof.map(l=>`<div>${l}</div>`).join('')}</div>`;
+      it.parts.forEach(p=>{const showLabel=!it.ctx&&!fig?it.label:'';h+=`<div class="part" id="p-${p.id}"><div class="ptext">${showLabel?`<span class="ilabel">${showLabel}</span>`:''}${p.label?`<span class="ilabel">${p.label}</span>`:''}${(p.q||'').replace('{{M}}',p.ans.t==='m'?markHTML(p):'')}</div>`;
+        if(p.ans.t==='c'){const cls=p.ans.grid?'grid2':p.ans.wide||p.ans.opts.some(o=>o.length>60)?'wide':'';h+=`<div class="opts ${cls}">${p.ans.opts.map((o,i)=>`<button class="opt" data-id="${p.id}" data-k="${i}" aria-pressed="${S.ans[p.id]===i}"><b>${i+1} .</b><span class="oc">${o}</span></button>`).join('')}</div>`}
+        h+=`<div class="resbox"></div></div>`});
+      h+=`</div>`});h+=`</section>`});
+  $('#paper').innerHTML=`<section class="sheet cover"><div class="cv-yr">オリジナル予想問題(実際の入試問題ではありません)</div><div class="cv-tt">神奈川県公立高校入試の形式で解く</div><div class="cv-sb">数学 模試</div><details class="cv-nt"><summary>注意事項</summary><ol><li>問題は問6まであります。</li><li>答えを選んで解答する問題については，選択肢の中から番号を1つ選びなさい。</li><li>□の中の「あ」「い」「う」…にあてはまる数字を解答する問題については，あてはまる数字をそれぞれ0〜9の中から1つずつ選びなさい。</li><li>答えに根号が含まれるときは，根号の中は最も小さい自然数にしなさい。</li><li>答えが分数になるときは，約分できる場合は約分しなさい。</li></ol></details><div class="cv-lv">難易度：<b>${ex.levelName}</b>（予想合格者平均 約${Math.round(ex.pred)}点・${ex.ref}）</div></section>`+h;
+  document.querySelectorAll('.mb').forEach(b=>{const a=S.ans[b.dataset.id];if(a&&a[b.dataset.i]!=null)b.value=a[b.dataset.i]});
+  document.querySelectorAll('.fig3').forEach(el=>new Fig3(el,JSON.parse(el.dataset.scene)));
+  if(S.graded)showResults();
+  $('#setinfo').textContent=`セット番号 ${S.seed}・${ex.levelName}（予想平均 約${Math.round(ex.pred)}点）・50分`;}
+
+/* ---------- 入力 ---------- */
+document.addEventListener('click',e=>{const o=e.target.closest('.opt');if(o&&!S.graded){const id=o.dataset.id,k=+o.dataset.k;S.ans[id]=S.ans[id]===k?undefined:k;
+  o.parentElement.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',S.ans[id]===+b.dataset.k));save()}});
+document.addEventListener('input',e=>{const b=e.target;if(!b.classList.contains('mb'))return;b.value=b.value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'').slice(-1);
+  const id=b.dataset.id;(S.ans[id]=S.ans[id]||[])[b.dataset.i]=b.value===''?null:b.value;save();
+  if(b.value){const all=[...document.querySelectorAll('.mb')],n=all[all.indexOf(b)+1];if(n&&n.dataset.id===id)n.focus()}});
+document.addEventListener('keydown',e=>{const b=e.target;if(b.classList&&b.classList.contains('mb')&&e.key==='Backspace'&&!b.value){const all=[...document.querySelectorAll('.mb')],p=all[all.indexOf(b)-1];if(p&&p.dataset.id===b.dataset.id){p.focus();e.preventDefault()}}});
+
+/* ---------- 採点 ---------- */
+function allParts(){return S.exam.flatMap(P=>P.items.flatMap(it=>it.parts))}
+function isRight(p){const a=S.ans[p.id];if(p.ans.t==='c')return a===p.ans.k;const d=specDigits(p.ans.spec);return Array.isArray(a)&&d.every((x,i)=>a[i]===x)}
+function grade(){S.graded=true;const per=[1,2,3,4,5,6].map(no=>{const ps=allParts().filter(p=>p.no===no);return[ps.filter(isRight).reduce((t,p)=>t+p.pts,0),ps.reduce((t,p)=>t+p.pts,0)]});
+  const total=per.reduce((t,x)=>t+x[0],0);S.result={per,total};
+  if(!store.hist.some(h=>h.seed===S.seed&&h.done)){store.hist.unshift({seed:S.seed,date:new Date().toLocaleDateString('ja-JP'),total,per:per.map(x=>x[0]),time:3000-S.left,done:1});store.hist=store.hist.slice(0,30)}
+  S.run=false;save();render();showSummary();try{parent.postMessage({moreiraMock:{seed:S.seed,total,per,sec:3000-S.left,level:S.exam.levelName}},'*')}catch(e){}renderHist();$('#summary').scrollIntoView({behavior:'smooth'})}
+function showResults(){allParts().forEach(p=>{const box=document.querySelector(`#p-${CSS.escape(p.id)} .resbox`);if(!box)return;const ok=isRight(p);
+  if(p.ans.t==='c')document.querySelectorAll(`.opt[data-id="${CSS.escape(p.id)}"]`).forEach(b=>{const k=+b.dataset.k;if(k===p.ans.k)b.classList.add('right');else if(k===S.ans[p.id])b.classList.add('wrong')});
+  else{const d=specDigits(p.ans.spec);document.querySelectorAll(`.mb[data-id="${CSS.escape(p.id)}"]`).forEach(b=>{b.classList.add(b.value===d[b.dataset.i]?'ok':'ng');b.readOnly=true})}
+  const ansTxt=p.ans.t==='c'?`${p.ans.k+1}`:`${specText(p.ans.spec)}（${specKana(p)}）`;const tl=TOOLS[p.tool];
+  box.innerHTML=`<div class="res"><span class="mark ${ok?'ok':''}">${ok?'○':'×'}</span>　正解：${ansTxt}　<small>${ok?p.pts:0} / ${p.pts} 点</small>
+    <details${ok?'':' open'}><summary>解説</summary><ol>${p.exp.map(s=>`<li>${s}</li>`).join('')}</ol>${tl?`<p style="margin:6px 0 0">似た問題の練習：<a ${LINK(p.tool)}>${tl[0]}</a></p>`:''}</details></div>`})}
+function showSummary(){const r=S.result;if(!r){$('#summary').innerHTML='';return}const weak=r.per.map((x,i)=>({i,rate:x[0]/x[1]})).sort((a,b)=>a.rate-b.rate)[0];
+  const names=['計算','小問','図形・データ・文章題','関数','確率','空間図形'];const toolOf=['calc','calc','sim','func','prob','space'];
+  $('#summary').innerHTML=`<div class="summary"><h2>採点結果　セット ${S.seed}</h2><div class="big">${r.total}<small> / 100 点</small></div><p style="margin:0 0 8px">この回の予想合格者平均は約 <b>${Math.round(S.exam.pred)}点</b>（${S.exam.levelName}）。あなたは平均より <b class="${r.total>=S.exam.pred?'okc':'ngc'}">${r.total>=S.exam.pred?'+':'−'}${Math.abs(Math.round(r.total-S.exam.pred))}点</b>。</p>
+   <div class="bars">${r.per.map((x,i)=>`<div class="brow"><span>問${i+1}</span><span class="tr"><i style="width:${x[0]/x[1]*100}%"></i></span><span>${x[0]}/${x[1]}</span></div>`).join('')}</div>
+   <p style="margin:0 0 10px">いちばん得点率が低いのは<b>問${weak.i+1}（${names[weak.i]}）</b>。解説を読んだら <a ${LINK(toolOf[weak.i])}>${TOOLS[toolOf[weak.i]][0]}</a> で練習しましょう。</p>
+   <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="copyres">結果をコピー</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#" data-go="stats">学習の記録を見る</a><button class="btn pri" id="newset2">次のセットへ</button></div></div>`}
+function resultText(){const r=S.result;return`神奈川入試 数学演習 セット${S.seed}（${new Date().toLocaleDateString('ja-JP')}）\n合計 ${r.total}/100\n`+r.per.map((x,i)=>`問${i+1} ${x[0]}/${x[1]}`).join('\n')+`\n所要時間 ${Math.floor((3000-S.left)/60)}分`}
+
+/* ---------- 履歴 ---------- */
+function renderHist(){const h=store.hist.filter(x=>x.done);if(!h.length){$('#history').innerHTML='<h2 class="mon">これまでの記録</h2><p style="color:var(--muted);margin:0">採点するとここに記録が残ります（この端末のブラウザだけに保存）。</p>';return}
+  const avg=Math.round(h.reduce((t,x)=>t+x.total,0)/h.length);
+  $('#history').innerHTML=`<h2 class="mon">これまでの記録<span class="sc" style="color:var(--muted)">平均 ${avg} 点・${h.length} 回</span></h2><table><tr><th>日付</th><th>セット</th><th>得点</th><th>問1〜6</th><th></th></tr>${h.slice(0,12).map(x=>`<tr><td>${x.date}</td><td>${x.seed}</td><td>${x.total}</td><td>${x.per.join('・')}</td><td><button data-seed="${x.seed}">もう一度</button></td></tr>`).join('')}</table>`}
+
+/* ---------- セット ---------- */
+let curLv=2;try{curLv=+(localStorage.getItem('kngw-math-lv')||2)||2}catch(e){}
+function lvChips(){const el=document.getElementById('lvsel');if(el)el.innerHTML='難易度 '+[[1,'易化'],[2,'標準'],[3,'難化']].map(([v,n])=>`<button class="chip" data-lv="${v}" aria-pressed="${v===curLv}">${n}</button>`).join('')}
+function newSet(seed,keep){S.seed=seed||curLv*100000+Math.floor(Math.random()*100000);S.exam=makeExam(S.seed);S.ans=keep?keep.ans||{}:{};S.graded=keep?!!keep.graded:false;S.left=keep&&keep.left!=null?keep.left:3000;S.run=!S.graded;S.result=null;
+  if(S.graded){const per=[1,2,3,4,5,6].map(no=>{const ps=allParts().filter(p=>p.no===no);return[ps.filter(isRight).reduce((t,p)=>t+p.pts,0),ps.reduce((t,p)=>t+p.pts,0)]});S.result={per,total:per.reduce((t,x)=>t+x[0],0)}}
+  render();showSummary();tick(true);save();window.scrollTo(0,0)}
+document.addEventListener('click',async e=>{const t=e.target.closest('button,a');if(!t)return;
+  if(t.dataset.lv){curLv=+t.dataset.lv;try{localStorage.setItem('kngw-math-lv',curLv)}catch(e){}lvChips();newSet();toast(`${t.textContent}のセットを作りました`);return}
+  if(t.id==='newset'||t.id==='newset2'){newSet();toast('新しいセットを作りました');return}
+  if(t.id==='grade'){if(S.graded){$('#summary').scrollIntoView({behavior:'smooth'});return}
+    const blank=allParts().filter(p=>{const a=S.ans[p.id];return p.ans.t==='c'?a==null:!(Array.isArray(a)&&specDigits(p.ans.spec).every((_,i)=>a[i]!=null))}).length;
+    if(blank&&!t.dataset.sure){t.dataset.sure=1;t.textContent=`未解答${blank}問。採点する？`;setTimeout(()=>{delete t.dataset.sure;t.textContent='採点する'},4000);return}
+    delete t.dataset.sure;t.textContent='採点済み';grade();return}
+  if(t.id==='pause'){if(S.graded)return;S.run=!S.run;t.textContent=S.run?'一時停止':'再開';return}
+  if(t.id==='load'){const v=parseInt($('#seedin').value,10);if(v>0){newSet(v);toast(`セット ${v} を開きました`)}return}
+  if(t.dataset.seed){newSet(+t.dataset.seed);return}
+  if(t.id==='copyres'){try{await navigator.clipboard.writeText(resultText());toast('コピーしました')}catch(err){toast('コピーできませんでした')}return}
+});
+function tick(reset){const el=$('#timer');const m=Math.floor(Math.max(0,S.left)/60),s=Math.max(0,S.left)%60;el.textContent=`${m}:${String(s).padStart(2,'0')}`;el.classList.toggle('low',S.left<=300);
+  $('#grade').textContent=S.graded?'採点済み':'採点する';$('#pause').textContent=S.run||S.graded?'一時停止':'再開';$('#pause').disabled=S.graded}
+setInterval(()=>{if(!S.run||S.graded||!S.exam)return;S.left--;if(S.left===0)toast('50分たちました。採点しましょう');if(S.left%10===0)save();tick()},1000);
+
+/* ---------- 3D（空間図形シミュレーターのエンジンを移植） ---------- */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const len=a=>Math.hypot(...a),nrm=a=>mul(a,1/(len(a)||1)),key=p=>p.map(v=>Math.round(v*1000)).join(',');
+function prep(m){const Vs=new Map();m.faces.forEach(f=>f.forEach(p=>Vs.set(key(p),p)));const c=mul([...Vs.values()].reduce((s,p)=>add(s,p),[0,0,0]),1/Vs.size);
+  m.N=m.faces.map(f=>{let n=[0,0,0];for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length];n=add(n,[(a[1]-b[1])*(a[2]+b[2]),(a[2]-b[2])*(a[0]+b[0]),(a[0]-b[0])*(a[1]+b[1])])}n=nrm(n);const fc=mul(f.reduce((s,p)=>add(s,p),[0,0,0]),1/f.length);return dot(n,sub3(fc,c))<0?mul(n,-1):n});
+  const ek=(a,b)=>{const x=key(a),y=key(b);return x<y?x+'|'+y:y+'|'+x};m.E=new Map();m.faces.forEach((f,fi)=>f.forEach((p,i)=>{const q2=f[(i+1)%f.length],k=ek(p,q2);if(!m.E.has(k))m.E.set(k,{a:p,b:q2,f:[]});m.E.get(k).f.push(fi)}));
+  m.R=new Set((m.rims||[]).map(([a,b])=>ek(a,b)));m.V=[...Vs.values()];return m}
+function buildScene(sc){if(sc.kind==='cyl'){const{r,h,D}=sc,n=64,b=[],t=[];for(let i=0;i<n;i++){const a=Math.PI+i/n*2*Math.PI;b.push([r*Math.cos(a),r*Math.sin(a),0]);t.push([r*Math.cos(a),r*Math.sin(a),h])}
+    const f=b.map((p,i)=>[p,b[(i+1)%n],t[(i+1)%n],t[i]]);f.push(b.slice(),t.slice());const m={faces:f,smooth:true,rims:[...b.map((p,i)=>[p,b[(i+1)%n]]),...t.map((p,i)=>[p,t[(i+1)%n]])]};
+    const A=[-r,0,0],B=[r,0,0],C=[-r,0,h],O=[0,0,0];return{m:prep(m),pts:{A,B,C,D,O},segs:[[A,B,'sub'],[A,D,'sub'],[B,D,'acc'],[C,D,'acc'],[B,C,'acc']],poly:[B,C,D]}}
+  const{half,hb,H,zG}=sc,A=[-half,0,0],C=[half,0,0],B=[0,-hb,0],D=[-half,0,H],F=[half,0,H],E=[0,-hb,H],Hm=[0,-hb,H/2],G=[0,-hb,zG];
+  const nn=nrm(cross(sub3(F,D),sub3(Hm,D))),I=sub3(G,mul(nn,dot(sub3(G,D),nn)));
+  const m={faces:[[A,B,C],[D,E,F],[A,B,E,D],[B,C,F,E],[C,A,D,F]],smooth:false};return{m:prep(m),pts:{A,B,C,D,E,F,G,H:Hm,I},segs:[[D,Hm,'acc'],[F,Hm,'acc'],[G,I,'red']],poly:[D,F,Hm]}}
+class Fig3{constructor(el,sc){this.el=el;this.svg=el.querySelector('svg');this.s=buildScene(sc);this.yaw=-.5;this.pitch=.32;const pts=this.s.m.V;let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];pts.forEach(p=>{lo=lo.map((v,i)=>Math.min(v,p[i]));hi=hi.map((v,i)=>Math.max(v,p[i]))});
+    this.C=mul(add(lo,hi),.5);this.rad=Math.max(...pts.map(p=>len(sub3(p,this.C))));let drag=null;
+    el.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!drag)return;this.yaw-=(e.clientX-drag[0])*.011;this.pitch=Math.max(-1.5,Math.min(1.55,this.pitch+(e.clientY-drag[1])*.011));drag=[e.clientX,e.clientY];this.draw()});
+    el.addEventListener('pointerup',()=>drag=null);el.addEventListener('pointercancel',()=>drag=null);this.ro=new ResizeObserver(()=>this.draw());this.ro.observe(el)}
+  draw(){const W=this.el.clientWidth,Hh=this.el.clientHeight;if(!W)return;const s=this.s,m=s.m,cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),cp=Math.cos(this.pitch),sp=Math.sin(this.pitch),k=Math.min(W,Hh)*.42/this.rad;
+    const Y=n=>[n[0]*cy-n[1]*sy,n[0]*sy+n[1]*cy,n[2]],vv=[0,-cp,sp],front=n=>dot(Y(n),vv)>1e-9;const pr=p=>{const q2=Y(sub3(p,this.C));return[W/2+q2[0]*k,Hh/2-(q2[2]*cp+q2[1]*sp)*k]};
+    const css=v=>{const pb=$('#probe');pb.style.color=`var(${v})`;return(getComputedStyle(pb).color.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number)};const bg=css('--surface'),fc=css('--face'),Lt=nrm([-.35,-.55,.75]);
+    const fr2=m.N.map(front);let out='';const faces=[];m.faces.forEach((f,i)=>{if(!fr2[i])return;const P=f.map(pr),al=.18+.4*Math.max(0,dot(Y(m.N[i]),Lt)),col=bg.map((b,j)=>Math.round(b*(1-al)+fc[j]*al));faces.push(`<polygon points="${P.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="rgb(${col})" stroke="rgb(${col})" stroke-width="${m.smooth?.8:0}"/>`)});
+    let vis='',hid='';m.E.forEach((e,kk)=>{const f=e.f.map(i=>fr2[i]),any=f.some(Boolean);let d=!m.smooth||m.R.has(kk)||(f.length===2&&f[0]!==f[1]);if(!d)return;const a=pr(e.a),b=pr(e.b),ln=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;if(any||(m.smooth&&!m.R.has(kk)))vis+=ln;else hid+=ln});
+    out+=faces.join('')+`<polygon points="${s.poly.map(pr).map(p=>p.join(',')).join(' ')}" fill="var(--red)" fill-opacity=".14" stroke="none"/><g stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 4">${hid}</g><g stroke="var(--ink)" stroke-width="1.5">${vis}</g>`;
+    const col={acc:'var(--accent)',red:'var(--red)',sub:'var(--muted)'};s.segs.forEach(([a,b,c])=>{const A=pr(a),B=pr(b);out+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${col[c]}" stroke-width="${c==='sub'?1.2:1.8}" ${c==='sub'?'stroke-dasharray="4 4"':''}/>`});
+    const c0=pr(this.C);Object.entries(s.pts).forEach(([n,p])=>{const q2=pr(p);let dx=q2[0]-c0[0],dy=q2[1]-c0[1],dl=Math.hypot(dx,dy);if(dl<6){dx=0;dy=-1;dl=1}out+=`<circle cx="${q2[0]}" cy="${q2[1]}" r="2.4" fill="var(--ink)"/><text x="${q2[0]+dx/dl*13}" y="${q2[1]+dy/dl*13+4}" text-anchor="middle" style="font:700 12px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px">${n}</text>`});
+    this.svg.innerHTML=out}}
+
+/* ---------- 起動 ---------- */
+document.addEventListener('click',e=>{if(e.target.closest('button[data-seed]'))setTimeout(renderHist,0)});
+lvChips();const c=store.cur;if(c&&c.seed)newSet(c.seed,c);else newSet();renderHist();
+window.__S=S;
+}
+
+</script>
+<script>
+/* アプリ(親ページ)との橋渡し: テーマをそろえる・画面を移る・結果を渡す */
+{const setT=()=>{let t='';try{t=(JSON.parse(localStorage.getItem('moreira-v1')||'{}').settings||{}).theme||''}catch(e){}if(t)document.documentElement.dataset.theme=t;else if(parent!==window){try{const p=parent.document.documentElement.dataset.theme;if(p)document.documentElement.dataset.theme=p}catch(e){}}};setT();
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.moreiraTheme!==undefined)document.documentElement.dataset.theme=e.data.moreiraTheme});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();parent.postMessage({moreiraGo:a.dataset.go},'*')})}
+</script>
+</body>
+</html>

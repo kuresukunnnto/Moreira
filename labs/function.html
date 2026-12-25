@@ -1,0 +1,1488 @@
+<!doctype html><html lang="ja"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>関数シミュレーター</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: graph paper first (the experiment), controls under it, then what the graph tells you — features, crossing points, rate of change, table */
+:root {
+  --paper: #f3f6f4;
+  --card: #ffffff;
+  --ink: #18231e;
+  --muted: #5a6a62;
+  --rule: #d5ded9;
+  --grid: #e3ebe6;
+  --grid-strong: #c9d6cf;
+  --axis: #4b5a52;
+  --f1: #2459c9;
+  --f1-soft: #e3ebfb;
+  --f2: #d9661e;
+  --f2-soft: #fbeadf;
+  --f3: #0f8b8d;
+  --f4: #8a4fd1;
+  --mark: #18231e;
+  --ok: #1f8a5b;
+  --ng: #c8402f;
+  --f-display: "Dela Gothic One", "Zen Kaku Gothic New", system-ui, sans-serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --f-math: "Newsreader", "Times New Roman", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1512; --card: #17201b; --ink: #e6eee9; --muted: #9aaba2; --rule: #2a3630;
+    --grid: #1e2923; --grid-strong: #2c3a33; --axis: #a7b8af;
+    --f1: #7fa6ff; --f1-soft: #1e2a46; --f2: #ffa265; --f2-soft: #3b2718; --f3: #5fd0d2; --f4: #c39bff; --mark: #e6eee9; --ok: #6fd3a3; --ng: #ff8a7a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1512; --card: #17201b; --ink: #e6eee9; --muted: #9aaba2; --rule: #2a3630;
+  --grid: #1e2923; --grid-strong: #2c3a33; --axis: #a7b8af;
+  --f1: #7fa6ff; --f1-soft: #1e2a46; --f2: #ffa265; --f2-soft: #3b2718; --f3: #5fd0d2; --f4: #c39bff; --mark: #e6eee9; --ok: #6fd3a3; --ng: #ff8a7a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+.wrap {
+  max-width: 760px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 56px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+header h1 { font-family: var(--f-display); font-weight: 400; font-size: 1.7rem; margin: 0; line-height: 1.2; letter-spacing: 0.01em; }
+header p { margin: 4px 0 0; color: var(--muted); font-size: 0.875rem; }
+
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.graph { padding: 0; overflow: hidden; position: relative; }
+canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; }
+.gtools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+.gtools button {
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink);
+  font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+}
+.readout {
+  display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 14px; border-top: 1px solid var(--rule);
+  font-family: var(--f-math); font-size: 1rem; font-variant-numeric: tabular-nums; min-height: 2.4em; align-items: center;
+}
+.readout .hint { font-family: var(--f-body); color: var(--muted); font-size: 0.8125rem; }
+.readout .c1 { color: var(--f1); } .readout .c2 { color: var(--f2); } .readout .c3 { color: var(--f3); } .readout .c4 { color: var(--f4); }
+
+.fn { display: grid; gap: 12px; }
+.fn + .fn { border-top: 1px dashed var(--rule); padding-top: 14px; margin-top: 2px; }
+.fnhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.swatch { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+.formula { font-family: var(--f-math); font-size: 1.5rem; line-height: 1.3; }
+.formula i { font-style: italic; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 0.62em; line-height: 1.05; margin: 0 0.12em; }
+.frac span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.1em; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button {
+  font: inherit; font-size: 0.85rem; font-weight: 500; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--rule); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { color: var(--card); }
+.fn .seg button[aria-pressed="true"] { background: var(--fc); border-color: var(--fc); }
+.fnhead .num { font-weight: 700; color: var(--fc); font-size: 1.15rem; }
+.fnhead .del { margin-left: auto; }
+.param { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 5.2em; gap: 10px; align-items: center; }
+.param label { font-family: var(--f-math); font-style: italic; font-size: 1.25rem; text-align: center; }
+.param input[type=range] { width: 100%; }
+.fn input[type=range] { accent-color: var(--fc); }
+.param input[type=text] {
+  width: 100%; font-family: var(--f-math); font-size: 1.05rem; text-align: center; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 6px;
+}
+.param input.bad { border-color: var(--f2); }
+.toggle { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--f2); }
+.note { font-size: 0.8125rem; color: var(--muted); margin: 0; }
+
+h2 { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; font-weight: 700; }
+ul.feat { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+ul.feat li::marker { color: var(--muted); }
+.who { font-weight: 700; }
+.who.c1 { color: var(--f1); } .who.c2 { color: var(--f2); } .who.c3 { color: var(--f3); } .who.c4 { color: var(--f4); }
+.pts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pt { font-family: var(--f-math); font-size: 1.15rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
+.rate { display: grid; gap: 10px; }
+.rate .inputs { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.rate .inputs label { display: flex; align-items: center; gap: 6px; font-family: var(--f-math); font-style: italic; font-size: 1.1rem; }
+.rate .inputs input { width: 4.5em; font-family: var(--f-math); font-size: 1.05rem; text-align: center; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px; }
+.work { font-family: var(--f-math); font-size: 1.1rem; line-height: 1.8; overflow-wrap: anywhere; }
+.work .ans { font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; font-family: var(--f-math); font-size: 1.05rem; font-variant-numeric: tabular-nums; min-width: 100%; }
+th, td { border: 1px solid var(--rule); padding: 4px 8px; text-align: center; white-space: nowrap; }
+th { font-style: italic; font-weight: 500; background: var(--paper); }
+td.c1 { color: var(--f1); } td.c2 { color: var(--f2); } td.c3 { color: var(--f3); } td.c4 { color: var(--f4); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pchip {
+  font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--paper); border: 1.5px solid var(--rule);
+  border-radius: 10px; padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 6px;
+}
+.pchip b { font-family: var(--f-math); font-size: 1.05rem; }
+.pchip .xy { font-family: var(--f-math); font-variant-numeric: tabular-nums; }
+.pchip .d { font-size: 0.72rem; color: var(--muted); }
+.pchip[aria-pressed="true"] { border-color: var(--ink); background: var(--card); box-shadow: inset 0 0 0 1px var(--ink); }
+.pchip .ord { font-size: 0.72rem; font-weight: 700; color: var(--card); background: var(--ink); border-radius: 999px; padding: 0 6px; }
+.addpt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.addpt input { width: 4.2em; font-family: var(--f-math); font-size: 1rem; text-align: center; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px; }
+.addpt select { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 6px; }
+.sbtn { font: inherit; font-size: 0.85rem; font-weight: 500; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.sbtn.primary { background: var(--ink); color: var(--card); border-color: var(--ink); font-weight: 700; }
+.area-big { font-family: var(--f-math); font-size: 1.6rem; line-height: 1.3; }
+.area-big .nm { font-size: 1.1rem; color: var(--muted); margin-right: 8px; }
+.sol { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.sol .formula { font-size: 1.25rem; }
+.sol .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.keep { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.keep label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.stack { display: grid; gap: 10px; }
+.seg.tools button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.steps li { padding-left: 2px; }
+.mathline { font-family: var(--f-math); font-size: 1.08rem; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.ctrl label { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; }
+.ctrl input[type=text] { width: 4.6em; font-family: var(--f-math); font-size: 1rem; text-align: center; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px; }
+.ctrl select { font: inherit; font-size: 0.875rem; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 6px; }
+.score { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; margin: 0; }
+.qtext { margin: 0; font-size: 1rem; line-height: 1.95; }
+.qfields { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.qfields label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.qfields input { width: 5em; font-family: var(--f-math); font-size: 1.05rem; text-align: center; color: var(--ink); background: var(--card); border: 1.5px solid var(--rule); border-radius: 8px; padding: 4px; }
+.qfields input.right { border-color: var(--ok); }
+.qfields input.wrong { border-color: var(--ng); }
+.verdict { font-weight: 700; margin: 0; }
+.verdict.ok { color: var(--ok); }
+.verdict.ng { color: var(--ng); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--f1); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>関数シミュレーター</h1>
+    <p>係数を動かすと、グラフがその場で変わる。関数は4つまで重ねられて、交点・面積・等積変形・線分比・面積比など、中3の関数の問題を再現できる。グラフをなぞると座標が読める。パソコンではドラッグで移動、ホイールで拡大縮小。</p>
+  </header>
+
+  <section class="card graph">
+    <canvas id="cv" aria-label="関数のグラフ" role="img"></canvas>
+    <div class="gtools">
+      <button type="button" id="zin" aria-label="拡大">＋</button>
+      <button type="button" id="zout" aria-label="縮小">－</button>
+      <button type="button" id="zhome" aria-label="表示を元に戻す">⌂</button>
+    </div>
+    <div class="readout" id="readout"><span class="hint">グラフの上をなぞると、その x での y が出る。</span></div>
+  </section>
+
+  <section class="card">
+    <div id="fns" class="stack"></div>
+    <div class="ctrl" style="margin-top:12px"><button type="button" class="sbtn" id="addFn">＋ 関数を追加</button><span class="note">①〜④の4つまで重ねられる</span></div>
+  </section>
+
+  <section class="card stack" id="quizCard">
+    <h2 style="margin:0">練習問題</h2>
+    <div id="quizBody" class="stack"></div>
+  </section>
+  <section class="card" id="featCard"></section>
+  <section class="card" id="crossCard"></section>
+  <section class="card stack" id="areaCard">
+    <h2 style="margin:0">図形の面積</h2>
+    <p class="note" style="margin:0">点を3つか4つ、図形の頂点の順にタップして選ぶ。グラフ上の点をタップしても選べる。</p>
+    <div class="chips" id="pchips"></div>
+    <div class="addpt">
+      <span class="note">点を追加：</span>
+      <select id="addMode" aria-label="追加する点の種類"><option value="free">座標で</option></select>
+      <label class="note">x <input type="text" id="addX" inputmode="decimal" value="1" aria-label="追加する点のx"></label>
+      <label class="note" id="addYwrap">y <input type="text" id="addY" inputmode="decimal" value="1" aria-label="追加する点のy"></label>
+      <button class="sbtn" type="button" id="addBtn">追加</button>
+      <button class="sbtn" type="button" id="clrSel">選択を解除</button>
+    </div>
+    <div id="areaOut"></div>
+  </section>
+  <section class="card stack" id="solveCard">
+    <h2 style="margin:0">面積から直線を求める</h2>
+    <div id="solveBody"></div>
+  </section>
+  <section class="card stack" id="toolCard">
+    <h2 style="margin:0">入試問題ツール</h2>
+    <div class="seg tools" id="toolTabs" role="group" aria-label="ツールの種類"></div>
+    <div id="toolBody" class="stack"></div>
+  </section>
+  <section class="card rate" id="rateCard">
+    <h2>変化の割合</h2>
+    <div class="inputs">
+      <label>x が <input type="text" id="x1" inputmode="decimal" value="1" aria-label="xの値1"></label>
+      <label>から <input type="text" id="x2" inputmode="decimal" value="3" aria-label="xの値2"> まで増加するとき</label>
+    </div>
+    <div id="rateOut"></div>
+  </section>
+  <section class="card"><h2>対応表</h2><div class="tablewrap" id="tbl"></div></section>
+</div>
+
+<script>
+const TYPES = {
+  prop:   { name: "比例",     params: ["a"] },
+  inv:    { name: "反比例",   params: ["a"] },
+  linear: { name: "一次関数", params: ["a", "b"] },
+  quad:   { name: "y = ax²",  params: ["a"] },
+};
+const RANGE = { a: { min: -5, max: 5, step: 0.5 }, b: { min: -10, max: 10, step: 1 } };
+
+const DEFAULT = {
+  f: [{ type: "quad", a: 1, b: 0 }, { type: "linear", a: 1, b: 2 }],
+  x1: "1", x2: "3", sel: ["O", "X01_0", "X01_1"], custom: [], target: "15", keep: "slope", labels: {},
+};
+let S = JSON.parse(JSON.stringify(DEFAULT));
+try {
+  const s = JSON.parse(localStorage.getItem("kansu-sim") || "null");
+  if (s && Array.isArray(s.f) && s.f.length >= 1 && s.f.length <= 4) {
+    S = s;
+    if ("use2" in S) { if (S.use2 === false) S.f = S.f.slice(0, 1); delete S.use2; S.sel = (S.sel || []).map(k => /^X\d$/.test(k) ? "X01_" + k[1] : k); }
+  }
+} catch (e) {}
+S.sel = Array.isArray(S.sel) ? S.sel : ["O", "X01_0", "X01_1"];
+S.labels = S.labels && typeof S.labels === "object" ? S.labels : {};
+S.custom = Array.isArray(S.custom) ? S.custom : [];
+S.target = S.target ?? "15";
+S.keep = S.keep || "slope";
+S.tool = S.tool || "equal";
+const TD = { tv: "0", tk: "1", tc: "f0", dx1: "-1", dx2: "2", df: "0", dyc: "8", sax: "y", af: "0", ax: "2", ay: "8", rq1: "OA", rq2: "OB", pq1: "OAP", pq2: "OBP", pm: "1", pn: "2", pw: "seg", ps: "AB" };
+for (const k in TD) if (S[k] === undefined) S[k] = TD[k];
+const save = () => { try { localStorage.setItem("kansu-sim", JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- numbers ---------- */
+function parseNum(str) {
+  const t = String(str).trim().replace(/[−ー－]/g, "-").replace(/／/g, "/").replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!t) return NaN;
+  const m = t.match(/^(-?)\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+  if (m) { const v = Number(m[2]) / Number(m[3]); return m[1] ? -v : v; }
+  return /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+}
+function frac(v) {
+  if (!isFinite(v)) return null;
+  for (let d = 1; d <= 12; d++) { const n = Math.round(v * d); if (Math.abs(n / d - v) < 1e-9) { const g = gcd(Math.abs(n), d); return [n / g, d / g]; } }
+  return null;
+}
+function gcd(a, b) { return b ? gcd(b, a % b) : a || 1; }
+function fmt(v) { // plain text
+  if (Math.abs(v) < 1e-12) v = 0;
+  const f = frac(v);
+  if (f) return f[1] === 1 ? String(f[0]).replace("-", "−") : (f[0] < 0 ? "−" : "") + Math.abs(f[0]) + "/" + f[1];
+  const sq = frac(v * v);
+  if (sq && sq[1] === 1 && sq[0] < 100000) {
+    let p = sq[0], k = 1;
+    for (let d = Math.floor(Math.sqrt(p)); d >= 2; d--) if (p % (d * d) === 0) { k = d; p /= d * d; break; }
+    return (v < 0 ? "−" : "") + (k > 1 ? k : "") + "√" + p;
+  }
+  const sd = SURD.get(skey(v));
+  if (sd) { const t = surdStr(sd, false); if (t) return t; }
+  return "≒" + (v < 0 ? "−" : "") + (Math.round(Math.abs(v) * 100) / 100);
+}
+function fmtH(v) { // html, stacked fractions
+  if (Math.abs(v) < 1e-12) v = 0;
+  const f = frac(v);
+  if (f && f[1] !== 1) return (f[0] < 0 ? "−" : "") + `<span class="frac"><span>${Math.abs(f[0])}</span><span>${f[1]}</span></span>`;
+  if (!f) { const sd = SURD.get(skey(v)); if (sd) { const t = surdStr(sd, true); if (t) return t; } }
+  return fmt(v);
+}
+function exactOr(v) { return fmtH(v); }
+
+/* exact values like (1 + √17)/2, remembered when crossings are solved */
+const SURD = new Map();
+const skey = v => (Math.round(v * 1e7) / 1e7).toFixed(7);
+function fracN(v, maxD = 2000) {
+  if (!isFinite(v)) return null;
+  for (let d = 1; d <= maxD; d++) { const n = Math.round(v * d); if (Math.abs(n / d - v) < 1e-9 * Math.max(1, Math.abs(v))) { const g = gcd(Math.abs(n), d); return [n / g, d / g]; } }
+  return null;
+}
+function sqfree(N) { let k = 1, r = N; for (let d = 2; d * d <= r; d++) while (r % (d * d) === 0) { r /= d * d; k *= d; } return [k, r]; }
+function surdStr(sd, html) {
+  const P = fracN(sd.p), Q = fracN(sd.q); if (!P || !Q || Q[0] === 0) return null;
+  let L = P[1] / gcd(P[1], Q[1]) * Q[1], A = P[0] * (L / P[1]), B = Q[0] * (L / Q[1]);
+  const g = gcd(gcd(Math.abs(A), Math.abs(B)), L); A /= g; B /= g; L /= g;
+  const rt = (Math.abs(B) === 1 ? "" : Math.abs(B)) + "√" + sd.r;
+  const num = A ? `${A < 0 ? "−" : ""}${Math.abs(A)} ${B < 0 ? "−" : "+"} ${rt}` : `${B < 0 ? "−" : ""}${rt}`;
+  if (L === 1) return num;
+  return html ? `<span class="frac"><span>${num}</span><span>${L}</span></span>` : `(${num})/${L}`;
+}
+function surdY(H, sd) {
+  if (H.type === "quad") return { p: H.a * (sd.p * sd.p + sd.q * sd.q * sd.r), q: 2 * H.a * sd.p * sd.q, r: sd.r };
+  if (H.type === "linear") return { p: H.a * sd.p + H.b, q: H.a * sd.q, r: sd.r };
+  if (H.type === "prop") return { p: H.a * sd.p, q: H.a * sd.q, r: sd.r };
+  const den = sd.p * sd.p - sd.q * sd.q * sd.r; if (Math.abs(den) < 1e-12) return null;
+  return { p: H.a * sd.p / den, q: -H.a * sd.q / den, r: sd.r };
+}
+function regQuad(A, B, C, roots, fns) {
+  if (!Array.isArray(roots) || roots.length !== 2) return;
+  if (!fracN(A) || !fracN(B) || !fracN(C)) return;
+  const fd = fracN(B * B - 4 * A * C); if (!fd || fd[0] <= 0) return;
+  const [k, r] = sqfree(fd[0] * fd[1]); if (r === 1) return;
+  if (SURD.size > 3000) SURD.clear();
+  const p0 = -B / (2 * A), q0 = k / (fd[1] * 2 * A);
+  for (const sg of [1, -1]) {
+    const sd = { p: p0, q: sg * q0, r };
+    SURD.set(skey(sd.p + sd.q * Math.sqrt(r)), sd);
+    fns.forEach(H => { const ys = surdY(H, sd); if (ys) SURD.set(skey(ys.p + ys.q * Math.sqrt(r)), ys); });
+  }
+}
+
+/* ---------- functions ---------- */
+function fval(F, x) {
+  switch (F.type) {
+    case "prop": return F.a * x;
+    case "linear": return F.a * x + F.b;
+    case "quad": return F.a * x * x;
+    case "inv": return x === 0 ? NaN : F.a / x;
+  }
+}
+function coefH(a, v) {
+  if (a === 1) return v;
+  if (a === -1) return "−" + v;
+  return fmtH(a) + v;
+}
+function formulaH(F) {
+  const x = "<i>x</i>", y = "<i>y</i>";
+  if (F.type === "prop") return `${y} = ${F.a === 0 ? "0" : coefH(F.a, x)}`;
+  if (F.type === "quad") return `${y} = ${F.a === 0 ? "0" : coefH(F.a, x + "²")}`;
+  if (F.type === "inv") { const f = frac(F.a); const num = f && f[1] === 1 ? String(Math.abs(f[0])) : fmt(Math.abs(F.a)).replace("−", ""); return `${y} = ${F.a < 0 ? "−" : ""}<span class="frac"><span>${num}</span><span>${x}</span></span>`; }
+  // linear
+  let s = F.a === 0 ? "" : coefH(F.a, x);
+  if (F.b !== 0) s += s ? (F.b > 0 ? " + " : " − ") + fmtH(Math.abs(F.b)) : fmtH(F.b);
+  return `${y} = ${s || "0"}`;
+}
+function plainFormula(F) { return formulaH(F).replace(/<span class="frac"><span>(.*?)<\/span><span>(.*?)<\/span><\/span>/g, "$1/$2").replace(/<[^>]+>/g, ""); }
+
+/* ---------- controls ---------- */
+const CIRC = ["①", "②", "③", "④"];
+const FN = i => CIRC[i] || "";
+function buildFns() {
+  const box = document.getElementById("fns");
+  box.innerHTML = S.f.map((F, i) => `<div class="fn" data-i="${i}" style="--fc: var(--f${i + 1})">
+    <div class="fnhead"><span class="swatch" style="background:var(--f${i + 1})"></span><span class="num">${FN(i)}</span><span class="formula" id="formula${i}"></span>${S.f.length > 1 ? `<button type="button" class="sbtn del" data-delfn="${i}" aria-label="${FN(i)} を消す">消す</button>` : ""}</div>
+    <div class="seg" role="group" aria-label="${FN(i)} の種類">${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-t="${k}" aria-pressed="${k === F.type}">${t.name}</button>`).join("")}</div>
+    ${TYPES[F.type].params.map(p => `
+      <div class="param">
+        <label for="r${i}${p}">${p}</label>
+        <input type="range" id="r${i}${p}" min="${RANGE[p].min}" max="${RANGE[p].max}" step="${RANGE[p].step}" value="${clamp(F[p] || 0, RANGE[p])}">
+        <input type="text" id="t${i}${p}" inputmode="decimal" value="${fmt(F[p] || 0).replace("−", "-")}" aria-label="${FN(i)} の ${p} の値">
+      </div>`).join("")}
+  </div>`).join("");
+  box.querySelectorAll(".fn").forEach(el => {
+    const i = +el.dataset.i, F = S.f[i];
+    el.querySelectorAll(".seg button").forEach(b => b.onclick = () => { F.type = b.dataset.t; if (typeof F.b !== "number") F.b = 0; buildFns(); update(); });
+    const del = el.querySelector("[data-delfn]");
+    if (del) del.onclick = () => { S.f.splice(i, 1); S.sel = []; buildFns(); update(); };
+    TYPES[F.type].params.forEach(p => {
+      const r = el.querySelector(`#r${i}${p}`), t = el.querySelector(`#t${i}${p}`);
+      r.oninput = () => { F[p] = Number(r.value); t.value = fmt(F[p]).replace("−", "-"); t.classList.remove("bad"); update(); };
+      t.oninput = () => { const v = parseNum(t.value); if (isNaN(v) || Math.abs(v) > 1000) { t.classList.add("bad"); return; } t.classList.remove("bad"); F[p] = v; r.value = clamp(v, RANGE[p]); update(); };
+    });
+  });
+  const add = document.getElementById("addFn"); if (add) add.disabled = S.f.length >= 4;
+  const am = document.getElementById("addMode");
+  if (am) {
+    const cur = am.value || "free";
+    am.innerHTML = `<option value="free">座標で</option>` + S.f.map((F, i) => `<option value="f${i}">${FN(i)} のグラフ上</option>`).join("");
+    am.value = Array.from(am.options || []).some(o => o.value === cur) ? cur : "free";
+    const yw = document.getElementById("addYwrap"); if (yw) yw.hidden = am.value !== "free";
+  }
+}
+function buildFn() { buildFns(); }
+const clamp = (v, R) => Math.min(R.max, Math.max(R.min, v));
+
+/* ---------- analysis ---------- */
+function active() { return S.f.map((_, i) => i); }
+function features(F) {
+  const a = F.a, L = [];
+  if (F.type === "prop") {
+    if (a === 0) return ["a = 0 だと比例にならない（y はいつも 0）。a を 0 以外にして。"];
+    L.push("原点 (0, 0) を通る直線。");
+    L.push(`比例定数は ${fmt(a)}。x が 1 増えると y は ${fmt(a)} 増える。`);
+    L.push(a > 0 ? "a が正なので右上がり。" : "a が負なので右下がり。");
+    L.push(`点 (1, ${fmt(a)}) を通る。`);
+  } else if (F.type === "linear") {
+    if (a === 0) { L.push(`傾きが 0 なので、x 軸に平行な直線（y = ${fmt(F.b)}）。`); return L; }
+    L.push(`傾き（変化の割合）は ${fmt(a)}。x が 1 増えると y は ${fmt(a)} 増える。`);
+    L.push(`切片は ${fmt(F.b)}。y 軸と (0, ${fmt(F.b)}) で交わる。`);
+    L.push(`x 軸とは (${fmt(-F.b / a)}, 0) で交わる。`);
+    L.push(a > 0 ? "a が正なので右上がり。" : "a が負なので右下がり。");
+  } else if (F.type === "inv") {
+    if (a === 0) return ["a = 0 だと反比例にならない。a を 0 以外にして。"];
+    L.push("グラフは双曲線（2本の曲線）。x 軸・y 軸に近づくが、交わらない。");
+    L.push(`x と y の積はいつも ${fmt(a)}（xy = ${fmt(a)}）。`);
+    L.push(a > 0 ? "a が正なので、右上と左下（第1・第3象限）にある。" : "a が負なので、左上と右下（第2・第4象限）にある。");
+    L.push("x = 0 のときの y はない。");
+  } else {
+    if (a === 0) return ["a = 0 だと y はいつも 0。a を 0 以外にして。"];
+    L.push("グラフは放物線。原点が頂点で、y 軸について左右対称。");
+    L.push(a > 0 ? "a が正なので上に開く。y の最小値は 0（x = 0 のとき）。" : "a が負なので下に開く。y の最大値は 0（x = 0 のとき）。");
+    L.push(`|a| が大きいほど開き方が小さくなる（今は |a| = ${fmt(Math.abs(a))}）。`);
+    L.push(`点 (1, ${fmt(a)}) と (−1, ${fmt(a)}) を通る。`);
+  }
+  return L;
+}
+
+// returns {same:true} or array of x
+function crossings(F, G) {
+  const poly = H => H.type === "quad" ? [H.a, 0, 0] : H.type === "linear" ? [0, H.a, H.b] : H.type === "prop" ? [0, H.a, 0] : null;
+  const p = poly(F), q = poly(G);
+  const solveQ = (A, B, C) => {
+    const e = 1e-12;
+    if (Math.abs(A) < e) { if (Math.abs(B) < e) return Math.abs(C) < e ? "same" : []; return [-C / B]; }
+    const D = B * B - 4 * A * C;
+    if (D < -e) return [];
+    if (Math.abs(D) <= e) return [-B / (2 * A)];
+    const s = Math.sqrt(D); return [(-B - s) / (2 * A), (-B + s) / (2 * A)].sort((m, n) => m - n);
+  };
+  if (p && q) { const r = solveQ(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (r !== "same") regQuad(p[0] - q[0], p[1] - q[1], p[2] - q[2], r, [F, G]); return r === "same" ? { same: true } : r; }
+  if (!p && !q) return Math.abs(F.a - G.a) < 1e-12 ? { same: true } : [];
+  const k = (p ? G : F).a, P = p || q; // k/x = A x² + B x + C  →  A x³ + B x² + C x − k = 0
+  if (k === 0) return [];
+  if (P[0] !== 0) return [Math.cbrt(k / P[0])];
+  const r = solveQ(P[1], P[2], -k);
+  if (r !== "same") regQuad(P[1], P[2], -k, r, [F, G]);
+  return r === "same" ? [] : r.filter(x => Math.abs(x) > 1e-12);
+}
+function rootH(x, F, G) {
+  // try to express irrational roots of quadratics as p ± q√r
+  const f = frac(x); if (f) return fmtH(x);
+  return fmt(x);
+}
+
+/* ---------- points & area ---------- */
+const LETTERS = "ABCDEFGHIJKLMNQRSTUVWXYZ";
+const lkey = (x, y) => skey(x) + "," + skey(y);
+function candidates() {
+  const list = [{ key: "O", x: 0, y: 0, desc: "原点" }];
+  for (let i = 0; i < S.f.length; i++) for (let j = i + 1; j < S.f.length; j++) {
+    const r = crossings(S.f[i], S.f[j]);
+    if (Array.isArray(r)) r.forEach((x, k) => { const y = fval(S.f[i], x); if (isFinite(y)) list.push({ key: `X${i}${j}_${k}`, x, y, desc: `${FN(i)}と${FN(j)}の交点` }); });
+  }
+  S.f.forEach((F, i) => {
+    if (F.type === "linear" && F.b !== 0) {
+      list.push({ key: "Y" + i, x: 0, y: F.b, desc: `${FN(i)}と y 軸` });
+      if (F.a !== 0) list.push({ key: "Z" + i, x: -F.b / F.a, y: 0, desc: `${FN(i)}と x 軸` });
+    }
+  });
+  S.custom.forEach((c, k) => list.push({ key: "U" + k, x: c[0], y: c[1], desc: "追加した点", custom: k }));
+  const out = [];
+  for (const c of list) if (!out.some(o => Math.abs(o.x - c.x) < 1e-9 && Math.abs(o.y - c.y) < 1e-9)) out.push(c);
+  const used = new Set(["O", "P"]);
+  out.forEach(c => {
+    if (c.key === "O") { c.name = "O"; return; }
+    const l = S.labels[lkey(c.x, c.y)];
+    if (l && !used.has(l)) { c.name = l; used.add(l); }
+  });
+  let n = 0;
+  out.forEach(c => { if (c.name) return; while (n < LETTERS.length && used.has(LETTERS[n])) n++; c.name = LETTERS[n] || "?"; used.add(c.name); n++; });
+  return out;
+}
+function selBy(pts) { const C = candidates(); return pts.map(t => C.find(c => Math.abs(c.x - t.x) < 1e-9 && Math.abs(c.y - t.y) < 1e-9)?.key).filter(Boolean); }
+function selectedPts(C) { return S.sel.map(k => C.find(c => c.key === k)).filter(Boolean); }
+function segX(p1, p2, p3, p4) {
+  const d = (a, b, c) => (c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x);
+  const d1 = d(p3, p4, p1), d2 = d(p3, p4, p2), d3 = d(p1, p2, p3), d4 = d(p1, p2, p4);
+  return d1 * d2 < -1e-12 && d3 * d4 < -1e-12;
+}
+function polyOrder(P) {
+  if (P.length === 4 && (segX(P[0], P[1], P[2], P[3]) || segX(P[1], P[2], P[3], P[0]))) {
+    const cx = P.reduce((s, p) => s + p.x, 0) / 4, cy = P.reduce((s, p) => s + p.y, 0) / 4;
+    return { pts: [...P].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx)), reordered: true };
+  }
+  return { pts: P, reordered: false };
+}
+function shoelace(P) { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += a.x * b.y - b.x * a.y; } return Math.abs(s) / 2; }
+const par = v => v < 0 ? "(" + fmtH(v) + ")" : fmtH(v);
+
+function updateArea() {
+  const C = candidates();
+  S.sel = S.sel.filter(k => C.some(c => c.key === k));
+  document.getElementById("pchips").innerHTML = C.map(c => {
+    const o = S.sel.indexOf(c.key);
+    return `<button type="button" class="pchip" data-k="${c.key}" aria-pressed="${o >= 0}">${o >= 0 ? `<span class="ord">${o + 1}</span>` : ""}<b>${c.name}</b><span class="xy">(${exactOr(c.x)}, ${exactOr(c.y)})</span><span class="d">${c.desc}</span>${c.custom !== undefined ? `<span class="d" data-del="${c.custom}" role="button" aria-label="この点を消す">✕</span>` : ""}</button>`;
+  }).join("");
+  const out = document.getElementById("areaOut");
+  const P = selectedPts(C);
+  if (P.length < 3) { out.innerHTML = `<p class="note">あと ${3 - P.length} 点選ぶと面積が出る（最大4点）。</p>`; return; }
+  const { pts, reordered } = polyOrder(P);
+  const area = shoelace(pts);
+  const name = (pts.length === 3 ? "△" : "四角形") + pts.map(p => p.name).join("");
+  let how = "";
+  const hasO = pts.find(p => p.key === "O");
+  if (pts.length === 3 && hasO) {
+    const [p, q] = pts.filter(t => t.key !== "O");
+    how = `<p class="work">原点 O を含む三角形は　S = ½ × |x₁y₂ − x₂y₁|<br>= ½ × |${par(p.x)} × ${par(q.y)} − ${par(q.x)} × ${par(p.y)}| = <span class="ans">${fmtH(area)}</span></p>`;
+    // y-axis split method when the third side crosses the y-axis
+    if (p.x * q.x < 0) {
+      const yi = p.y + (q.y - p.y) * (0 - p.x) / (q.x - p.x);
+      how += `<p class="note">入試の解き方：辺${p.name}${q.name}と y 軸の交点 (0, ${exactOr(yi)}) で左右に分けると、S = ½ × ${fmtH(Math.abs(yi))} × (${fmtH(Math.max(p.x, q.x))} − ${par(Math.min(p.x, q.x))}) = ${fmtH(area)}。底辺を y 軸上にとるのがコツ。</p>`;
+    }
+  } else {
+    const terms = pts.map((a, i) => { const b = pts[(i + 1) % pts.length]; return `${par(a.x)}×${par(b.y)} − ${par(b.x)}×${par(a.y)}`; });
+    how = `<p class="work">座標から求める式（靴ひも公式）<br>S = ½ × |${terms.join(" + ")}| = <span class="ans">${fmtH(area)}</span></p>
+      <p class="note">入試では、図形を y 軸や x 軸に平行な線で三角形に分けて、それぞれの面積を足すのが基本。</p>`;
+  }
+  out.innerHTML = `<div class="area-big"><span class="nm">${name}</span>${area < 1e-12 ? "0（一直線上にある）" : fmtH(area)}</div>
+    ${reordered ? `<p class="note">選んだ順だと辺が交差するので、まわる順に並べかえた。</p>` : ""}${area < 1e-12 ? "" : how}`;
+}
+
+/* ---------- area → line ---------- */
+function solvePair() {
+  const ci = S.f.findIndex(F => F.type === "quad" || F.type === "inv"), li = S.f.findIndex(F => F.type === "linear");
+  return ci >= 0 && li >= 0 ? { ci, li } : null;
+}
+function triArea(curve, m, n) {
+  const r = crossings(curve, { type: "linear", a: m, b: n });
+  if (!Array.isArray(r) || r.length !== 2) return NaN;
+  const p = { x: r[0], y: m * r[0] + n }, q = { x: r[1], y: m * r[1] + n };
+  return Math.abs(p.x * q.y - q.x * p.y) / 2;
+}
+function snap(v) { const f = frac(v); if (f) return f[0] / f[1]; for (let d = 1; d <= 12; d++) { const n = Math.round(v * d); if (Math.abs(n / d - v) < 2e-7) return n / d; } return v; }
+function solveLines(curve, line, target, keep) {
+  const g = p => (keep === "slope" ? triArea(curve, line.a, p) : triArea(curve, p, line.b)) - target;
+  const roots = [], lo = -60, hi = 60, step = 0.01;
+  let px = lo, pv = g(px);
+  for (let x = lo + step; x <= hi + 1e-9; x += step) {
+    const v = g(x);
+    if (isFinite(v) && isFinite(pv) && (v === 0 || pv * v < 0)) {
+      let a = px, b = x, fa = pv;
+      for (let k = 0; k < 60; k++) { const m = (a + b) / 2, fm = g(m); if (!isFinite(fm)) break; if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
+      const r = snap((a + b) / 2);
+      if (!roots.some(t => Math.abs(t - r) < 1e-6)) roots.push(r);
+    }
+    px = x; pv = v;
+  }
+  return roots.map(r => keep === "slope" ? { a: line.a, b: r } : { a: r, b: line.b });
+}
+function updateSolve() {
+  const body = document.getElementById("solveBody");
+  const pair = solvePair();
+  if (!pair) {
+    body.innerHTML = `<p class="note">y = ax² か反比例と、一次関数の両方を入れると使える。O と2つの交点 A・B でできる △OAB の面積を、指定した値にする直線を探す。</p>`;
+    return;
+  }
+  const curve = S.f[pair.ci], line = S.f[pair.li];
+  const T = parseNum(S.target);
+  const cur = triArea(curve, line.a, line.b);
+  let html = `<p class="note" style="margin:0">今の △OAB（O と2つの交点）の面積は <b>${isFinite(cur) ? fmtH(cur) : "（交点が2つない）"}</b>。</p>
+    <div class="addpt"><label class="note">面積を <input type="text" id="tgt" inputmode="decimal" value="${S.target.replace(/"/g, "")}" aria-label="目標の面積"> にしたい</label></div>
+    <div class="keep" role="radiogroup" aria-label="変えないもの">
+      <label><input type="radio" name="keep" value="slope" ${S.keep === "slope" ? "checked" : ""}> 傾き（${fmt(line.a)}）はそのまま、切片を変える</label>
+      <label><input type="radio" name="keep" value="icpt" ${S.keep === "icpt" ? "checked" : ""}> 切片（${fmt(line.b)}）はそのまま、傾きを変える</label>
+    </div>`;
+  let res = "";
+  if (isNaN(T) || T <= 0) res = `<p class="note">面積は正の数で入れて。</p>`;
+  else if (S.keep === "icpt" && line.b === 0) res = `<p class="note">切片が 0 だと直線が原点を通るので、△OAB はつぶれて面積 0 になる。切片を変える方を選んで。</p>`;
+  else {
+    const sols = solveLines(curve, line, T, S.keep);
+    if (!sols.length) res = `<p class="note">この条件では、面積が ${fmt(T)} になる直線は見つからなかった。もう一方を固定してみて。</p>`;
+    else res = sols.map((L, k) => {
+      const LF = { type: "linear", a: L.a, b: L.b };
+      const r = crossings(curve, LF);
+      const pts = r.map(x => `(${exactOr(x)}, ${exactOr(L.a * x + L.b)})`).join(" と ");
+      return `<div class="sol"><div class="row"><span class="formula">${formulaH(LF)}</span><button type="button" class="sbtn primary" data-apply="${k}">この直線にする</button></div>
+        <span class="note">交点 ${pts}、△OAB = ½ × |切片| × (x の差) = ½ × ${fmtH(Math.abs(L.b))} × ${fmtH(Math.abs(r[1] - r[0]))} = ${fmtH(triArea(curve, L.a, L.b))}</span></div>`;
+    }).join("");
+    body._sols = sols;
+  }
+  body.innerHTML = html + `<div class="stack">${res}</div>
+    <p class="note" style="margin:0">考え方：△OAB は y 軸で2つに分けられるので、面積 = ½ × (切片) × (B の x − A の x)。この式が目標の値になるように、傾きか切片を決める。</p>`;
+  const tgt = body.querySelector("#tgt");
+  tgt.onchange = () => { S.target = tgt.value; save(); updateSolve(); };
+  tgt.onkeydown = e => { if (e.key === "Enter") tgt.onchange(); };
+  body.querySelectorAll('input[name="keep"]').forEach(r => r.onchange = () => { S.keep = r.value; save(); updateSolve(); });
+  body.querySelectorAll("[data-apply]").forEach(b => b.onclick = () => {
+    const L = body._sols[+b.dataset.apply];
+    S.f[pair.li] = { type: "linear", a: L.a, b: L.b };
+    const lo = Math.min(pair.ci, pair.li), hi = Math.max(pair.ci, pair.li);
+    S.sel = ["O", `X${lo}${hi}_0`, `X${lo}${hi}_1`];
+    buildFns(); update();
+    document.getElementById("areaCard").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  });
+}
+
+/* ---------- exam tools ---------- */
+let overlay = null;   // { lines:[L], segs:[[p,q]], pts:[{x,y,label}], band:{lo,hi}, ybar:{lo,hi} }
+const TOOLS = [["ratio", "線分比・面積比"], ["ratioP", "比から点 P"], ["equal", "等積変形"], ["half", "面積の二等分"], ["line2", "2点を通る直線"], ["para", "平行四辺形"], ["short", "最短距離"], ["domain", "変域"], ["findA", "通る点から a"]];
+function lineThrough(p, q) {
+  if (Math.abs(p.x - q.x) < 1e-12) return { vx: p.x };
+  const m = (q.y - p.y) / (q.x - p.x); return { a: m, b: p.y - m * p.x };
+}
+const lineH = L => L.vx !== undefined ? `<i>x</i> = ${fmtH(L.vx)}` : formulaH({ type: "linear", a: snap(L.a), b: snap(L.b) });
+function meet(L, tgt) {
+  if (tgt === "yaxis") return L.vx !== undefined ? [] : [{ x: 0, y: L.b }];
+  if (tgt === "xaxis") return L.vx !== undefined ? [{ x: L.vx, y: 0 }] : (Math.abs(L.a) < 1e-12 ? [] : [{ x: -L.b / L.a, y: 0 }]);
+  const i = +tgt.slice(1); if (!(i < S.f.length)) return [];
+  const F = S.f[i];
+  if (L.vx !== undefined) { const y = fval(F, L.vx); return isFinite(y) ? [{ x: L.vx, y }] : []; }
+  const r = crossings(F, { type: "linear", a: L.a, b: L.b });
+  return Array.isArray(r) ? r.map(x => ({ x, y: L.a * x + L.b })) : [];
+}
+const P$ = p => `(${exactOr(snap(p.x))}, ${exactOr(snap(p.y))})`;
+const same = (p, q) => Math.abs(p.x - q.x) < 1e-7 && Math.abs(p.y - q.y) < 1e-7;
+const triA = (p, q, r) => Math.abs((q.x - p.x) * (r.y - p.y) - (r.x - p.x) * (q.y - p.y)) / 2;
+const opt = (v, cur, label) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${label}</option>`;
+const curveOpts = cur => S.f.map((F, i) => opt("f" + i, cur, `${FN(i)} のグラフ上`)).join("") + opt("yaxis", cur, "y 軸上") + opt("xaxis", cur, "x 軸上");
+const addBtn = (p, label) => `<button type="button" class="sbtn" data-addpt="${p.x},${p.y}">${label || "点として追加"}</button>`;
+const setBtn = L => L.vx !== undefined ? "" : `<button type="button" class="sbtn primary" data-setline="${L.a},${L.b}">この直線をグラフにする</button>`;
+function needPts(n) { return `<p class="note">上の「図形の面積」で点を${n}つ選ぶと使える（選んだ順に使う）。今は ${S.sel.length} つ。</p>`; }
+function vertexSel(P) { return `<label>動かす頂点 <select data-k="tv">${P.map((p, i) => opt(i, S.tv, p.name)).join("")}</select></label>`; }
+
+function toolEqual(P) {
+  if (P.length < 3) return { html: needPts(3) };
+  const v = Math.min(+S.tv, 2), V = P[v], [A, B] = P.filter((_, i) => i !== v);
+  const k = parseNum(S.tk) > 0 ? parseNum(S.tk) : 1;
+  const base = lineThrough(A, B), area = triA(A, B, V);
+  const tname = `△${V.name}${A.name}${B.name}`;
+  let lines, why;
+  if (base.vx !== undefined) {
+    const d = V.x - base.vx;
+    lines = [{ vx: base.vx + k * d }, { vx: base.vx - k * d }];
+    why = `底辺 ${A.name}${B.name} は y 軸に平行。${V.name} から ${A.name}${B.name} までの距離の ${fmt(k)} 倍だけ離れた、${A.name}${B.name} に平行な直線を引く。`;
+  } else {
+    const d = V.y - base.a * V.x;
+    lines = [{ a: base.a, b: base.b + k * (d - base.b) }, { a: base.a, b: base.b - k * (d - base.b) }];
+    why = `底辺 ${A.name}${B.name} の傾きは ${fmt(base.a)}。高さを ${fmt(k)} 倍にすればよいので、${A.name}${B.name} に平行で、y 軸上の距離（切片の差）が ${k === 1 ? "同じ" : fmt(k) + " 倍"}になる直線を引く。`;
+  }
+  const found = [];
+  lines.forEach((L, li) => meet(L, S.tc).forEach(p => { if (!same(p, V) && !same(p, A) && !same(p, B) && !found.some(f => same(f.p, p))) found.push({ p, li }); }));
+  const where = S.tc.startsWith("f") ? `${FN(+S.tc.slice(1))} のグラフ` : { yaxis: "y 軸", xaxis: "x 軸" }[S.tc];
+  const html = `<div class="ctrl">${vertexSel(P)}
+      <label>面積を <input type="text" data-k="tk" inputmode="decimal" value="${S.tk}"> 倍に</label>
+      <label>点 P を <select data-k="tc">${curveOpts(S.tc)}</select></label></div>
+    <p class="mathline">${tname} = ${fmtH(area)}　→　△P${A.name}${B.name} = ${fmtH(area * k)} になる P を探す</p>
+    <ol class="steps"><li>${why}</li>
+      <li>${k === 1 ? `${V.name} を通り ${A.name}${B.name} に平行な直線` : "平行な直線"}：<span class="mathline">${lineH(lines[0])}</span></li>
+      <li>反対側の平行な直線：<span class="mathline">${lineH(lines[1])}</span></li>
+      <li>これらの直線と${where}の交点が P。</li></ol>
+    ${found.length ? found.map((f, i) => `<div class="sol"><div class="row"><span class="formula">P${found.length > 1 ? i + 1 : ""}${P$(f.p)}</span>${addBtn(f.p)}</div><span class="note">${f.li === 0 ? V.name + " と同じ側" : "反対側"}。確認：△P${A.name}${B.name} = ${fmtH(triA(A, B, f.p))}</span></div>`).join("") : `<p class="note">${where}上には条件に合う点がない。</p>`}`;
+  return { html, ov: { lines, segs: [[A, B]], pts: found.map((f, i) => ({ ...f.p, label: "P" + (found.length > 1 ? i + 1 : "") })) } };
+}
+
+function toolHalf(P) {
+  if (P.length < 3) return { html: needPts(3) };
+  const v = Math.min(+S.tv, 2), V = P[v], [A, B] = P.filter((_, i) => i !== v);
+  const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+  const L = lineThrough(V, M);
+  const html = `<div class="ctrl">${vertexSel(P)}</div>
+    <ol class="steps"><li>三角形の頂点を通って面積を二等分する直線は、向かい合う辺の中点を通る（底辺が半分、高さが同じになるから）。</li>
+      <li>${A.name}${B.name} の中点 M = ((${par(A.x)} + ${par(B.x)}) ÷ 2, (${par(A.y)} + ${par(B.y)}) ÷ 2) = <span class="mathline">${P$(M)}</span></li>
+      <li>${V.name} と M を通る直線：<span class="mathline">${lineH(L)}</span></li></ol>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">${setBtn(L)}${addBtn(M, "M を点として追加")}</div>
+    <p class="note">確認：△${V.name}${A.name}M = ${fmtH(triA(V, A, M))}、△${V.name}${B.name}M = ${fmtH(triA(V, B, M))}</p>`;
+  return { html, ov: { lines: [L], segs: [[A, B]], pts: [{ ...M, label: "M" }] } };
+}
+
+function toolLine2(P) {
+  if (P.length < 2) return { html: needPts(2) };
+  const [A, B] = P, L = lineThrough(A, B);
+  if (L.vx !== undefined) return { html: `<p class="mathline">${A.name}${B.name}：${lineH(L)}</p><p class="note">2点の x 座標が同じなので、y 軸に平行な直線になる。</p>`, ov: { lines: [L] } };
+  const html = `<ol class="steps">
+      <li>傾き = (y の増加量) ÷ (x の増加量) = (${par(B.y)} − ${par(A.y)}) ÷ (${par(B.x)} − ${par(A.x)}) = <span class="mathline">${fmtH(L.a)}</span></li>
+      <li>y = ${L.a === 1 ? "" : L.a === -1 ? "−" : fmtH(L.a)}x + b に ${A.name}${P$(A)} を代入：${par(A.y)} = ${fmtH(L.a)} × ${par(A.x)} + b　→　b = <span class="mathline">${fmtH(L.b)}</span></li>
+      <li>直線 ${A.name}${B.name}：<span class="mathline">${lineH(L)}</span></li></ol>
+    ${S.f.some(F => F.type === "quad" && [A, B].every(t => t.x !== 0 && Math.abs(fval(F, t.x) - t.y) < 1e-9)) ? `<p class="note">放物線 y = ax² 上の2点 (p, ap²)、(q, aq²) を通る直線は、傾き a(p + q)、切片 −apq になる。覚えておくと速い。</p>` : ""}
+    <div>${setBtn(L)}</div>`;
+  return { html, ov: { lines: [L] } };
+}
+
+function toolPara(P) {
+  if (P.length < 3) return { html: needPts(3) };
+  const [A, B, C] = P;
+  const opts = [
+    { p: { x: A.x + C.x - B.x, y: A.y + C.y - B.y }, nm: `${A.name}${B.name}${C.name}D`, diag: `${A.name}${C.name}` },
+    { p: { x: A.x + B.x - C.x, y: A.y + B.y - C.y }, nm: `${A.name}${C.name}${B.name}D`, diag: `${A.name}${B.name}` },
+    { p: { x: B.x + C.x - A.x, y: B.y + C.y - A.y }, nm: `${A.name}${B.name}D${C.name}`, diag: `${B.name}${C.name}` },
+  ];
+  const html = `<p class="note" style="margin:0">平行四辺形は対角線がそれぞれの中点で交わる。3点から4つ目の点 D は3通りある。</p>
+    ${opts.map((o, i) => `<div class="sol"><div class="row"><span class="formula">D${P$(o.p)}</span>${addBtn(o.p, "D を追加")}</div><span class="note">平行四辺形 ${o.nm}（対角線 ${o.diag} の中点が同じ）。面積 = ${fmtH(triA(A, B, C) * 2)}</span></div>`).join("")}`;
+  return { html, ov: { pts: opts.map((o, i) => ({ ...o.p, label: "D" + (i + 1) })), polys: opts.map(o => o === opts[0] ? [A, B, C, o.p] : o === opts[1] ? [A, C, B, o.p] : [A, B, o.p, C]) } };
+}
+
+function toolShort(P) {
+  if (P.length < 2) return { html: needPts(2) };
+  const [A, B] = P, yax = S.sax === "y";
+  const side = p => yax ? Math.sign(p.x) : Math.sign(p.y);
+  const opposite = side(A) * side(B) < 0;
+  const B2 = opposite ? B : (yax ? { x: -B.x, y: B.y } : { x: B.x, y: -B.y });
+  const L = lineThrough(A, B2);
+  const Pp = meet(L, yax ? "yaxis" : "xaxis")[0];
+  const dist = Math.hypot(A.x - B2.x, A.y - B2.y);
+  const html = `<div class="ctrl"><label>点 P を <select data-k="sax">${opt("y", S.sax, "y 軸上")}${opt("x", S.sax, "x 軸上")}</select></label></div>
+    <p class="mathline">${A.name}P + P${B.name} が最小になる P</p>
+    <ol class="steps">${opposite ? `<li>${A.name} と ${B.name} は${yax ? " y" : " x"} 軸をはさんで反対側にあるので、${A.name}${B.name} をまっすぐ結べばよい。</li>`
+      : `<li>${B.name} を${yax ? " y" : " x"} 軸について対称移動した点 ${B.name}′ = <span class="mathline">${P$(B2)}</span>（P${B.name} = P${B.name}′ になる）</li>`}
+      <li>直線 ${A.name}${opposite ? B.name : B.name + "′"}：<span class="mathline">${lineH(L)}</span></li>
+      <li>この直線と${yax ? " y" : " x"} 軸の交点が P = <span class="mathline">${Pp ? P$(Pp) : "なし"}</span></li>
+      <li>最小の長さ ${A.name}P + P${B.name} = ${A.name}${opposite ? B.name : B.name + "′"} = <span class="mathline">${fmt(dist)}</span></li></ol>
+    ${Pp ? `<div>${addBtn(Pp, "P を追加")}</div>` : ""}`;
+  return { html, ov: { lines: [L], pts: [...(opposite ? [] : [{ ...B2, label: B.name + "′" }]), ...(Pp ? [{ ...Pp, label: "P" }] : [])], segs: Pp ? [[A, Pp], [Pp, B]] : [] } };
+}
+
+function toolDomain() {
+  const i = Math.min(+S.df || 0, S.f.length - 1), F = S.f[i];
+  const x1 = parseNum(S.dx1), x2 = parseNum(S.dx2);
+  const ctrl = `<div class="ctrl"><label>関数 <select data-k="df">${S.f.map((G, j) => opt(j, S.df, FN(j) + " " + plainFormula(G))).join("")}</select></label>
+    <label><input type="text" data-k="dx1" inputmode="decimal" value="${S.dx1}"> ≦ x ≦ <input type="text" data-k="dx2" inputmode="decimal" value="${S.dx2}"></label></div>`;
+  if (isNaN(x1) || isNaN(x2) || x1 >= x2) return { html: ctrl + `<p class="note">x の変域を「小さい方 ≦ x ≦ 大きい方」で入れて。</p>` };
+  if (F.type === "inv" && x1 <= 0 && x2 >= 0) return { html: ctrl + `<p class="note">反比例は x = 0 で y がないので、0 をまたぐ変域は考えない。</p>` };
+  const y1 = fval(F, x1), y2 = fval(F, x2);
+  const incl0 = F.type === "quad" && x1 < 0 && x2 > 0;
+  const ys = [y1, y2].concat(incl0 ? [0] : []);
+  const lo = Math.min(...ys), hi = Math.max(...ys);
+  let steps = `<li>x = ${fmtH(x1)} のとき y = ${fmtH(y1)}、x = ${fmtH(x2)} のとき y = ${fmtH(y2)}</li>`;
+  if (incl0) steps += `<li><b>x = 0 を含む</b>ので、y = 0 も変域に入る。${F.a > 0 ? "最小値は 0" : "最大値は 0"}（ここが入試で一番まちがえやすい）。</li>`;
+  steps += `<li>y の変域：<span class="mathline">${fmtH(lo)} ≦ y ≦ ${fmtH(hi)}</span></li>`;
+  let rev = "";
+  if (F.type === "quad") {
+    const far = Math.abs(x1) >= Math.abs(x2) ? x1 : x2, c = parseNum(S.dyc);
+    const ok = !isNaN(c) && c !== 0;
+    const a = ok ? c / (far * far) : NaN;
+    rev = `<div class="sol"><span class="note"><b>逆に a を求める</b>：この x の変域で、y の${incl0 ? (ok && c < 0 ? "最小値" : "最大値") : "端の値"}が <input type="text" data-k="dyc" inputmode="decimal" value="${S.dyc}" style="width:4em;font-family:var(--f-math);text-align:center;border:1px solid var(--rule);border-radius:6px;background:var(--card);color:var(--ink)"> になるとき</span>
+      ${ok ? `<span class="mathline">0 から一番遠い x = ${fmtH(far)} で y = ${fmtH(c)} → a × ${par(far)}² = ${fmtH(c)} → a = ${fmtH(a)}</span>
+      <div><button type="button" class="sbtn primary" data-seta="${i},${a}">a = ${fmt(a)} にする</button></div>` : ""}</div>`;
+  }
+  return { html: ctrl + `<ol class="steps">${steps}</ol>${rev}`, ov: { band: { lo: x1, hi: x2 }, ybar: { lo, hi }, pts: [{ x: x1, y: y1, label: "" }, { x: x2, y: y2, label: "" }], fi: i } };
+}
+
+function toolFindA() {
+  const i = Math.min(+S.af || 0, S.f.length - 1), F = S.f[i];
+  const x = parseNum(S.ax), y = parseNum(S.ay);
+  const ctrl = `<div class="ctrl"><label>関数 <select data-k="af">${S.f.map((G, j) => opt(j, S.af, FN(j) + " " + TYPES[G.type].name)).join("")}</select></label>
+    <label>点 (<input type="text" data-k="ax" inputmode="decimal" value="${S.ax}">, <input type="text" data-k="ay" inputmode="decimal" value="${S.ay}">) を通る</label></div>`;
+  if (isNaN(x) || isNaN(y)) return { html: ctrl + `<p class="note">点の座標を数で入れて。</p>` };
+  let a, st;
+  if (F.type === "quad") { if (x === 0) return { html: ctrl + `<p class="note">x = 0 だと a が決まらない。</p>` }; a = y / (x * x); st = `y = ax² に代入：${fmtH(y)} = a × ${par(x)}²　→　a = ${fmtH(y)} ÷ ${fmtH(x * x)} = ${fmtH(a)}`; }
+  else if (F.type === "prop") { if (x === 0) return { html: ctrl + `<p class="note">x = 0 だと a が決まらない。</p>` }; a = y / x; st = `y = ax に代入：${fmtH(y)} = a × ${par(x)}　→　a = ${fmtH(a)}`; }
+  else if (F.type === "inv") { a = x * y; st = `y = a/x より a = xy = ${par(x)} × ${par(y)} = ${fmtH(a)}`; }
+  else { if (x === 0) return { html: ctrl + `<p class="note">x = 0 だと傾きが決まらない（切片が変わる）。</p>` }; a = (y - F.b) / x; st = `切片 ${fmtH(F.b)} はそのまま。${fmtH(y)} = a × ${par(x)} + ${par(F.b)}　→　a = ${fmtH(a)}`; }
+  return { html: ctrl + `<p class="mathline">${st}</p><div><button type="button" class="sbtn primary" data-seta="${i},${a}">a = ${fmt(a)} にする</button></div>`, ov: { pts: [{ x, y, label: "" }] } };
+}
+
+/* ----- ratio tools ----- */
+function nameMap() { const m = {}; candidates().forEach(c => { m[c.name] = c; }); return m; }
+const letters = t => String(t || "").toUpperCase().replace(/[^A-Z]/g, "").split("");
+const nm = arr => (arr.length === 3 ? "△" : "四角形") + arr.join("");
+const snapF = v => { const f = fracN(v, 120); return f && Math.abs(f[0] / f[1] - v) < 1e-8 ? f[0] / f[1] : v; };
+function ratioH(x, y) {
+  if (!(x > 1e-12) || !(y > 1e-12)) return "—";
+  const f = fracN(x / y, 400);
+  if (f) return `${f[0]} : ${f[1]}`;
+  return `1 : ${fmt(y / x)}`;
+}
+function measure(names, M) {
+  const pts = names.map(n => M[n]);
+  if (pts.length === 2) return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  return shoelace(polyOrder(pts).pts);
+}
+const coll = (A, B, C) => Math.abs((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) < 1e-9;
+function heightHint(a, b, M) {
+  if (a.length !== 3 || b.length !== 3) return "";
+  for (const v of a) if (b.includes(v)) {
+    const ra = a.filter(x => x !== v), rb = b.filter(x => x !== v);
+    if (ra.length !== 2 || rb.length !== 2) continue;
+    const [p, q] = ra.map(n => M[n]), [r, w] = rb.map(n => M[n]);
+    if (Math.hypot(q.x - p.x, q.y - p.y) < 1e-12) continue;
+    if (coll(p, q, r) && coll(p, q, w) && !coll(p, q, M[v]))
+      return `△${a.join("")} と △${b.join("")} は頂点 ${v} が共通で、底辺 ${ra.join("")} と ${rb.join("")} が同じ直線上にある。高さが等しいので、面積の比 = 底辺の比（${ra.join("")} : ${rb.join("")}）`;
+  }
+  const common = a.filter(x => b.includes(x));
+  if (common.length === 2) return `底辺 ${common.join("")} が共通なので、面積の比 = 高さの比（${common.join("")} からの距離の比）`;
+  return "";
+}
+function checkNames(lists, M, allowP) {
+  const miss = [...new Set(lists.flat().filter(n => !(allowP && n === "P") && !M[n]))];
+  if (miss.length) return `<p class="note">点 ${miss.join("、")} が見つからない。「図形の面積」の一覧にある名前を使って。</p>`;
+  if (lists.some(l => l.length < 2 || l.length > 4)) return `<p class="note">2〜4文字で入れて。</p>`;
+  if (lists.some(l => new Set(l).size !== l.length)) return `<p class="note">同じ点を2回使わないで。</p>`;
+  return "";
+}
+const tIn = (k, w) => `<input type="text" data-k="${k}" value="${escH(S[k])}" style="width:${w}em" autocomplete="off" autocapitalize="characters">`;
+function toolRatio() {
+  const M = nameMap(), a = letters(S.rq1), b = letters(S.rq2);
+  const ctrl = `<div class="ctrl"><label>${tIn("rq1", 5.5)} : ${tIn("rq2", 5.5)}</label></div>
+    <p class="note" style="margin:0">線分は2文字（例：AC と CB）、図形は3〜4文字（例：OAB と OAC、ABCD）。点の名前は「図形の面積」の一覧と同じ。</p>`;
+  const err = checkNames([a, b], M); if (err) return { html: ctrl + err };
+  const seg = a.length === 2 && b.length === 2, area = a.length >= 3 && b.length >= 3;
+  if (!seg && !area) return { html: ctrl + `<p class="note">線分どうし（2文字と2文字）か、図形どうし（3〜4文字と3〜4文字）で比べて。</p>` };
+  const v1 = measure(a, M), v2 = measure(b, M), A1 = a.join(""), B1 = b.join("");
+  if (seg) {
+    const [P1, P2] = a.map(n => M[n]), [Q1, Q2] = b.map(n => M[n]);
+    const parallel = Math.abs((P2.x - P1.x) * (Q2.y - Q1.y) - (P2.y - P1.y) * (Q2.x - Q1.x)) < 1e-9;
+    let steps;
+    if (parallel && v1 > 0 && v2 > 0) {
+      const vert = Math.abs(P2.x - P1.x) < 1e-12, ax = vert ? "y" : "x";
+      const d1 = vert ? Math.abs(P2.y - P1.y) : Math.abs(P2.x - P1.x), d2 = vert ? Math.abs(Q2.y - Q1.y) : Math.abs(Q2.x - Q1.x);
+      steps = `<li>${A1} と ${B1} は${coll(P1, P2, Q1) && coll(P1, P2, Q2) ? "同じ直線上にある" : "平行"}ので、長さの比は ${ax} 座標の差の比と同じ（三平方の定理を使わなくていい）。</li>
+        <li>${A1} の ${ax} 座標の差 = ${fmtH(d1)}、${B1} の ${ax} 座標の差 = ${fmtH(d2)}</li>
+        <li>${A1} : ${B1} = ${fmtH(d1)} : ${fmtH(d2)} = <span class="mathline">${ratioH(d1, d2)}</span></li>`;
+    } else steps = `<li>${A1} = ${fmt(v1)}、${B1} = ${fmt(v2)}（三平方の定理で長さを出す）</li><li>${A1} : ${B1} = <span class="mathline">${ratioH(v1, v2)}</span></li>`;
+    return { html: ctrl + `<ol class="steps">${steps}</ol>`, ov: { segs: [[P1, P2], [Q1, Q2]] } };
+  }
+  const hint = heightHint(a, b, M);
+  const steps = `${hint ? `<li>${hint}。</li>` : ""}<li>${nm(a)} = ${fmtH(v1)}、${nm(b)} = ${fmtH(v2)}</li><li>${nm(a)} : ${nm(b)} = <span class="mathline">${ratioH(v1, v2)}</span></li>`;
+  return { html: ctrl + `<ol class="steps">${steps}</ol>`, ov: { polys: [a.map(n => M[n]), b.map(n => M[n])] } };
+}
+function toolRatioP() {
+  const M = nameMap(); delete M.P;
+  const a = letters(S.pq1), b = letters(S.pq2), m = parseNum(S.pm), n = parseNum(S.pn);
+  const pathOpts = opt("seg", S.pw, "線分の上") + S.f.map((F, i) => opt("f" + i, S.pw, `${FN(i)} のグラフ上`)).join("") + opt("xaxis", S.pw, "x 軸上") + opt("yaxis", S.pw, "y 軸上");
+  const ctrl = `<div class="ctrl"><label>${tIn("pq1", 5.5)} : ${tIn("pq2", 5.5)}</label>
+      <label>= <input type="text" data-k="pm" inputmode="decimal" value="${escH(S.pm)}" style="width:3em"> : <input type="text" data-k="pn" inputmode="decimal" value="${escH(S.pn)}" style="width:3em"></label></div>
+    <div class="ctrl"><label>点 P は <select data-k="pw">${pathOpts}</select></label>${S.pw === "seg" ? `<label>線分 ${tIn("ps", 4)} の上</label>` : ""}</div>
+    <p class="note" style="margin:0">動く点を P として、線分（AP と PB）か図形（OAP と OBP）を入れる。例：△OAP : △OBP = 1 : 2</p>`;
+  const err = checkNames([a, b], M, true); if (err) return { html: ctrl + err };
+  if (!a.includes("P") && !b.includes("P")) return { html: ctrl + `<p class="note">どちらかに P を入れて。</p>` };
+  const seg = a.length === 2 && b.length === 2, area = a.length >= 3 && b.length >= 3;
+  if (!seg && !area) return { html: ctrl + `<p class="note">線分どうしか、図形どうしで比べて。</p>` };
+  if (!(m > 0) || !(n > 0)) return { html: ctrl + `<p class="note">比は正の数で入れて。</p>` };
+  let path, lo, hi, N, where;
+  if (S.pw === "seg") {
+    const sg = letters(S.ps);
+    if (sg.length !== 2 || sg.some(x => !M[x])) return { html: ctrl + `<p class="note">P が動く線分を2文字で入れて（例：AB）。</p>` };
+    const [X, Y] = sg.map(x => M[x]);
+    path = t => ({ x: X.x + t * (Y.x - X.x), y: X.y + t * (Y.y - X.y) }); lo = 0; hi = 1; N = 4000; where = `線分 ${sg.join("")} 上`;
+  } else if (S.pw.startsWith("f")) {
+    const i = +S.pw.slice(1); if (!(i < S.f.length)) return { html: ctrl };
+    const F = S.f[i]; path = t => ({ x: t, y: fval(F, t) }); lo = -30; hi = 30; N = 12000; where = `${FN(i)} のグラフ上`;
+  } else if (S.pw === "xaxis") { path = t => ({ x: t, y: 0 }); lo = -60; hi = 60; N = 12000; where = "x 軸上"; }
+  else { path = t => ({ x: 0, y: t }); lo = -60; hi = 60; N = 12000; where = "y 軸上"; }
+  const val = (names, P) => measure(names, { ...M, P });
+  const g = t => { const P = path(t); if (!isFinite(P.y)) return NaN; return n * val(a, P) - m * val(b, P); };
+  const sols = [];
+  const push = t => { const P = path(t), Q = { x: snapF(P.x), y: snapF(P.y) }; if (!sols.some(z => same(z, Q))) sols.push(Q); };
+  let pt = lo, pv = g(pt);
+  for (let k = 1; k <= N; k++) {
+    const t = lo + (hi - lo) * k / N, v = g(t);
+    if (isFinite(v) && isFinite(pv)) {
+      if (Math.abs(v) < 1e-12) push(t);
+      else if (pv * v < 0) {
+        let x0 = pt, x1 = t, f0 = pv;
+        for (let it = 0; it < 90; it++) { const mid = (x0 + x1) / 2, fm = g(mid); if (!isFinite(fm)) break; if (f0 * fm <= 0) x1 = mid; else { x0 = mid; f0 = fm; } }
+        push((x0 + x1) / 2);
+      }
+    }
+    pt = t; pv = v;
+  }
+  const good = sols.filter(P => val(a, P) > 1e-9 && val(b, P) > 1e-9).slice(0, 4);
+  const A1 = seg ? a.join("") : nm(a), B1 = seg ? b.join("") : nm(b);
+  const sub = (l, P) => l.map(x => x === "P" ? P : M[x]);
+  const html = ctrl + `<p class="mathline">${where}で、${A1} : ${B1} = ${fmtH(m)} : ${fmtH(n)} になる点 P</p>` +
+    (good.length ? good.map((P, i) => {
+      const hint = area ? heightHint(a, b, { ...M, P }) : "";
+      return `<div class="sol"><div class="row"><span class="formula">P${good.length > 1 ? i + 1 : ""}${P$(P)}</span>${addBtn(P, "P を追加")}</div>
+        <span class="note">確認：${A1} = ${fmt(val(a, P))}、${B1} = ${fmt(val(b, P))}、比は ${ratioH(val(a, P), val(b, P))}${hint ? "。" + hint : ""}</span></div>`;
+    }).join("") : `<p class="note">${where}には条件に合う P がない。</p>`) +
+    `<p class="note" style="margin:0">解き方の基本：P の座標を文字（t など）で表して、${seg ? "長さ" : "面積"}を t の式にし、比の式を立てて解く。${area ? "頂点が共通で底辺が同じ直線上なら「面積の比 = 底辺の比」、底辺が共通なら「面積の比 = 高さの比」が使える。" : "同じ直線上の線分なら、x 座標の差の比で考えられる。"}</p>`;
+  return { html, ov: { pts: good.map((P, i) => ({ ...P, label: "P" + (good.length > 1 ? i + 1 : "") })), polys: good.length && area ? [sub(a, good[0]), sub(b, good[0])] : [], segs: good.length && seg ? [sub(a, good[0]), sub(b, good[0])] : [] } };
+}
+
+function updateTools() {
+  document.getElementById("toolTabs").innerHTML = TOOLS.map(([k, l]) => `<button type="button" data-tool="${k}" aria-pressed="${k === S.tool}">${l}</button>`).join("");
+  const P = selectedPts(candidates());
+  const fn = { ratio: toolRatio, ratioP: toolRatioP, equal: toolEqual, half: toolHalf, line2: toolLine2, para: toolPara, short: toolShort, domain: toolDomain, findA: toolFindA }[S.tool] || toolEqual;
+  const r = fn(P);
+  overlay = r.ov || null;
+  document.getElementById("toolBody").innerHTML = r.html;
+}
+function setLine(a, b) {
+  let li = -1; S.f.forEach((F, i) => { if (F.type === "linear") li = i; });
+  if (li < 0) { if (S.f.length < 4) S.f.push({}); li = S.f.length - 1; }
+  S.f[li] = { type: "linear", a: snap(a), b: snap(b) };
+  buildFns(); update();
+}
+
+/* ---------- practice (all generated in the page, no network) ---------- */
+const QTYPES = [["kana", "発展（神奈川風）"], ["mix", "基本ランダム"], ["cross", "交点"], ["area", "△OABの面積"], ["line", "2点を通る直線"], ["finda", "a を求める"], ["dom", "変域"], ["rate", "変化の割合"], ["equal", "等積変形"], ["half", "面積の二等分"], ["short", "最短距離"]];
+let Q = null;
+let QS = { kind: "mix", ok: 0, total: 0 };
+try { const t = JSON.parse(localStorage.getItem("kansu-quiz") || "null"); if (t) QS = { ...QS, ...t }; } catch (e) {}
+const saveQ = () => { try { localStorage.setItem("kansu-quiz", JSON.stringify(QS)); } catch (e) {} };
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const IX = "<i>x</i>", IY = "<i>y</i>";
+const qF = F => `<span class="mathline">${formulaH(F)}</span>`;
+const ptH = (x, y) => `(${fmtH(x)}, ${fmtH(y)})`;
+const coefP = a => a === 1 ? "" : a === -1 ? "−" : fmtH(a);
+const facH = r => r < 0 ? `(${IX} + ${fmtH(-r)})` : r === 0 ? IX : `(${IX} − ${fmtH(r)})`;
+function polyH(cs, vars) {
+  let o = "";
+  cs.forEach((c, i) => {
+    if (Math.abs(c) < 1e-12) return;
+    const v = vars[i], ab = Math.abs(c), body = v ? (ab === 1 ? "" : fmtH(ab)) + v : fmtH(ab);
+    o += o ? (c < 0 ? " − " : " + ") + body : (c < 0 ? "−" : "") + body;
+  });
+  return o || "0";
+}
+function setupAB() {
+  const a = pick([1, 1, 1, 2, 0.5, 0.5, -1, -0.5]);
+  const pool = Math.abs(a) === 0.5 ? [-6, -4, -2, 2, 4, 6] : Math.abs(a) === 2 ? [-3, -2, -1, 1, 2, 3] : [-4, -3, -2, -1, 1, 2, 3, 4];
+  const mixed = Math.random() < 0.75;
+  let p, q;
+  do { p = pick(pool); q = pick(pool); } while (p >= q || (mixed && !(p < 0 && q > 0)));
+  const m = a * (p + q), n = -a * p * q;
+  return { a, p, q, m, n, A: { x: p, y: a * p * p }, B: { x: q, y: a * q * q }, quad: { type: "quad", a, b: 0 }, line: { type: "linear", a: m, b: n } };
+}
+function genQ(kind) {
+  if (kind === "kana") return genKana();
+  const kinds = QTYPES.map(t => t[0]).filter(k => k !== "mix" && k !== "kana");
+  const k = kind === "mix" ? pick(kinds) : kind;
+  const title = QTYPES.find(t => t[0] === k)[1];
+  if (["cross", "area", "line", "equal", "half"].includes(k)) {
+    let st; do { st = setupAB(); } while ((k === "equal" || k === "half") && st.p + st.q === 0);
+    const { a, p, q, m, n, A, B, quad, line } = st;
+    const intro = `放物線 ${qF(quad)} と直線 ${qF(line)} の交点を A, B とする（A の ${IX} 座標の方が小さい）。`;
+    const loadAB = (tool, extra) => () => { S.f = [{ ...quad }, { ...line }]; S.custom = []; S.labels = { [lkey(A.x, A.y)]: "A", [lkey(B.x, B.y)]: "B" }; S.sel = selBy([{ x: 0, y: 0 }, A, B]); if (tool) S.tool = tool; Object.assign(S, extra || {}); };
+    const crossSteps = `<li>2つの式から ${IY} を消す：${polyH([a], [IX + "²"])} = ${polyH([m, n], [IX, ""])}　→　${polyH([a, -m, -n], [IX + "²", IX, ""])} = 0</li>
+      <li>${coefP(a)}${facH(p)}${facH(q)} = 0 より、${IX} = ${fmtH(p)}, ${fmtH(q)}</li>
+      <li>${IY} = ${polyH([a], [IX + "²"])} に代入して、A${ptH(p, A.y)}、B${ptH(q, B.y)}</li>`;
+    if (k === "cross") return { title, q: intro + `A, B の座標を求めよ。`,
+      fields: [{ label: "A の x", ans: p }, { label: "A の y", ans: A.y }, { label: "B の x", ans: q }, { label: "B の y", ans: B.y }],
+      explain: crossSteps, load: loadAB("line2") };
+    if (k === "area") { const area = Math.abs(n) * (q - p) / 2; return { title, q: intro + `△OAB の面積を求めよ。`,
+      fields: [{ label: "面積", ans: area }],
+      explain: crossSteps + `<li>直線 AB と ${IY} 軸の交点を C とすると、C(0, ${fmtH(n)})</li>
+        <li>OC を底辺と見ると、△OAB = ½ × OC × (B と A の ${IX} 座標の差) = ½ × ${fmtH(Math.abs(n))} × (${fmtH(q)} − ${par(p)}) = ${fmtH(area)}</li>`,
+      load: loadAB("equal", { tv: "0", tk: "1", tc: "f0" }) }; }
+    if (k === "line") return { title, q: `放物線 ${qF(quad)} 上に、${IX} 座標がそれぞれ ${fmtH(p)}, ${fmtH(q)} の点 A, B がある。直線 AB の式を ${IY} = m${IX} + n の形で求めよ。`,
+      fields: [{ label: "傾き m", ans: m }, { label: "切片 n", ans: n }],
+      explain: `<li>${IY} = ${polyH([a], [IX + "²"])} に代入して、A${ptH(p, A.y)}、B${ptH(q, B.y)}</li>
+        <li>傾き = (${fmtH(B.y)} − ${par(A.y)}) ÷ (${fmtH(q)} − ${par(p)}) = ${fmtH(m)}</li>
+        <li>${IY} = ${polyH([m], [IX])} + n に A を代入：${fmtH(A.y)} = ${fmtH(m)} × ${par(p)} + n　→　n = ${fmtH(n)}</li>
+        <li>答え：${qF(line)}</li>
+        <li>速い解き方：放物線 ${IY} = a${IX}² 上の2点（${IX} 座標 p, q）を通る直線は、傾き a(p + q)、切片 −apq。</li>`,
+      load: () => { loadAB("line2")(); S.sel = selBy([A, B]); } };
+    if (k === "equal") { const px = p + q, py = a * px * px; return { title,
+      q: intro + `放物線上に O と異なる点 P を、△PAB の面積が △OAB の面積と等しくなるようにとる。ただし、P は直線 AB について O と同じ側にあるものとする。P の座標を求めよ。`,
+      fields: [{ label: "P の x", ans: px }, { label: "P の y", ans: py }],
+      explain: `<li>△PAB と △OAB は底辺 AB が共通。高さが等しければ面積も等しいので、P は O を通り AB に平行な直線上にある。</li>
+        <li>AB の傾きは ${fmtH(m)}（a(p + q) = ${fmtH(a)} × (${fmtH(p)} + ${par(q)})）。O を通る平行な直線は ${qF({ type: "prop", a: m })}</li>
+        <li>放物線と連立：${polyH([a], [IX + "²"])} = ${polyH([m], [IX])}　→　${IX}(${polyH([a, -m], [IX, ""])}) = 0　→　${IX} = 0, ${fmtH(px)}</li>
+        <li>${IX} = 0 は O なので、P${ptH(px, py)}</li>`,
+      load: loadAB("equal", { tv: "0", tk: "1", tc: "f0" }) }; }
+    const Mx = (p + q) / 2, My = (A.y + B.y) / 2, sl = My / Mx;
+    return { title, q: intro + `点 O を通り、△OAB の面積を2等分する直線の式を ${IY} = □${IX} の形で求めよ。`,
+      fields: [{ label: "□ （傾き）", ans: sl }],
+      explain: crossSteps + `<li>頂点 O を通って三角形の面積を2等分する直線は、向かい合う辺 AB の中点を通る。</li>
+        <li>AB の中点 M = ((${par(p)} + ${par(q)}) ÷ 2, (${fmtH(A.y)} + ${fmtH(B.y)}) ÷ 2) = ${ptH(Mx, My)}</li>
+        <li>O と M を通る直線の傾き = ${fmtH(My)} ÷ ${par(Mx)} = ${fmtH(sl)}　→　${qF({ type: "prop", a: sl })}</li>`,
+      load: loadAB("half", { tv: "0" }) };
+  }
+  if (k === "finda") {
+    const a = pick([1, 2, 3, 0.5, 0.25, -1, -2, -0.5, 1 / 3]);
+    const xs = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].filter(x => Number.isInteger(Math.round(a * x * x * 1e9) / 1e9) && Math.abs(a * x * x) <= 50);
+    const x = pick(xs), y = Math.round(a * x * x);
+    return { title, q: `関数 ${IY} = a${IX}² のグラフが点 ${ptH(x, y)} を通るとき、a の値を求めよ。`,
+      fields: [{ label: "a", ans: a }],
+      explain: `<li>${IY} = a${IX}² に ${IX} = ${fmtH(x)}、${IY} = ${fmtH(y)} を代入：${fmtH(y)} = a × ${par(x)}² = ${fmtH(x * x)}a</li><li>a = ${fmtH(y)} ÷ ${fmtH(x * x)} = ${fmtH(a)}</li>`,
+      load: () => { S.f[0] = { type: "quad", a, b: 0 }; S.tool = "findA"; S.af = "0"; S.ax = String(x); S.ay = String(y); } };
+  }
+  if (k === "dom" || k === "rate") {
+    const a = pick([1, 2, 0.5, -1, -2, -0.5]);
+    const pool = Math.abs(a) === 0.5 ? [-6, -4, -2, 0, 2, 4, 6] : Math.abs(a) === 2 ? [-3, -2, -1, 0, 1, 2, 3] : [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+    let x1, x2;
+    if (k === "dom") {
+      const neg = pool.filter(v => v < 0), pos = pool.filter(v => v > 0);
+      if (Math.random() < 0.6) { x1 = pick(neg); x2 = pick(pos); }
+      else { const side = pick([neg, pos]); do { x1 = pick(side); x2 = pick(side); } while (x1 >= x2); }
+    } else { do { x1 = pick(pool); x2 = pick(pool); } while (x1 >= x2); }
+    const quad = { type: "quad", a, b: 0 }, y1 = a * x1 * x1, y2 = a * x2 * x2;
+    if (k === "rate") { const r = a * (x1 + x2); return { title,
+      q: `関数 ${qF(quad)} について、${IX} の値が ${fmtH(x1)} から ${fmtH(x2)} まで増加するときの変化の割合を求めよ。`,
+      fields: [{ label: "変化の割合", ans: r }],
+      explain: `<li>${IX} = ${fmtH(x1)} のとき ${IY} = ${fmtH(y1)}、${IX} = ${fmtH(x2)} のとき ${IY} = ${fmtH(y2)}</li>
+        <li>変化の割合 = (${IY} の増加量) ÷ (${IX} の増加量) = (${fmtH(y2)} − ${par(y1)}) ÷ (${fmtH(x2)} − ${par(x1)}) = ${fmtH(r)}</li>
+        <li>${IY} = a${IX}² なら、a × (x₁ + x₂) = ${fmtH(a)} × (${par(x1)} + ${par(x2)}) = ${fmtH(r)} でも求められる。</li>`,
+      load: () => { S.f[0] = quad; S.x1 = String(x1); S.x2 = String(x2); } }; }
+    const incl0 = x1 < 0 && x2 > 0, ys = [y1, y2].concat(incl0 ? [0] : []), lo = Math.min(...ys), hi = Math.max(...ys);
+    return { title, q: `関数 ${qF(quad)} について、${IX} の変域が ${fmtH(x1)} ≦ ${IX} ≦ ${fmtH(x2)} のとき、${IY} の変域を求めよ。`,
+      fields: [{ label: "y の最小値", ans: lo }, { label: "y の最大値", ans: hi }],
+      explain: `<li>${IX} = ${fmtH(x1)} のとき ${IY} = ${fmtH(y1)}、${IX} = ${fmtH(x2)} のとき ${IY} = ${fmtH(y2)}</li>
+        ${incl0 ? `<li>${IX} の変域に 0 が入っているので、${IY} = 0 も変域に入る。${a > 0 ? "最小値は 0" : "最大値は 0"}になる。</li>` : `<li>${IX} の変域に 0 が入っていないので、両はしの ${IY} の値がそのまま最小値・最大値になる。</li>`}
+        <li>答え：${fmtH(lo)} ≦ ${IY} ≦ ${fmtH(hi)}</li>`,
+      load: () => { S.f[0] = quad; S.tool = "domain"; S.dx1 = String(x1); S.dx2 = String(x2); S.df = "0"; } };
+  }
+  // short
+  let A, B;
+  do { A = { x: ri(1, 4), y: ri(-1, 6) }; B = { x: ri(1, 5), y: ri(-1, 6) }; } while ((A.x === B.x && A.y === B.y) || A.x === B.x);
+  const B2 = { x: -B.x, y: B.y }, slope = (A.y - B2.y) / (A.x - B2.x), icpt = A.y - slope * A.x;
+  return { title, q: `2点 A${ptH(A.x, A.y)}、B${ptH(B.x, B.y)} がある。${IY} 軸上に点 P をとり、AP + PB が最も小さくなるとき、P の座標を求めよ。`,
+    fields: [{ label: "P の y", ans: icpt }],
+    explain: `<li>A と B は ${IY} 軸の同じ側にあるので、B を ${IY} 軸について対称移動した点 B′${ptH(B2.x, B2.y)} をとる。PB = PB′ なので、AP + PB = AP + PB′。</li>
+      <li>これが最小になるのは、A, P, B′ が一直線に並ぶとき。</li>
+      <li>直線 AB′ の傾き = (${fmtH(A.y)} − ${par(B2.y)}) ÷ (${fmtH(A.x)} − ${par(B2.x)}) = ${fmtH(slope)}、式は ${qF({ type: "linear", a: slope, b: icpt })}</li>
+      <li>${IY} 軸との交点が P なので、P(0, ${fmtH(icpt)})</li>`,
+    load: () => {
+      S.custom = [[A.x, A.y], [B.x, B.y]]; S.labels = { [lkey(A.x, A.y)]: "A", [lkey(B.x, B.y)]: "B" }; S.tool = "short"; S.sax = "y";
+      const C = candidates(); S.sel = [A, B].map(t => C.find(c => Math.abs(c.x - t.x) < 1e-9 && Math.abs(c.y - t.y) < 1e-9)?.key).filter(Boolean);
+    } };
+}
+const KA = [1, 2, 0.5, 1 / 3, 0.25];
+const KB = [-0.5, -0.25, -1, -1 / 3, -2];
+function isNice(v, maxD = 6, maxAbs = 60) { if (!isFinite(v) || Math.abs(v) > maxAbs) return false; const f = fracN(v, maxD); return !!f && Math.abs(f[0] / f[1] - v) < 1e-9; }
+function xsFor(a, sign) { return [1, 2, 3, 4, 5, 6].filter(x => isNice(a * x * x, 1) && Math.abs(a * x * x) <= 36).map(x => sign * x); }
+const lab = pts => Object.fromEntries(pts.map(([n, P]) => [lkey(P.x, P.y), n]));
+function genKana() {
+  for (let tries = 0; tries < 3000; tries++) {
+    const T = pick(["K1", "K2", "K3", "K4"]);
+    const a = pick(KA), pa = xsFor(a, -1), qa = xsFor(a, 1);
+    if (!pa.length || !qa.length) continue;
+    const p = pick(pa), q = pick(qa);
+    const A = { x: p, y: a * p * p }, B = { x: q, y: a * q * q }, m = a * (p + q), n = -a * p * q;
+    const Q1 = { type: "quad", a, b: 0 }, L = { type: "linear", a: m, b: n };
+    const O = { x: 0, y: 0 };
+    const title = "発展（神奈川風）";
+    const head = `原点を O とする。曲線①は関数 ${IY} = a${IX}² のグラフ`;
+    const partA = `<b>(ア)</b> 曲線①の式 ${IY} = a${IX}² の a の値を求めよ。`;
+    const expA = `<li><b>(ア)</b> A${ptH(p, A.y)} を ${IY} = a${IX}² に代入：${fmtH(A.y)} = a × ${par(p)}² = ${fmtH(p * p)}a　→　a = ${fmtH(a)}</li>`;
+    const expLine = (P1, P2, n1, mm, nn) => `傾き = (${fmtH(P2.y)} − ${par(P1.y)}) ÷ (${fmtH(P2.x)} − ${par(P1.x)}) = ${fmtH(mm)}。${IY} = ${polyH([mm], [IX])} + n に ${n1}${ptH(P1.x, P1.y)} を代入して n = ${fmtH(nn)}`;
+    if (T === "K1") {
+      const b = pick(KB), C = { x: p, y: b * p * p };
+      if (!isNice(C.y, 4)) continue;
+      const AC = A.y - C.y, Sab = Math.abs(n) * (q - p) / 2, e = p + 2 * Sab / AC;
+      if (!isNice(e, 4, 12) || Math.abs(e - p) < 1e-9 || Math.abs(e) < 1e-9) continue;
+      const E = { x: e, y: b * e * e }, Q2 = { type: "quad", a: b, b: 0 };
+      return { title,
+        q: `${head}、曲線②は関数 ${qF(Q2)} のグラフである。<br>点 A は曲線①上の点で、座標は ${ptH(p, A.y)} である。点 B は曲線①上の点で、${IX} 座標は ${fmtH(q)} である。点 C は曲線②上の点で、${IX} 座標は点 A と同じ ${fmtH(p)} である。<br>${partA}<br><b>(イ)</b> 直線 AB の式を ${IY} = m${IX} + n とするとき、m と n の値を求めよ。<br><b>(ウ)</b> 曲線②上に、${IX} 座標が ${fmtH(p)} より大きい点 E を、△ACE の面積が △OAB の面積と等しくなるようにとる。点 E の ${IX} 座標を求めよ。`,
+        fields: [{ label: "(ア) a", ans: a }, { label: "(イ) m", ans: m }, { label: "(イ) n", ans: n }, { label: "(ウ) E の x", ans: e }],
+        explain: expA + `<li><b>(イ)</b> B${ptH(q, B.y)}。${expLine(A, B, "A", m, n)}</li>
+          <li><b>(ウ)</b> 直線 AB と ${IY} 軸の交点は (0, ${fmtH(n)}) なので、△OAB = ½ × ${fmtH(Math.abs(n))} × (${fmtH(q)} − ${par(p)}) = ${fmtH(Sab)}</li>
+          <li>C${ptH(p, C.y)} なので AC は ${IY} 軸に平行。AC = ${fmtH(A.y)} − ${par(C.y)} = ${fmtH(AC)}</li>
+          <li>AC を底辺とみると、高さは E と A の ${IX} 座標の差。E の ${IX} 座標を e として、½ × ${fmtH(AC)} × (e − ${par(p)}) = ${fmtH(Sab)}　→　e = ${fmtH(e)}</li>`,
+        load: () => { S.f = [Q1, Q2, L]; S.custom = [[C.x, C.y], [E.x, E.y]]; S.labels = lab([["A", A], ["B", B], ["C", C], ["E", E]]); S.sel = selBy([A, C, E]); S.tool = "ratio"; S.rq1 = "ACE"; S.rq2 = "OAB"; } };
+    }
+    if (T === "K2") {
+      const [u, v] = pick([[1, 2], [2, 1], [1, 3], [3, 1], [2, 3], [3, 2]]), k = u / (u + v);
+      const D = { x: B.x * k, y: B.y * k };
+      if (!isNice(D.x, 6) || !isNice(D.y, 6)) continue;
+      return { title,
+        q: `${head}である。<br>点 A は曲線①上の点で、座標は ${ptH(p, A.y)} である。点 B は曲線①上の点で、${IX} 座標は ${fmtH(q)} である。<br>${partA}<br><b>(イ)</b> 直線 AB の式を ${IY} = m${IX} + n とするとき、m と n の値を求めよ。<br><b>(ウ)</b> 線分 OB 上に点 D を、△AOD と △ABD の面積の比が ${u} : ${v} となるようにとる。点 D の座標を求めよ。`,
+        fields: [{ label: "(ア) a", ans: a }, { label: "(イ) m", ans: m }, { label: "(イ) n", ans: n }, { label: "(ウ) D の x", ans: D.x }, { label: "(ウ) D の y", ans: D.y }],
+        explain: expA + `<li><b>(イ)</b> B${ptH(q, B.y)}。${expLine(A, B, "A", m, n)}</li>
+          <li><b>(ウ)</b> △AOD と △ABD は頂点 A が共通で、底辺 OD と DB が同じ直線 OB 上にある。高さが等しいので、面積の比 = 底辺の比。よって OD : DB = ${u} : ${v}</li>
+          <li>D は線分 OB を ${u} : ${v} に分ける点なので、D の座標は B の座標の ${fmtH(k)} 倍。D = (${fmtH(B.x)} × ${fmtH(k)}, ${fmtH(B.y)} × ${fmtH(k)}) = ${ptH(D.x, D.y)}</li>`,
+        load: () => { S.f = [Q1, L]; S.custom = [[D.x, D.y], [B.x, B.y]]; S.labels = lab([["A", A], ["B", B], ["D", D]]); S.sel = selBy([A, O, D]); S.tool = "ratioP"; S.pq1 = "AOP"; S.pq2 = "ABP"; S.pm = String(u); S.pn = String(v); S.pw = "seg"; S.ps = "OB"; } };
+    }
+    if (T === "K3") {
+      const b = pick(KB), cs = xsFor(Math.abs(b), 1); if (!cs.length) continue;
+      const c = pick(cs), C = { x: c, y: b * c * c };
+      const mc = (C.y - A.y) / (c - p), nc = A.y - mc * p;
+      if (!isNice(mc, 6) || !isNice(nc, 6) || Math.abs(nc) < 1e-9) continue;
+      const k = pick([2, 3]), f = nc + k * Math.abs(nc), G = { x: 0, y: nc }, F = { x: 0, y: f }, Soac = Math.abs(nc) * (c - p) / 2;
+      const Q2 = { type: "quad", a: b, b: 0 }, LC = { type: "linear", a: mc, b: nc };
+      return { title,
+        q: `${head}、曲線②は関数 ${qF(Q2)} のグラフである。<br>点 A は曲線①上の点で、座標は ${ptH(p, A.y)} である。点 C は曲線②上の点で、${IX} 座標は ${fmtH(c)} である。<br>${partA}<br><b>(イ)</b> 直線 AC の式を ${IY} = m${IX} + n とするとき、m と n の値を求めよ。<br><b>(ウ)</b> ${IY} 軸上の ${IY} > 0 の部分に点 F を、△ACF の面積が △OAC の面積の ${k} 倍となるようにとる。点 F の ${IY} 座標を求めよ。`,
+        fields: [{ label: "(ア) a", ans: a }, { label: "(イ) m", ans: mc }, { label: "(イ) n", ans: nc }, { label: "(ウ) F の y", ans: f }],
+        explain: expA + `<li><b>(イ)</b> C は曲線②上なので C${ptH(c, C.y)}。${expLine(A, C, "A", mc, nc)}</li>
+          <li><b>(ウ)</b> 直線 AC と ${IY} 軸の交点を G(0, ${fmtH(nc)}) とする。△OAC = ½ × OG × (C と A の ${IX} 座標の差) = ½ × ${fmtH(Math.abs(nc))} × (${fmtH(c)} − ${par(p)}) = ${fmtH(Soac)}</li>
+          <li>△ACF = ½ × FG × (C と A の ${IX} 座標の差) なので、△ACF が ${k} 倍になるには FG = ${k} × OG = ${fmtH(k * Math.abs(nc))}</li>
+          <li>F は G から ${fmtH(k * Math.abs(nc))} 離れた点のうち ${IY} > 0 のほうなので、F の ${IY} 座標は ${fmtH(nc)} + ${fmtH(k * Math.abs(nc))} = ${fmtH(f)}</li>`,
+        load: () => { S.f = [Q1, Q2, LC]; S.custom = [[F.x, F.y]]; S.labels = lab([["A", A], ["C", C], ["F", F], ["G", G]]); S.sel = selBy([A, C, F]); S.tool = "ratio"; S.rq1 = "ACF"; S.rq2 = "OAC"; } };
+    }
+    // K4
+    if (Math.abs(n) < 1e-9) continue;
+    const C = { x: 0, y: n }, g0 = gcd(Math.abs(p), q), r1 = Math.abs(p) / g0, r2 = q / g0;
+    const xe = (q - p) / 2, E = { x: xe, y: m * xe + n }, Sab = Math.abs(n) * (q - p) / 2;
+    if (!isNice(xe, 2) || !isNice(E.y, 4) || Math.abs(xe - q) < 1e-9) continue;
+    return { title,
+      q: `原点を O とする。曲線①は関数 ${qF(Q1)} のグラフである。点 A, B は曲線①上の点で、${IX} 座標はそれぞれ ${fmtH(p)}, ${fmtH(q)} である。直線 AB と ${IY} 軸との交点を C とする。<br><b>(ア)</b> 直線 AB の式を ${IY} = m${IX} + n とするとき、m と n の値を求めよ。<br><b>(イ)</b> 線分 AC と線分 CB の長さの比を、最も簡単な整数の比で表せ。<br><b>(ウ)</b> 直線 AB 上に ${IX} 座標が正の点 E を、△OCE の面積が △OAB の面積の ½ になるようにとる。点 E の座標を求めよ。`,
+      fields: [{ label: "(ア) m", ans: m }, { label: "(ア) n", ans: n }, { label: "(イ) AC", ans: r1 }, { label: "(イ) CB", ans: r2 }, { label: "(ウ) E の x", ans: xe }, { label: "(ウ) E の y", ans: E.y }],
+      explain: `<li><b>(ア)</b> A${ptH(p, A.y)}、B${ptH(q, B.y)}。${expLine(A, B, "A", m, n)}</li>
+        <li><b>(イ)</b> AC と CB は同じ直線上にあるので、長さの比は ${IX} 座標の差の比と同じ。AC : CB = (0 − ${par(p)}) : (${fmtH(q)} − 0) = ${fmtH(-p)} : ${fmtH(q)} = ${r1} : ${r2}</li>
+        <li><b>(ウ)</b> C(0, ${fmtH(n)})。△OAB = ½ × OC × (${fmtH(q)} − ${par(p)}) = ${fmtH(Sab)}</li>
+        <li>△OCE は OC を底辺とみると、高さは E の ${IX} 座標。½ × ${fmtH(Math.abs(n))} × (E の ${IX}) = ${fmtH(Sab)} × ½　→　E の ${IX} = ${fmtH(xe)}</li>
+        <li>直線 AB の式に代入して ${IY} = ${fmtH(E.y)}。E${ptH(xe, E.y)}</li>`,
+      load: () => { S.f = [Q1, L]; S.custom = [[E.x, E.y]]; S.labels = lab([["A", A], ["B", B], ["C", C], ["E", E]]); S.sel = selBy([O, C, E]); S.tool = "ratio"; S.rq1 = "AC"; S.rq2 = "CB"; } };
+  }
+  return genQ("area");
+}
+function renderQuiz() {
+  const chips = `<div class="seg tools" role="group" aria-label="問題の種類">${QTYPES.map(([k, l]) => `<button type="button" data-qk="${k}" aria-pressed="${k === QS.kind}">${l}</button>`).join("")}</div>`;
+  let body;
+  if (!Q) body = `<p class="note" style="margin:0">種類を選んで「問題を作る」を押すと、数字を変えた問題が何問でも出る。ネットにつながっていなくても動く。</p><div><button type="button" class="sbtn primary" data-qnew>問題を作る</button></div>`;
+  else body = `<div class="sol"><span class="note">${Q.title}</span><p class="qtext">${Q.q}</p>
+      <div class="qfields">${Q.fields.map((f, i) => `<label>${f.label} <input type="text" inputmode="decimal" autocomplete="off" data-qi="${i}" aria-label="${f.label}" value="${escH(Q.vals[i] || "")}" class="${Q.marks ? (Q.marks[i] ? "right" : "wrong") : ""}"></label>`).join("")}</div>
+      <p class="note" style="margin:0">分数は 3/2、負の数は −2 のように入れる。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sbtn primary" data-qcheck>答え合わせ</button><button type="button" class="sbtn" data-qshow>答えを見る</button><button type="button" class="sbtn" data-qnew>次の問題</button></div></div>
+    ${Q.shown ? `<div class="stack">${Q.verdict}<ol class="steps">${Q.explain}</ol><div><button type="button" class="sbtn primary" data-qload>グラフで確かめる</button></div></div>` : ""}`;
+  document.getElementById("quizBody").innerHTML = chips + `<p class="score">正解 ${QS.ok} / ${QS.total} 問</p>` + body;
+}
+function answerText() { return Q.fields.map(f => `${f.label} = ${fmtH(f.ans)}`).join("、"); }
+function checkQ(reveal) {
+  if (!Q) return;
+  if (reveal) { Q.verdict = `<p class="verdict">答え：${answerText()}</p>`; }
+  else {
+    Q.marks = Q.fields.map((f, i) => Math.abs(parseNum(Q.vals[i] || "") - f.ans) < 1e-6);
+    const all = Q.marks.every(Boolean);
+    Q.verdict = all ? `<p class="verdict ok">正解！</p>` : `<p class="verdict ng">ちがうところがある。正しい答え：${answerText()}</p>`;
+    if (!Q.counted && all) QS.ok++;
+  }
+  if (!Q.counted) { QS.total++; Q.counted = true; saveQ(); }
+  Q.shown = true; renderQuiz();
+}
+function loadQ() {
+  Q.load();
+  buildFns();
+  document.getElementById("x1").value = S.x1; document.getElementById("x2").value = S.x2;
+  view = { ...HOME }; trace = null;
+  update();
+  document.querySelector(".graph").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+
+/* ---------- render text panels ---------- */
+function updatePanels() {
+  S.f.forEach((F, i) => { const el = document.getElementById("formula" + i); if (el) el.innerHTML = formulaH(F); });
+  const fc = document.getElementById("featCard");
+  fc.innerHTML = `<h2>グラフの特徴</h2>` + active().map(i => `
+    ${S.f.length > 1 ? `<p style="margin:${i ? "12px" : "0"} 0 4px"><span class="who c${i + 1}">${FN(i)} ${plainFormula(S.f[i])}</span></p>` : ""}
+    <ul class="feat">${features(S.f[i]).map(t => `<li>${t}</li>`).join("")}</ul>`).join("");
+
+  const cc = document.getElementById("crossCard");
+  if (S.f.length < 2) cc.innerHTML = `<h2>交点</h2><p class="note">「＋ 関数を追加」でグラフを2つ以上にすると、交点がわかる。</p>`;
+  else {
+    let body = "";
+    for (let i = 0; i < S.f.length; i++) for (let j = i + 1; j < S.f.length; j++) {
+      const r = crossings(S.f[i], S.f[j]);
+      const head = `<p style="margin:${body ? "12px" : "0"} 0 6px"><span class="who c${i + 1}">${FN(i)}</span> と <span class="who c${j + 1}">${FN(j)}</span></p>`;
+      if (r.same) body += head + `<p class="note">完全に重なっている（同じ関数）。</p>`;
+      else if (!r.length) body += head + `<p class="note">交わらない。</p>`;
+      else body += head + `<div class="pts">${r.map(x => `<span class="pt">(${exactOr(x)}, ${exactOr(fval(S.f[i], x))})</span>`).join("")}</div>`;
+    }
+    cc.innerHTML = `<h2>交点</h2>` + body + `<p class="note" style="margin-top:8px">交点は、2つの式を連立方程式として解いた答え。</p>`;
+  }
+  updateRate();
+  updateArea();
+  updateSolve();
+  updateTools();
+  updateTable();
+}
+
+function updateRate() {
+  const x1 = parseNum(S.x1), x2 = parseNum(S.x2), out = document.getElementById("rateOut");
+  if (isNaN(x1) || isNaN(x2)) { out.innerHTML = `<p class="note">x の値を数字で入れて（分数は 1/2 のように）。</p>`; return; }
+  if (x1 === x2) { out.innerHTML = `<p class="note">2つの x を別の値にして。</p>`; return; }
+  out.innerHTML = active().map(i => {
+    const F = S.f[i], y1 = fval(F, x1), y2 = fval(F, x2);
+    if (!isFinite(y1) || !isFinite(y2)) return `<p class="note"><span class="who c${i + 1}">${plainFormula(F)}</span>：x = 0 では y がないので計算できない。</p>`;
+    const r = (y2 - y1) / (x2 - x1);
+    let extra = "";
+    if (F.type === "quad") extra = `<br><span class="note">y = ax² なら、変化の割合 = a × (x₁ + x₂) = ${fmtH(F.a)} × (${fmtH(x1)} + ${fmtH(x2)}) = ${fmtH(r)} でも求められる。</span>`;
+    if (F.type === "linear" || F.type === "prop") extra = `<br><span class="note">直線なので、変化の割合はどこでも傾き a と同じ。</span>`;
+    return `<div class="work">${S.f.length > 1 ? `<span class="who c${i + 1}">${FN(i)} ${plainFormula(F)}</span><br>` : ""}
+      y の増加量 ÷ x の増加量 = (${fmtH(y2)} − ${y1 < 0 ? "(" + fmtH(y1) + ")" : fmtH(y1)}) ÷ (${fmtH(x2)} − ${x1 < 0 ? "(" + fmtH(x1) + ")" : fmtH(x1)}) = <span class="ans">${fmtH(r)}</span>${extra}</div>`;
+  }).join(`<div style="height:6px"></div>`);
+}
+
+function updateTable() {
+  const xs = [-3, -2, -1, 0, 1, 2, 3];
+  const rows = active().map(i => `<tr><th>${S.f.length > 1 ? `<span class="who c${i + 1}">${FN(i)}</span>` : "y"}</th>${xs.map(x => { const y = fval(S.f[i], x); return `<td class="c${i + 1}">${isFinite(y) ? fmtH(y) : "×"}</td>`; }).join("")}</tr>`).join("");
+  document.getElementById("tbl").innerHTML = `<table><tr><th>x</th>${xs.map(x => `<td>${fmt(x)}</td>`).join("")}</tr>${rows}</table>
+    ${S.f.length > 1 ? `<p class="note" style="margin-top:6px">${S.f.map((F, i) => `${FN(i)} ${plainFormula(F)}`).join("、")}</p>` : ""}`;
+}
+
+/* ---------- canvas ---------- */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1;
+const HOME = { cx: 0, cy: 1, span: 12 };   // span = visible x-width in units
+let view = { ...HOME };
+let trace = null; // x value
+
+function col(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function size() {
+  const w = cv.parentElement.clientWidth;
+  const h = Math.round(Math.min(w * 0.9, 520));
+  dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv.style.height = h + "px"; W = w; H = h;
+  draw();
+}
+const unit = () => W / view.span;
+const toPx = (x, y) => [W / 2 + (x - view.cx) * unit(), H / 2 - (y - view.cy) * unit()];
+const toX = px => view.cx + (px - W / 2) / unit();
+
+function niceStep() {
+  const target = 42 / unit();
+  for (const s of [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50]) if (s >= target) return s;
+  return 100;
+}
+
+function draw() {
+  if (!W) return;
+  const C = { grid: col("--grid"), gridS: col("--grid-strong"), axis: col("--axis"), muted: col("--muted"), ink: col("--ink"), f: [col("--f1"), col("--f2"), col("--f3"), col("--f4")], card: col("--card") };
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.card; ctx.fillRect(0, 0, W, H);
+  const step = niceStep(), u = unit();
+  const xMin = toX(0), xMax = toX(W), yMax = view.cy + H / 2 / u, yMin = view.cy - H / 2 / u;
+  // fine grid
+  ctx.lineWidth = 1;
+  const fine = step / (step >= 1 && step <= 2 ? step : 2);
+  ctx.strokeStyle = C.grid; ctx.beginPath();
+  for (let x = Math.ceil(xMin / fine) * fine; x <= xMax; x += fine) { const [px] = toPx(x, 0); ctx.moveTo(Math.round(px) + 0.5, 0); ctx.lineTo(Math.round(px) + 0.5, H); }
+  for (let y = Math.ceil(yMin / fine) * fine; y <= yMax; y += fine) { const [, py] = toPx(0, y); ctx.moveTo(0, Math.round(py) + 0.5); ctx.lineTo(W, Math.round(py) + 0.5); }
+  ctx.stroke();
+  ctx.strokeStyle = C.gridS; ctx.beginPath();
+  for (let x = Math.ceil(xMin / step) * step; x <= xMax; x += step) { const [px] = toPx(x, 0); ctx.moveTo(Math.round(px) + 0.5, 0); ctx.lineTo(Math.round(px) + 0.5, H); }
+  for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) { const [, py] = toPx(0, y); ctx.moveTo(0, Math.round(py) + 0.5); ctx.lineTo(W, Math.round(py) + 0.5); }
+  ctx.stroke();
+  // axes
+  const [ox, oy] = toPx(0, 0);
+  ctx.strokeStyle = C.axis; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.moveTo(0, oy); ctx.lineTo(W, oy); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
+  // labels
+  ctx.fillStyle = C.muted; ctx.font = `12px ${getComputedStyle(document.body).fontFamily}`;
+  const lx = Math.min(Math.max(oy + 14, 14), H - 4), ly = Math.min(Math.max(ox - 6, 22), W - 4);
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  for (let x = Math.ceil(xMin / step) * step; x <= xMax; x += step) {
+    if (Math.abs(x) < 1e-9) continue; const [px] = toPx(x, 0);
+    if (px < 12 || px > W - 12) continue; ctx.fillText(fmt(round(x)), px, lx);
+  }
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) {
+    if (Math.abs(y) < 1e-9) continue; const [, py] = toPx(0, y);
+    if (py < 10 || py > H - 10) continue; ctx.fillText(fmt(round(y)), ly, py);
+  }
+  ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("O", ox - 4, oy + 3);
+  ctx.font = `italic 15px ${col("--f-math") || "serif"}`; ctx.fillStyle = C.axis;
+  ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("x", W - 6, oy - 4);
+  ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("y", ox + 6, 6);
+
+  drawPolygon(C);
+  // rate-of-change secant
+  const x1 = parseNum(S.x1), x2 = parseNum(S.x2);
+  // curves
+  active().forEach(i => {
+    const F = S.f[i];
+    ctx.strokeStyle = C.f[i]; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.beginPath();
+    let pen = false, prevX = null;
+    for (let px = -1; px <= W + 1; px += 1) {
+      const x = toX(px), y = fval(F, x);
+      const brk = F.type === "inv" && prevX !== null && Math.sign(prevX) !== Math.sign(x);
+      prevX = x;
+      if (!isFinite(y) || brk) { pen = false; continue; }
+      let py = toPx(x, y)[1];
+      if (py < -H * 3 || py > H * 4) { if (pen) { ctx.lineTo(px, Math.max(-H * 3, Math.min(H * 4, py))); } pen = false; continue; }
+      if (!pen) { ctx.moveTo(px, py); pen = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    // secant
+    if (!isNaN(x1) && !isNaN(x2) && x1 !== x2) {
+      const y1 = fval(F, x1), y2 = fval(F, x2);
+      if (isFinite(y1) && isFinite(y2)) {
+        const [a1, b1] = toPx(x1, y1), [a2, b2] = toPx(x2, y2);
+        ctx.save(); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.globalAlpha = 0.8;
+        ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke(); ctx.restore();
+        [[a1, b1], [a2, b2]].forEach(([a, b]) => { ctx.fillStyle = C.card; ctx.beginPath(); ctx.arc(a, b, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = C.f[i]; ctx.lineWidth = 2; ctx.stroke(); });
+      }
+    }
+  });
+  drawOverlay(C);
+  drawPoints(C);
+  // trace
+  if (trace !== null) {
+    const [tx] = toPx(trace, 0);
+    ctx.save(); ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.5; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(tx, 0); ctx.lineTo(tx, H); ctx.stroke(); ctx.restore();
+    active().forEach(i => {
+      const y = fval(S.f[i], trace); if (!isFinite(y)) return;
+      const [px, py] = toPx(trace, y);
+      ctx.fillStyle = C.f[i]; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = C.card; ctx.lineWidth = 2; ctx.stroke();
+    });
+  }
+}
+const round = v => Math.round(v * 1000) / 1000;
+function drawPolygon(C) {
+  const P = selectedPts(candidates());
+  if (P.length < 2) return;
+  const { pts } = polyOrder(P);
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach((p, i) => { const [x, y] = toPx(p.x, p.y); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  if (pts.length >= 3) { ctx.closePath(); ctx.globalAlpha = 0.13; ctx.fillStyle = C.ink; ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+function drawPoints(C) {
+  const font = getComputedStyle(document.body).fontFamily;
+  candidates().forEach(c => {
+    const [px, py] = toPx(c.x, c.y); if (px < -10 || px > W + 10 || py < -10 || py > H + 10) return;
+    const on = S.sel.includes(c.key);
+    ctx.fillStyle = on ? C.ink : C.card; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, on ? 5.5 : 4.5, 0, 7); ctx.fill(); ctx.stroke();
+    const showXY = on || c.desc === "交点";
+    const label = c.name + (showXY ? `(${fmt(c.x)}, ${fmt(c.y)})` : "");
+    ctx.font = `${on ? 700 : 600} 13px ${font}`;
+    ctx.textBaseline = "bottom"; ctx.textAlign = px > W - 100 ? "right" : "left";
+    const tx = px + (ctx.textAlign === "left" ? 8 : -8), ty = py - 6;
+    ctx.lineWidth = 4; ctx.strokeStyle = C.card; ctx.strokeText(label, tx, ty); ctx.fillStyle = C.ink; ctx.fillText(label, tx, ty);
+  });
+}
+function drawOverlay(C) {
+  if (!overlay) return;
+  const font = getComputedStyle(document.body).fontFamily;
+  const xMin = toX(-10), xMax = toX(W + 10);
+  ctx.save();
+  if (overlay.band) {
+    const [a] = toPx(overlay.band.lo, 0), [b] = toPx(overlay.band.hi, 0);
+    ctx.globalAlpha = 0.12; ctx.fillStyle = C.f[overlay.fi || 0]; ctx.fillRect(a, 0, b - a, H); ctx.globalAlpha = 1;
+    // emphasize the curve inside the band
+    const F = S.f[overlay.fi || 0]; ctx.strokeStyle = C.f[overlay.fi || 0]; ctx.lineWidth = 5; ctx.beginPath();
+    for (let px = a; px <= b; px++) { const x = toX(px), y = fval(F, x); if (!isFinite(y)) continue; const [, py] = toPx(x, y); px === a ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+  if (overlay.ybar) {
+    const [ox] = toPx(0, 0), [, t] = toPx(0, overlay.ybar.hi), [, u] = toPx(0, overlay.ybar.lo);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 6; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(ox, t); ctx.lineTo(ox, u); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  (overlay.polys || []).forEach(poly => {
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1.2; ctx.beginPath();
+    poly.forEach((p, i) => { const [x, y] = toPx(p.x, p.y); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke();
+  });
+  ctx.setLineDash([7, 5]); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6;
+  (overlay.lines || []).forEach(L => {
+    ctx.beginPath();
+    if (L.vx !== undefined) { const [x] = toPx(L.vx, 0); ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    else { const [x1, y1] = toPx(xMin, L.a * xMin + L.b), [x2, y2] = toPx(xMax, L.a * xMax + L.b); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+    ctx.stroke();
+  });
+  ctx.setLineDash([]); ctx.lineWidth = 2.5;
+  (overlay.segs || []).forEach(([p, q]) => { const [a, b] = toPx(p.x, p.y), [c, d] = toPx(q.x, q.y); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); });
+  (overlay.pts || []).forEach(p => {
+    const [x, y] = toPx(p.x, p.y);
+    ctx.fillStyle = C.card; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.rect(x - 5, y - 5, 10, 10); ctx.fill(); ctx.stroke();
+    if (p.label) {
+      ctx.font = `700 13px ${font}`; ctx.textBaseline = "top"; ctx.textAlign = x > W - 60 ? "right" : "left";
+      const tx = x + (ctx.textAlign === "left" ? 8 : -8);
+      ctx.lineWidth = 4; ctx.strokeStyle = C.card; ctx.strokeText(p.label, tx, y + 4); ctx.fillStyle = C.ink; ctx.fillText(p.label, tx, y + 4);
+    }
+  });
+  ctx.restore();
+}
+function hitPoint(px, py) {
+  let best = null, bd = 16;
+  for (const c of candidates()) { const [x, y] = toPx(c.x, c.y); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function toggleSel(k) {
+  const i = S.sel.indexOf(k);
+  if (i >= 0) S.sel.splice(i, 1); else { if (S.sel.length >= 4) S.sel.shift(); S.sel.push(k); }
+  save(); updateArea(); updateTools(); draw();
+}
+
+function setTrace(px) {
+  const step = niceStep() >= 1 ? 0.5 : niceStep() / 2;
+  trace = Math.round(toX(px) / step) * step;
+  const ro = document.getElementById("readout");
+  ro.innerHTML = `<span>x = ${fmt(trace)}</span>` + active().map(i => { const y = fval(S.f[i], trace); return `<span class="c${i + 1}">${S.f.length > 1 ? FN(i) + " " : ""}y = ${isFinite(y) ? fmt(y) : "なし"}</span>`; }).join("");
+  draw();
+}
+
+let drag = null;
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  const hit = hitPoint(e.offsetX, e.offsetY);
+  drag = { x: e.offsetX, y: e.offsetY, cx: view.cx, cy: view.cy, pan: e.pointerType === "mouse", moved: false, hit };
+  if (!drag.pan && !hit) setTrace(e.offsetX);
+});
+cv.addEventListener("pointermove", e => {
+  if (drag && drag.pan) {
+    const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (drag.moved) { view.cx = drag.cx - dx / unit(); view.cy = drag.cy + dy / unit(); draw(); }
+    return;
+  }
+  if (drag && drag.hit && Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) > 10) drag.hit = null;
+  if (drag || e.pointerType === "mouse") setTrace(e.offsetX);
+});
+cv.addEventListener("pointerup", e => {
+  if (drag && !drag.moved && drag.hit && Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) < 10) toggleSel(drag.hit.key);
+  else if (drag && drag.pan && !drag.moved) setTrace(e.offsetX);
+  drag = null;
+});
+cv.addEventListener("pointercancel", () => { drag = null; });
+cv.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+function zoom(f) { view.span = Math.min(200, Math.max(2, view.span * f)); draw(); }
+document.getElementById("zin").onclick = () => zoom(1 / 1.4);
+document.getElementById("zout").onclick = () => zoom(1.4);
+document.getElementById("zhome").onclick = () => { view = { ...HOME }; trace = null; document.getElementById("readout").innerHTML = `<span class="hint">グラフの上をなぞると、その x での y が出る。</span>`; draw(); };
+
+/* ---------- wiring ---------- */
+function update() { save(); updatePanels(); draw(); if (trace !== null) setTrace(toPx(trace, 0)[0]); }
+document.getElementById("addFn").onclick = () => {
+  if (S.f.length >= 4) return;
+  const has = t => S.f.some(F => F.type === t);
+  S.f.push(!has("quad") ? { type: "quad", a: 1, b: 0 } : !has("linear") ? { type: "linear", a: 1, b: 2 } : { type: "quad", a: -0.5, b: 0 });
+  buildFns(); update();
+};
+const x1El = document.getElementById("x1"), x2El = document.getElementById("x2");
+x1El.value = S.x1; x2El.value = S.x2;
+x1El.oninput = () => { S.x1 = x1El.value; update(); };
+x2El.oninput = () => { S.x2 = x2El.value; update(); };
+
+document.getElementById("pchips").addEventListener("click", e => {
+  const del = e.target.closest("[data-del]");
+  if (del) { const k = +del.dataset.del; S.custom.splice(k, 1); S.sel = S.sel.filter(x => !x.startsWith("U")); update(); return; }
+  const b = e.target.closest(".pchip"); if (b) toggleSel(b.dataset.k);
+});
+const addMode = document.getElementById("addMode"), addYwrap = document.getElementById("addYwrap");
+addMode.onchange = () => { addYwrap.hidden = addMode.value !== "free"; };
+document.getElementById("addBtn").onclick = () => {
+  const x = parseNum(document.getElementById("addX").value);
+  const fi = addMode.value === "free" ? -1 : +addMode.value.slice(1);
+  if (fi >= S.f.length) return;
+  let y = fi < 0 ? parseNum(document.getElementById("addY").value) : fval(S.f[fi], x);
+  if (!isFinite(x) || !isFinite(y)) return;
+  if (S.custom.length >= 6) S.custom.shift();
+  S.custom.push([x, y]);
+  const C = candidates(); const c = C.find(t => Math.abs(t.x - x) < 1e-9 && Math.abs(t.y - y) < 1e-9);
+  if (c && !S.sel.includes(c.key)) { if (S.sel.length >= 4) S.sel.shift(); S.sel.push(c.key); }
+  update();
+};
+document.getElementById("clrSel").onclick = () => { S.sel = []; update(); };
+
+const toolCard = document.getElementById("toolCard");
+toolCard.addEventListener("click", e => {
+  const t = e.target.closest("[data-tool]"); if (t) { S.tool = t.dataset.tool; save(); updateTools(); draw(); return; }
+  const ap = e.target.closest("[data-addpt]");
+  if (ap) { const [x, y] = ap.dataset.addpt.split(",").map(Number); if (S.custom.length >= 6) S.custom.shift(); S.custom.push([snap(x), snap(y)]); ap.textContent = "追加した"; ap.disabled = true; save(); updateArea(); draw(); return; }
+  const sl = e.target.closest("[data-setline]"); if (sl) { const [a, b] = sl.dataset.setline.split(",").map(Number); setLine(a, b); return; }
+  const sa = e.target.closest("[data-seta]");
+  if (sa) { const [i, a] = sa.dataset.seta.split(",").map(Number); S.f[i].a = snap(a); buildFn(i); update(); }
+});
+toolCard.addEventListener("change", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  S[k] = e.target.value; save(); updateTools(); draw();
+});
+toolCard.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.k) e.target.dispatchEvent(new Event("change", { bubbles: true })); });
+
+const quizCard = document.getElementById("quizCard");
+quizCard.addEventListener("click", e => {
+  const k = e.target.closest("[data-qk]"); if (k) { QS.kind = k.dataset.qk; saveQ(); Q = { ...genQ(QS.kind), vals: [] }; renderQuiz(); return; }
+  if (e.target.closest("[data-qnew]")) { Q = { ...genQ(QS.kind), vals: [] }; renderQuiz(); quizCard.querySelector("[data-qi]")?.focus({ preventScroll: true }); return; }
+  if (e.target.closest("[data-qcheck]")) { checkQ(false); return; }
+  if (e.target.closest("[data-qshow]")) { checkQ(true); return; }
+  if (e.target.closest("[data-qload]")) loadQ();
+});
+quizCard.addEventListener("input", e => { if (Q && e.target.dataset.qi !== undefined) Q.vals[+e.target.dataset.qi] = e.target.value; });
+quizCard.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.qi !== undefined) checkQ(false); });
+renderQuiz();
+
+buildFns(); updatePanels();
+new ResizeObserver(size).observe(cv.parentElement);
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
+new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+document.fonts?.ready.then(draw);
+</script>
+
+<script>
+/* アプリ(親ページ)との橋渡し: テーマをそろえる・画面を移る・結果を渡す */
+{const setT=()=>{let t='';try{t=(JSON.parse(localStorage.getItem('moreira-v1')||'{}').settings||{}).theme||''}catch(e){}if(t)document.documentElement.dataset.theme=t;else if(parent!==window){try{const p=parent.document.documentElement.dataset.theme;if(p)document.documentElement.dataset.theme=p}catch(e){}}};setT();
+addEventListener('message',e=>{if(e.source===parent&&e.data&&e.data.moreiraTheme!==undefined)document.documentElement.dataset.theme=e.data.moreiraTheme});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();parent.postMessage({moreiraGo:a.dataset.go},'*')})}
+</script>
+</body></html>
