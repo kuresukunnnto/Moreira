@@ -37,7 +37,7 @@ function home() {
   toGrade();
 }
 /** 日替わりの奥の手 */
-function tewaza() { const g = st().settings.grade, L = WAZA.filter(w => !g || UNIT[w.unit].grade === g || (g === '中3' && UNIT[w.unit].grade.startsWith('中'))), P0 = L.length ? L : WAZA, w = P0[Math.floor(Date.now() / 864e5) % P0.length]; return `<section><h2>きょうの奥の手</h2><a class="wz l-${UNIT[w.unit].line}" href="#w-${w.id}"><b>${esc(w.name)}</b><span>${rich(w.claim)}</span></a></section>`; }
+function tewaza() { const g = st().settings.grade, L = WAZA.filter(w => !g || UNIT[w.unit].grade === g || (g === '中3' && UNIT[w.unit].grade.startsWith('中'))), P0 = L.length ? L : WAZA, n = Math.floor(Date.now() / 864e5) * 2; return `<section><h2>きょうの奥の手</h2><div class="shelf wz2">${[n, n + 1].map(i => wzCard(P0[i % P0.length])).join('')}</div></section>`; }
 /** 横に走る路線図。左から中1、右へ進むほど先の学年 */
 function map() {
   const L = Object.keys(LINES), col = GRADES.map(g => Math.max(...L.map(l => idx[l].filter(u => u.grade === g).length)));
@@ -55,8 +55,8 @@ function unit(id) {
   const wz = WAZA.filter(w => w.unit === id);
   const T = [['read', '解説'], ['ex', `例題<small>${u.gens.length}</small>`], ...(wz.length ? [['wz', `奥の手<small>${wz.length}</small>`]] : []), ['go', '演習']], tb = T.some(t => t[0] === tabOf('u', 'read')) ? tabOf('u', 'read') : 'read';
   const body = {
-    read: () => `<section><h2>ポイント</h2><div class="shelf read">${u.pts.map(([t, b], i) => `<article class="pt"><h3><small>${i + 1}/${u.pts.length}</small>${esc(t)}</h3><p>${rich(b)}</p></article>`).join('')}</div></section>
-    <section><h2>公式</h2><dl class="fm shelf r2">${u.fm.map(([n, f]) => `<div><dt>${esc(n)}</dt><dd>${tex(f)}</dd></div>`).join('')}</dl></section>
+    read: () => `<section><h2>ポイント</h2><div class="shelf">${u.pts.map(([t, b], i) => `<article class="pt"><h3><small>${i + 1}/${u.pts.length}</small>${esc(t)}</h3><p>${rich(b)}</p></article>`).join('')}</div></section>
+    <section><h2>公式</h2><dl class="fm shelf">${u.fm.map(([n, f]) => `<div><dt>${esc(n)}</dt><dd>${tex(f)}</dd></div>`).join('')}</dl></section>
     <section><h2>まちがえやすい所</h2><ul class="ngl g2">${u.ng.map(t => `<li>${rich(t)}</li>`).join('')}</ul></section>${labs.length ? `<section><h2>動かして確かめる</h2><div class="tiles">${labs.map(l => l === 'graph' ? tile('graph', 'グラフ電卓', '式を入れてグラフをかく') : tile('lab-' + l, ...LABS[l])).join('')}</div></section>` : ''}${u.pre.length ? `<p class="pre">先に押さえておきたい単元：${u.pre.map(x => `<a href="#u-${x}"><i class="st s${store.level(UNIT[x])}"></i>${esc(UNIT[x].name)}</a>`).join('')}</p>` : ''}`,
     ex: () => exRows(EX.filter(e => e.u === u)),
     wz: () => `<div class="wzs">${wz.map(wzCard).join('')}</div>`,
@@ -97,9 +97,9 @@ function example(k) {
 const wzCard = w => `<a class="wz l-${UNIT[w.unit].line}" href="#w-${w.id}"><b>${esc(w.name)}</b><span>${rich(w.claim)}</span></a>`;
 let wf = { g: '', l: '' };
 function waza() {
-  const gs = [['', 'すべて'], ['中', '中学'], ['数I・A', '数I・A'], ['数II・B', '数II・B']], L = WAZA.filter(w => { const u = UNIT[w.unit]; return (!wf.g || u.grade.startsWith(wf.g)) && (!wf.l || u.line === wf.l); });
+  if (!wf.g) wf.g = st().settings.grade || '中3'; const gs = GRADES.map(g => [g, g]), L = WAZA.filter(w => { const u = UNIT[w.unit]; return (!wf.g || u.grade.startsWith(wf.g)) && (!wf.l || u.line === wf.l); });
   main.innerHTML = head('奥の手', `教科書の次の一歩。速く解くための${WAZA.length}の手筋`) + `<div class="wrap"><div class="filters"><div class="chips sw">${gs.map(([v, n]) => `<button class="chip" data-wg="${v}" aria-pressed="${wf.g === v}">${n}</button>`).join('')}</div><div class="chips sw">${[['', '全分野'], ...Object.entries(LINES)].map(([v, n]) => `<button class="chip ${v ? 'l-' + v : ''}" data-wl="${v}" aria-pressed="${wf.l === v}">${n}</button>`).join('')}</div></div>
-    <p class="lead">${L.length}個。横に動かして選べます。「なぜ成り立つか」と「答案で書いてよいか」まで確かめてから使いましょう。</p>${GRADES.map(g => { const x = L.filter(w => UNIT[w.unit].grade === g); return x.length ? `<section><h2>${g}<small>${x.length}</small></h2><div class="shelf wz2 ${x.length > 6 ? 'r2' : ''}">${x.map(wzCard).join('')}</div></section>` : ''; }).join('')}</div>`;
+    <p class="lead">${L.length}個。「なぜ成り立つか」と「答案で書いてよいか」まで確かめてから使いましょう。</p>${GRADES.map(g => { const x = L.filter(w => UNIT[w.unit].grade === g); return x.length ? `<section><h2>${g}<small>${x.length}</small></h2><div class="shelf wz2">${x.map(wzCard).join('')}</div></section>` : ''; }).join('')}</div>`;
 }
 function wazaPage(id) {
   const w = WAZA_BY_ID[id]; if (!w) return waza(); const u = UNIT[w.unit], i = WAZA.indexOf(w), a = WAZA[i - 1], b = WAZA[i + 1], sk = st().skills[w.drill], p = problem({ k: w.drill, seed: EX_SEED });

@@ -31,7 +31,7 @@ const weekOf = (P, d = store.today()) => PL.finals(P.cfg).find(w => w.from <= d 
 export function homeCard() {
   const P = st().plan; if (!P) return `<section class="plc"><a class="plno" href="#plan"><b>受験計画をつくる</b><span>志望校と受験日から逆算して、毎日やることを決めます</span>${icon('right')}</a></section>`;
   const s = PL.status(P), T = today(s), k = T.filter(t => !P.done[t.id]);
-  return `<section class="plc"><h2>きょうの課題<small>${T.length ? `${T.length - k.length}/${T.length}　残り約${hm(k.reduce((a, t) => a + t.min, 0))}` : ''}</small><a href="#plan">${esc(P.cfg.school || TIERNAME(P.cfg))} あと${s.toExam}日</a></h2>${k.length ? `<ul class="shelf tcs">${k.slice(0, 12).map(t => tcard(t, false)).join('')}</ul>` : `<p>${T.length ? 'きょうの分は終わりです。よくがんばりました。' : 'きょうは新しい課題がない日です。復習にあてましょう。'}</p>`}</section>`;
+  return `<section class="plc"><h2>きょうの課題<small>${T.length ? `${T.length - k.length}/${T.length}　残り約${hm(k.reduce((a, t) => a + t.min, 0))}` : ''}</small><a href="#plan">${esc(P.cfg.school || TIERNAME(P.cfg))} あと${s.toExam}日</a></h2>${k.length ? `<ul class="shelf tcs">${k.slice(0, 4).map(t => tcard(t, false)).join('')}</ul>` : `<p>${T.length ? 'きょうの分は終わりです。よくがんばりました。' : 'きょうは新しい課題がない日です。復習にあてましょう。'}</p>`}</section>`;
 }
 const TIERNAME = c => PL.TIERS[c.goal].find(t => t.id === c.tier)?.name || '受験';
 

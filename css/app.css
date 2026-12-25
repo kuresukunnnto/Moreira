@@ -242,3 +242,24 @@ section{margin:24px 0}
  .ptop{padding:0 6px}.ptop .ib{height:38px}.fi{min-height:38px}.fi input{height:36px}.kb button,.kx button{min-height:29px!important}.keypad{margin-top:4px}.kb,.kx{gap:4px!important}.acts{margin-top:5px;position:sticky;bottom:0;background:var(--paper)}.acts .btn{min-height:38px}
  .ptitle{display:flex;align-items:center;gap:12px}.ptitle b,.ptitle span{line-height:1.6}
 }
+
+/* ===== 2列 ===== 縦向きのスマホでも一覧は2列。広い画面では列を増やす */
+.shelf,.shelf.r2,.shelf.sm,.shelf.wz2,.shelf.fm,.shelf.tcs,.cald.shelf,.tcs.g,.wzs,.tiles,.tiles.s,.tiles.two,.exl,.hard,.skills,.ngl.g2,.lvs,.bul,.fw{display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-rows:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:visible;margin-inline:0;padding-inline:0}
+.shelf .pt,.shelf.fm>div,.shelf .wz,.wzs .wz{padding:10px 11px}.wzs .wz{border:1px solid var(--rule);border-top:3px solid var(--ln);border-radius:3px;overflow-x:auto}
+.wz2 .wz b,.wzs .wz b,.shelf .pt h3{font-size:16px;line-height:1.45}.wz2 .wz span,.wzs .wz span,.shelf .pt p{font-size:14px;line-height:1.75}.shelf .katex,.wzs .katex{font-size:1.02em}
+.tile{padding:12px}.tile b{font-size:16px}.tile span{font-size:13.5px;line-height:1.6}
+/* 一覧の1件を小さなカードに */
+.exl li,.hard li,.skills li,.bul li,.ngl.g2 li,.fw li,.lvs button{border:1px solid var(--rule);border-radius:3px;background:var(--paper)}
+.exl a{height:100%;min-height:86px;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px 8px;align-items:start;padding:9px 11px;border-left:3px solid var(--ln)}.exl b{grid-row:2;grid-column:1/-1;font-size:16px;line-height:1.45}.exl .exn{align-self:center}.exl .lvt{padding:0 7px;line-height:21px}.exl em{text-align:right;align-self:center}
+.hard a{height:100%;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:2px 6px;padding:9px 11px;border-left:3px solid var(--ln)}.hard .stars{grid-column:1}.hard em{grid-column:2;grid-row:1}.hard b{grid-column:1/-1;grid-row:2;font-size:16px;line-height:1.45}.hard .hm{grid-column:1/-1;grid-row:3}
+.skills button{height:100%;min-height:92px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;gap:5px 8px;padding:9px 11px;align-items:start}.skills .lvt{padding:0 7px;line-height:21px}.skills em{grid-column:3;grid-row:1;text-align:right}.skills b{grid-column:1/-1;grid-row:2;font-size:16px;line-height:1.45}.skills .mt{grid-column:1/-1;grid-row:3;width:100%}
+.bul a{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:10px 11px;align-content:space-between;height:100%;border-left:3px solid var(--ln)}.bul b{grid-column:1/-1;font-size:16px}.bul .mt{align-self:center}
+.ngl.g2 li{padding:34px 11px 10px;font-size:14.5px;line-height:1.7;overflow-x:auto;position:relative}.ngl.g2 li::before{left:10px;top:9px}
+.lvs button{padding:9px 10px 9px 32px}.lvs button::before{left:9px;top:15px}.lvs b{font-size:16px}.lvs span{display:block;font-size:13.5px;line-height:1.6}
+.cald.shelf li{border:1px solid var(--rule);border-radius:3px;padding:7px 11px 9px}.cald.shelf div{display:flex;flex-direction:column}
+.fw li{display:block;padding:8px 11px}.fw b,.fw span{display:block}.fw span{font-size:14px;line-height:1.6}
+.board2 .full{margin-bottom:10px}
+@media(max-width:319px){.shelf,.shelf.wz2,.shelf.fm,.wzs,.exl,.hard,.skills,.ngl.g2,.lvs,.bul{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:960px),(orientation:landscape) and (max-height:560px){.shelf,.shelf.wz2,.shelf.fm,.wzs,.cald.shelf,.tcs.g,.tiles,.tiles.two,.exl,.hard,.skills,.ngl.g2,.bul{grid-template-columns:repeat(auto-fill,minmax(min(48%,230px),1fr))}.shelf.tcs,.board2 .wz2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lvs button{padding-left:40px;align-content:start}.lvs button::before{left:10px;top:12px}
+.shelf>:only-child,.exl>:only-child,.hard>:only-child,.skills>:only-child,.ngl.g2>:only-child,.tiles>:only-child{grid-column:1/-1}
