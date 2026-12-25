@@ -1,6 +1,7 @@
 // 受験計画。設定から課題の列を作り、受験日までの日に割り当てる(画面には依存しない)
 import { UNITS, UNIT, GRADES, EX, WAZA, HARD, MOCKS } from './bank.js';
 import { BOOKS, pages } from './book.js';
+import { DEPT, YEAR } from '../data/univ.js';
 const DAY = 864e5;
 export const STAGE = ['中1', '中2', '中3', '高1', '高2', '高3', '既卒'];
 export const LEVELS = [['基礎から', '教科書の例題で止まることがある'], ['教科書レベル', '例題はわかるが、入試問題は手が出ない'], ['標準レベル', '標準的な問題集なら、だいたい解ける'], ['応用レベル', '模試で得意科目。初見の問題も方針が立つ'], ['難関レベル', '難関校の過去問が半分くらい解ける']];
@@ -31,8 +32,26 @@ export function defaultLearned(stage, now = new Date()) {
   const g = STAGE.indexOf(stage), m = (now.getMonth() + 9) % 12 / 11; // 4月=0, 3月=1
   return UNITS.filter(u => { const s = GRADES.indexOf(u.grade); if (s < g) return true; if (s > g) return false; const L = UNITS.filter(x => x.grade === u.grade); return L.indexOf(u) < Math.floor(L.length * m); }).map(u => u.id);
 }
+/** 共通テストの1日目。1月13日より後(13日をふくむ)の最初の土曜日 */
+export const ctDate = y => { const d = new Date(y, 0, 13); d.setDate(13 + (6 - d.getDay() + 7) % 7); return iso(d); };
+export const targets = c => c.goal === 'univ' ? (c.tg || []).map(i => DEPT[i]).filter(Boolean) : [];
+/** 志望先の試験日。YEAR 年度以外は、その日付から見積もった目安 */
+export const targetDate = (t, y) => { if (!t.date) return null; const [m, d] = t.date.split('-').map(Number); return iso(new Date(y, m - 1, d)); };
+/** 志望先をえらんだときの受験日。過ぎていたら翌年にする */
+export function examOf(t, stage, now = new Date()) { const y = schoolYear(now) + Math.max(0, 5 - STAGE.indexOf(stage)) + 1, f = Y => targetDate(t, Y) || defaultExam('univ', stage, 'u2', now); const d = f(y); return parseDay(d) - now < 3 * DAY ? f(y + 1) : d; }
+/** 志望先から決まる条件。確かめられていない項目があれば、広い方に合わせる */
+export function need(c) {
+  const T = targets(c); if (!T.length) return { T, ct: false, three: false, light: [], ia: false, res: 0 };
+  const ct = T.some(t => t.ct), three = T.some(t => t.scope === '3'), light = []; if (!ct && T.every(t => t.x.includes('s'))) light.push('h-stat'); if (T.every(t => t.x.includes('i') || t.scope === 'ct')) light.push('h-integer');
+  return { T, ct, three, light, ia: !ct && T.every(t => t.scope === 'A'), res: c.res === false || STAGE.indexOf(c.stage) < 4 ? 0 : three ? .3 : T.some(t => t.scope === 'C') || ct ? .08 : 0 };
+}
+/** 共通テストと志望校の試験日を、早い順に */
+export function exams(c) {
+  const N = need(c), y = parseDay(c.exam).getFullYear(), L = N.T.map((t, i) => ({ d: i ? targetDate(t, y) : c.exam, t, main: !i, name: t.full })).filter(x => x.d); if (N.ct) L.push({ d: ctDate(y), ct: true, name: '大学入学共通テスト' });
+  L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); for (const x of L) x.hit = L.some(z => z !== x && z.d === x.d); return { list: L, est: y !== YEAR };
+}
 const KEY_JHS = ['factor', 'root', 'quadeq', 'simul', 'linfn', 'parab', 'similar', 'circle', 'pythag', 'prob2'];
-export const scope = c => UNITS.filter(u => { const j = u.grade.startsWith('中'); if (c.goal === 'hs') return j; if (!j) return true; return STAGE.indexOf(c.stage) < 3 || (c.level <= 1 && KEY_JHS.includes(u.id)); });
+export const scope = c => UNITS.filter(u => { const j = u.grade.startsWith('中'); if (c.goal === 'hs') return j; if (!j) return !(c.tg?.length && u.grade === '数II・B' && need(c).ia); return STAGE.indexOf(c.stage) < 3 || (c.level <= 1 && KEY_JHS.includes(u.id)); });
 const SPD = [1.45, 1.2, 1, .85, .75], MIN = [0, 2, 4, 7, 12], MINJ = [0, 1.5, 3, 5.5, 9], EXM = [0, 3, 5, 7, 10];
 export const PHASE = ['', '基礎を固める', '標準を仕上げる', '応用力をつける', '難関に挑む', '仕上げ・過去問'];
 /** 1回分の長さ T 分をめやすに区切る */
@@ -43,13 +62,14 @@ const chunk = (a, T, w) => { const o = []; let c = [], m = 0; for (const x of a)
  */
 export function tasks(c, q = 1) {
   const top = (TIERS[c.goal].find(t => t.id === c.tier) || TIERS[c.goal][0]).top, learned = new Set(c.learned), sp = SPD[c.level] || 1, out = [], B = Math.max(10, Math.min(40, .8 * Math.min(...[c.wd, c.hol].filter(x => x > 0), 60))), add = t => out.push({ ...t, min: Math.max(5, Math.round(t.min)) });
-  const U = scope(c), sideJ = u => c.goal === 'univ' && u.grade.startsWith('中');
+  const LT = need(c).light, U = scope(c), sideJ = u => c.goal === 'univ' && u.grade.startsWith('中');
   for (const u of U) {
     const known = learned.has(u.id), k = u.id, m = u.grade.startsWith('中') ? MINJ : MIN, P = known ? .55 : 1;
     if (!known) add({ id: 'r:' + k, type: 'read', ph: 1, u: k, min: Math.min(B, 15 * sp) });
     if (!known || c.level <= 2) chunk(EX.filter(e => e.u === u && e.g.lv <= (known && c.level === 2 ? 1 : 2)), B, e => EXM[e.g.lv] * sp * P).forEach((L, i) => add({ id: `x1:${k}:${i}`, type: 'ex', ph: 1, u: k, keys: L.map(e => e.k), min: L.reduce((a, e) => a + EXM[e.g.lv], 0) * sp * P }));
     const book = (b, ph, w) => { const all = pages(b, k), n = Math.ceil(all.length * Math.min(1, w)); if (n > 0) chunk(all.slice(0, n), B, x => m[x.lv] * sp).forEach((L, i) => add({ id: `b${b.id}:${k}:${i}`, type: 'book', ph, u: k, b: b.id, items: L, min: L.reduce((a, x) => a + m[x.lv], 0) * sp })); };
     if (!known || c.level <= 1) book(BOOKS[0], 1, q * (known ? .6 : 1));
+    if (LT.includes(k)) continue; // 志望校の範囲に入っていない単元は基礎だけ
     if (sideJ(u) && top < 9) { book(BOOKS[1], 2, q * .4); continue; }
     if (c.level <= 3 || !known) book(BOOKS[1], 2, q * (c.level === 3 && known ? .5 : 1));
     const w = WAZA.filter(x => x.unit === k); if (w.length) chunk(w, B, () => 5 * sp).forEach((x, i) => add({ id: `w:${k}:${i}`, type: 'waza', ph: 2, u: k, ids: x.map(y => y.id), min: 5 * x.length * sp }));
@@ -66,36 +86,43 @@ function openDay(c, u, now, fin) {
   if (c.pace !== 'school' || c.learned.includes(u.id)) return 0; const g = GRADES.indexOf(u.grade), s = STAGE.indexOf(c.stage); if (g < s) return 0;
   const L = UNITS.filter(x => x.grade === u.grade), i = L.indexOf(u), y = schoolYear(now) + (g - s); return Math.min(+new Date(y, 3 + Math.floor(i / L.length * 10), 8), fin - 28 * DAY);
 }
-export const finalStart = (c, from) => { const e = +parseDay(c.exam), len = e - from; return new Date(Math.max(+from, e - Math.min(70 * DAY, len * .22))); };
+export const finalStart = (c, from) => { const e = +parseDay(c.exam), len = e - from; let s = e - Math.min(70 * DAY, len * .22); if (len > 150 * DAY && need(c).ct) s = Math.min(s, parseDay(ctDate(parseDay(c.exam).getFullYear())) - 28 * DAY); return new Date(Math.max(+from, s)); };
 /** 課題を日に割り当てる。復習に2割を残す */
 export function pack(c, list, from, now0 = from) {
-  const fin = +finalStart(c, mid(parseDay(c.start || iso(from)))), end = +parseDay(c.exam), days = [], rest = list.map(t => ({ ...t, left: t.min, nb: openDay(c, UNIT[t.u], now0, fin) })); let i0 = 0;
+  const fin = +finalStart(c, mid(parseDay(c.start || iso(from)))), end = +parseDay(c.exam), days = [], rest = list.map(t => ({ ...t, left: t.min, nb: openDay(c, UNIT[t.u], now0, fin) })); let i0 = 0; const R = 1 - need(c).res;
   for (let t = +mid(from); t < end; t = +new Date(new Date(t).getFullYear(), new Date(t).getMonth(), new Date(t).getDate() + 1)) {
-    const d = new Date(t), full = cap(c, d); if (!full) continue; const F = t >= fin, day = { d: iso(d), full, items: [], final: F }; let room = full * (F ? .45 : .8);
+    const d = new Date(t), full = cap(c, d); if (!full) continue; const F = t >= fin, day = { d: iso(d), full, items: [], final: F }; let room = full * (F ? .45 : .8) * R;
     while (i0 < rest.length && rest[i0].left <= 0) i0++;
     for (let i = i0; i < rest.length && room > 4; i++) { const x = rest[i]; if (x.left <= 0 || x.nb > t) continue; if (x.min > room && day.items.length) continue; day.items.push(x.id); room -= x.left; x.left = 0; }
     days.push(day);
   }
   return { days, left: rest.filter(x => x.left > 0) };
 }
-const need = l => l.reduce((a, t) => a + t.min, 0);
+const sum = l => l.reduce((a, t) => a + t.min, 0);
 /** 問題量 q を、受験日の仕上げ期間までに終わるように決める */
 export function fit(c, now = new Date()) {
   const ok = q => { const l = tasks(c, q), p = pack(c, l, now), fin = finalStart(c, now); const last = [...p.days].reverse().find(d => d.items.length); return !p.left.length && (!last || parseDay(last.d) <= fin); };
-  if (ok(1)) return { q: 1, over: 0 }; if (!ok(.12)) { const l = tasks(c, .12), p = pack(c, l, now); return { q: .12, over: Math.round(need(p.left)) }; }
+  if (ok(1)) return { q: 1, over: 0 }; if (!ok(.12)) { const l = tasks(c, .12), p = pack(c, l, now); return { q: .12, over: Math.round(sum(p.left)) }; }
   let a = .12, b = 1; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; ok(m) ? a = m : b = m; } return { q: +a.toFixed(3), over: 0 };
 }
 export function make(c, now = new Date()) { const cfg = { ...c, start: iso(now) }, f = fit(cfg, now); return { cfg: { ...cfg, q: f.q }, over: f.over, done: {}, t: Date.now(), made: Date.now() }; }
+/** その週に解く過去問。次の試験に合わせ、共通テストの後は志望校を順に回す */
+function paper(X, from, i) {
+  const id = 'p:' + i, L = X.filter(x => x.d >= from); if (!X.length) return { id, type: 'past', name: '志望校の過去問 1回分', min: 90 };
+  const ct = L.find(x => x.ct), own = L.filter(x => !x.ct); if (!own.length || (ct && (i % 3 || parseDay(ct.d) - parseDay(from) < 14 * DAY))) return { id, type: 'past', name: '共通テストの過去問 数学2科目', min: 140 };
+  const near = own.find(x => parseDay(x.d) - parseDay(from) < 8 * DAY), x = near || own.find(z => z.main && i % 2) || own[i % own.length]; return { id, type: 'past', name: `${x.name} の過去問 1回分`, min: x.t.sec?.min || 90 };
+}
 /** 仕上げ期間の週ごとの課題(模試・過去問) */
 export function finals(c, now = new Date()) {
   const s = finalStart(c, parseDay(c.start)), e = parseDay(c.exam), W = [], top = (TIERS[c.goal].find(t => t.id === c.tier) || {}).top, M = c.goal === 'hs' ? (top >= 3 ? ['hs-std', 'hs-hard'] : ['jhs', 'hs-std']) : top >= 4 ? ['univ', 'iab-adv'] : top === 3 ? ['iab-adv', 'ia', 'iib'] : ['ia', 'iib'];
-  let i = 0; for (let t = +s; t < +e; t += 7 * DAY, i++) { const m = MOCKS.find(x => x.id === M[i % M.length]); W.push({ from: iso(new Date(t)), to: iso(new Date(Math.min(+e - DAY, t + 6 * DAY))), items: [{ id: 'm:' + i, type: 'mock', mock: m.id, name: m.name, min: m.min }, { id: 'p:' + i, type: 'past', name: '志望校の過去問 1回分', min: 90 }] }); } return W;
+  const X = need(c).T.length ? exams(c).list.filter(x => x.ct || x.t.sec || x.t.scope === null) : [];
+  let i = 0; for (let t = +s; t < +e; t += 7 * DAY, i++) { const m = MOCKS.find(x => x.id === M[i % M.length]); W.push({ from: iso(new Date(t)), to: iso(new Date(Math.min(+e - DAY, t + 6 * DAY))), items: [{ id: 'm:' + i, type: 'mock', mock: m.id, name: m.name, min: m.min }, paper(X, iso(new Date(t)), i)] }); } return W;
 }
 /** 残りの課題を今日から割り直して、段階ごとの期間と進み具合を出す */
 export function status(P, now = new Date()) {
-  const c = P.cfg, all = tasks(c, c.q), rest = all.filter(t => !P.done[t.id]), p = pack(c, rest, now), by = Object.fromEntries(all.map(t => [t.id, t])), ph = [1, 2, 3, 4].map(n => { const T = all.filter(t => t.ph === n); if (!T.length) return null; const D = p.days.filter(d => d.items.some(i => by[i].ph === n)); return { n, name: PHASE[n], total: T.length, done: T.filter(t => P.done[t.id]).length, from: D[0]?.d, to: D[D.length - 1]?.d, min: need(T) }; }).filter(Boolean);
+  const c = P.cfg, all = tasks(c, c.q), rest = all.filter(t => !P.done[t.id]), p = pack(c, rest, now), by = Object.fromEntries(all.map(t => [t.id, t])), ph = [1, 2, 3, 4].map(n => { const T = all.filter(t => t.ph === n); if (!T.length) return null; const D = p.days.filter(d => d.items.some(i => by[i].ph === n)); return { n, name: PHASE[n], total: T.length, done: T.filter(t => P.done[t.id]).length, from: D[0]?.d, to: D[D.length - 1]?.d, min: sum(T) }; }).filter(Boolean);
   const fin = finalStart(c, parseDay(c.start)), last = [...p.days].reverse().find(d => d.items.length), slack = last ? Math.round((fin - parseDay(last.d)) / DAY) : Math.round((fin - now) / DAY), days = Math.max(0, Math.ceil((parseDay(c.exam) - mid(now)) / DAY));
-  return { all, by, rest, days: p.days, late: p.left.length ? need(p.left) : 0, slack, ph, fin: iso(fin), toExam: days, pct: all.length ? (all.length - rest.length) / all.length : 1 };
+  return { all, by, rest, days: p.days, late: p.left.length ? sum(p.left) : 0, slack, ph, fin: iso(fin), toExam: days, pct: all.length ? (all.length - rest.length) / all.length : 1 };
 }
 
 /** 課題にふくまれる中身。設定を変えても、済んだ分を引きつぐために使う */

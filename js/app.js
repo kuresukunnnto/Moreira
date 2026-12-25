@@ -229,7 +229,7 @@ addEventListener('hashchange', route);
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
   if (d.bgo || d.bng) return plan.bookClick(d);
-  if (d.pstep || d.pf || d.pl || d.pall || d.pm || d.pck || d.pgo || d.pact) { if (await plan.click(t, main, go) === 'redraw') { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
+  if ((d.pstep || d.puv || d.ptg || d.ptop) || d.pf || d.pl || d.pall || d.pm || d.pck || d.pgo || d.pact) { if (await plan.click(t, main, go) === 'redraw') { const y = scrollY; prev === 'home' ? home() : plan.page(main); scrollTo(0, y); } return; }
   if (d.go) go(d.go); else if (d.start) startUnit(d.start); else if (d.skill) { const { u, g } = GEN[d.skill]; player.start({ title: `${u.name}　${g.name}`, back: prev === 'stats' || /^[wx]-/.test(prev) ? prev : 'u-' + u.id, more: { keys: [d.skill] }, items: [{ k: d.skill, seed: newSeed() }] }); }
   else if (d.grade) { store.setting('grade', d.grade); home(); } else if (d.mock) { const m = MOCKS.find(x => x.id === d.mock); if (await ask(`${m.name}：${m.n}題・${m.min}分。始めますか?`, '始める')) startMock(d.mock); }
   else if (d.cu) { cfg.units.has(d.cu) ? cfg.units.delete(d.cu) : cfg.units.add(d.cu); t.setAttribute('aria-pressed', cfg.units.has(d.cu)); } else if (d.all) { const us = UNITS.filter(u => u.grade === d.all).map(u => u.id), on = us.every(u => cfg.units.has(u)); us.forEach(u => on ? cfg.units.delete(u) : cfg.units.add(u)); $$('[data-cu]').forEach(b => b.setAttribute('aria-pressed', cfg.units.has(b.dataset.cu))); }

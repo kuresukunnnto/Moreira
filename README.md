@@ -29,6 +29,7 @@
 
 - `js/data/` 単元の解説と問題。`plus.js`〜`plus4.js` 追加の型、`guide.js` 例題の指針、`waza1〜3.js` 奥の手、`book.js` 問題集の番号表(`npm run book` で作り直す)、`hard.js` `hard2.js` 難関演習
 - `js/core/` 数式の読み取りと採点(`expr.js`)、問題づくりの道具(`kit.js`)、図(`fig.js`)、記録(`store.js`)、問題集(`book.js`)、受験計画(`plan.js`)
+- `js/data/univ.js` 大学入試のデータ(2027年度)。毎年の要項に合わせて見直す
 - `js/ui/` 演習画面、キーパッド、立体、ホーム画面への追加
 - `labs/` シミュレーターと神奈川形式の模試
 - `sw.js` オフライン用。更新したら `VERSION` を変える
