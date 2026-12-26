@@ -8,6 +8,7 @@ const xi = a => a ? `(x${pm(-a)})` : 'x'; // (x-a)
 import { PLUS2 } from './plus2.js';
 import { PLUS3 } from './plus3.js';
 import { PLUS4 } from './plus4.js';
+import { PLUS5 } from './plus5.js';
 const PLUS1 = [
 /* ---------- 中学 ---------- */
 ['lineq', 'coef', '解から係数を求める', 2, '「解が○」は「代入すると成り立つ」と同じ意味。xに数を入れると、aだけの方程式に変わります。', '求めたaを元の式に戻して、本当にその解になるか確かめる習慣を。', r => { const x = r.nz(-6, 6), a = r.nz(-6, 6), b = r.nz(-9, 9), c = r.nz(2, 6), d = a * x + b - c * x; if (a === c) return null; const l = add('ax', b), rr = add(co(c, 'x'), d); return { q: T`$x$ についての方程式 $${l}=${rr}$ の解が $x=${x}$ であるとき、$a$ の値を求めなさい。`, a, label: 'a =', chk: a * x + b === c * x + d, sol: [T`$x=${x}$ を代入すると $${add(co(x, 'a'), b)}=${c * x + d}$`, T`$${co(x, 'a')}=${c * x + d - b}$ より $a=${a}$`] }; }],
@@ -75,4 +76,4 @@ $$\int_{${lo}}^{${hi}}|${tx(poly([1, -(p + q), p * q]))}|\,dx$$`, a: ans, chk: n
 ['h-stat', 'mean', '標本平均の分布', 2, T`母平均 $m$、母標準偏差 $\sigma$ から $n$ 個とると、標本平均の期待値は $m$、標準偏差は $\dfrac\sigma{\sqrt n}$。`, '標準偏差をnではなく√nで割ること。', r => { const s = r.pick([6, 10, 12, 15, 20, 30]), rn = r.pick([5, 6, 10, 3, 2, 15].filter(x => s % x === 0)), n = rn * rn, m = r.int(4, 16) * 10, se = s / rn, z = r.pick([1, 2, 1.5]), t = r.next() < .5, pz = { 1: .3413, 1.5: .4332, 2: .4772 }[z], v = t ? +(0.5 - pz).toFixed(4) : +(2 * pz).toFixed(4); return { q: T`母平均 $${m}$、母標準偏差 $${s}$ の母集団から、大きさ $${n}$ の標本を無作為に抽出する。標本平均 $\overline X$ の標準偏差と、$${t ? T`P(\overline X\geqq${m + z * se})` : T`P(${m - z * se}\leqq\overline X\leqq${m + z * se})`}$ を求めよ。ただし、$\overline X$ は正規分布に従うとみなし、$P(0\leqq Z\leqq${z})=${pz}$ とする。`, a: [['標準偏差', se], ['確率', v, '', { tol: 1e-4 }]], chk: near(s / Math.sqrt(n), se), sol: [T`標準偏差は $\dfrac{${s}}{\sqrt{${n}}}=${se}$`, T`$Z=\dfrac{\overline X-${m}}{${se}}$ とすると、$${m + z * se}$ は $Z=${z}$ に対応する。`, t ? T`$0.5-${pz}=${v}$` : T`$2\times${pz}=${v}$`] }; }],
 ];
 /** 追加の型すべて */
-export const PLUS = [...PLUS1, ...PLUS2, ...PLUS3, ...PLUS4];
+export const PLUS = [...PLUS1, ...PLUS2, ...PLUS3, ...PLUS4, ...PLUS5];

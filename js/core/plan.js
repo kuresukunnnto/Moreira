@@ -2,6 +2,7 @@
 import { UNITS, UNIT, GRADES, EX, WAZA, HARD, MOCKS } from './bank.js';
 import { BOOKS, pages } from './book.js';
 import { DEPT, YEAR } from '../data/univ.js';
+import { NIJI, NMOCKS } from '../data/niji.js';
 const DAY = 864e5;
 export const STAGE = ['中1', '中2', '中3', '高1', '高2', '高3', '既卒'];
 export const LEVELS = [['基礎から', '教科書の例題で止まることがある'], ['教科書レベル', '例題はわかるが、入試問題は手が出ない'], ['標準レベル', '標準的な問題集なら、だいたい解ける'], ['応用レベル', '模試で得意科目。初見の問題も方針が立つ'], ['難関レベル', '難関校の過去問が半分くらい解ける']];
@@ -58,7 +59,7 @@ export const PHASE = ['', '基礎を固める', '標準を仕上げる', '応用
 const chunk = (a, T, w) => { const o = []; let c = [], m = 0; for (const x of a) { const y = w(x); if (c.length && m + y > T * 1.05) { o.push(c); c = []; m = 0; } c.push(x); m += y; } if (c.length) o.push(c); if (o.length > 1 && m < T * .3) { const l = o.pop(); if (o[o.length - 1].reduce((q, x) => q + w(x), 0) + m <= T * 1.2) o[o.length - 1].push(...l); else o.push(l); } return o; };
 /**
  * 課題の列。q は問題量の割合(0〜1)。
- * {id, type:'read'|'ex'|'book'|'waza'|'hard'|'mock'|'past', ph, u, min, ...}
+ * {id, type:'read'|'ex'|'book'|'waza'|'hard'|'niji'|'mock'|'past', ph, u, min, ...}
  */
 export function tasks(c, q = 1) {
   const top = (TIERS[c.goal].find(t => t.id === c.tier) || TIERS[c.goal][0]).top, learned = new Set(c.learned), sp = SPD[c.level] || 1, out = [], B = Math.max(10, Math.min(40, .8 * Math.min(...[c.wd, c.hol].filter(x => x > 0), 60))), add = t => out.push({ ...t, min: Math.max(5, Math.round(t.min)) });
@@ -75,6 +76,8 @@ export function tasks(c, q = 1) {
     const w = WAZA.filter(x => x.unit === k); if (w.length) chunk(w, B, () => 5 * sp).forEach((x, i) => add({ id: `w:${k}:${i}`, type: 'waza', ph: 2, u: k, ids: x.map(y => y.id), min: 5 * x.length * sp }));
     if (top >= 3) { const L = EX.filter(e => e.u === u && e.g.lv >= 3 && (top >= 4 || e.g.lv === 3)); if (L.length) chunk(L, B, e => EXM[e.g.lv] * sp).forEach((x, i) => add({ id: `x3:${k}:${i}`, type: 'ex', ph: 3, u: k, keys: x.map(e => e.k), min: x.reduce((a, e) => a + EXM[e.g.lv], 0) * sp })); book(BOOKS[2], 3, q); }
     if (top >= 4) { book(BOOKS[3], 4, q); }
+    // 二次型の大問。c.nj は、大問ができたあとに作った計画の印(前からある計画の量は変えない)
+    if (c.nj && top >= 4) for (const p of NIJI.filter(p => p.unit === k)) add({ id: 'n:' + p.id, type: 'niji', ph: 4, u: k, ids: [p.id], min: p.min * 1.5 });
     const H = HARD.filter(h => h.unit === k && (top >= 4 || (top === 3 && h.star === 1))); chunk(H, B, h => h.min * 1.6).forEach((x, i) => add({ id: `h:${k}:${i}`, type: 'hard', ph: top >= 4 ? 4 : 3, u: k, ids: x.map(h => h.id), min: x.reduce((a, h) => a + h.min * 1.6, 0) }));
   }
   return out.sort((a, b) => a.ph - b.ph); // 同じ段階の中では単元の順番のまま
@@ -105,18 +108,20 @@ export function fit(c, now = new Date()) {
   if (ok(1)) return { q: 1, over: 0 }; if (!ok(.12)) { const l = tasks(c, .12), p = pack(c, l, now); return { q: .12, over: Math.round(sum(p.left)) }; }
   let a = .12, b = 1; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; ok(m) ? a = m : b = m; } return { q: +a.toFixed(3), over: 0 };
 }
-export function make(c, now = new Date()) { const cfg = { ...c, start: iso(now) }, f = fit(cfg, now); return { cfg: { ...cfg, q: f.q }, over: f.over, done: {}, t: Date.now(), made: Date.now() }; }
+export function make(c, now = new Date()) { const cfg = { ...c, nj: c.goal === 'univ' ? 1 : 0, start: iso(now) }, f = fit(cfg, now); return { cfg: { ...cfg, q: f.q }, over: f.over, done: {}, t: Date.now(), made: Date.now() }; }
 /** その週に解く過去問。次の試験に合わせ、共通テストの後は志望校を順に回す */
 function paper(X, from, i) {
   const id = 'p:' + i, L = X.filter(x => x.d >= from); if (!X.length) return { id, type: 'past', name: '志望校の過去問 1回分', min: 90 };
   const ct = L.find(x => x.ct), own = L.filter(x => !x.ct); if (!own.length || (ct && (i % 3 || parseDay(ct.d) - parseDay(from) < 14 * DAY))) return { id, type: 'past', name: '共通テストの過去問 数学2科目', min: 140 };
   const near = own.find(x => parseDay(x.d) - parseDay(from) < 8 * DAY), x = near || own.find(z => z.main && i % 2) || own[i % own.length]; return { id, type: 'past', name: `${x.name} の過去問 1回分`, min: x.t.sec?.min || 90 };
 }
+/** 第1志望に形が近い二次型の模試 */
+const nmock = c => { const s = (targets(c)[0]?.full || '') + (c.school || ''); return /一橋/.test(s) ? 'nm-hit' : /京都大|京大/.test(s) ? 'nm-kyodai' : 'nm-todai'; };
 /** 仕上げ期間の週ごとの課題(模試・過去問) */
 export function finals(c, now = new Date()) {
-  const s = finalStart(c, parseDay(c.start)), e = parseDay(c.exam), W = [], top = (TIERS[c.goal].find(t => t.id === c.tier) || {}).top, M = c.goal === 'hs' ? (top >= 3 ? ['hs-std', 'hs-hard'] : ['jhs', 'hs-std']) : top >= 4 ? ['univ', 'iab-adv'] : top === 3 ? ['iab-adv', 'ia', 'iib'] : ['ia', 'iib'];
+  const s = finalStart(c, parseDay(c.start)), e = parseDay(c.exam), W = [], top = (TIERS[c.goal].find(t => t.id === c.tier) || {}).top, M = c.goal === 'hs' ? (top >= 3 ? ['hs-std', 'hs-hard'] : ['jhs', 'hs-std']) : top >= 4 ? [...(c.nj ? [nmock(c)] : []), 'univ', 'iab-adv'] : top === 3 ? ['iab-adv', 'ia', 'iib'] : ['ia', 'iib'];
   const X = need(c).T.length ? exams(c).list.filter(x => x.ct || x.t.sec || x.t.scope === null) : [];
-  let i = 0; for (let t = +s; t < +e; t += 7 * DAY, i++) { const m = MOCKS.find(x => x.id === M[i % M.length]); W.push({ from: iso(new Date(t)), to: iso(new Date(Math.min(+e - DAY, t + 6 * DAY))), items: [{ id: 'm:' + i, type: 'mock', mock: m.id, name: m.name, min: m.min }, paper(X, iso(new Date(t)), i)] }); } return W;
+  let i = 0; for (let t = +s; t < +e; t += 7 * DAY, i++) { const m = [...MOCKS, ...NMOCKS].find(x => x.id === M[i % M.length]); W.push({ from: iso(new Date(t)), to: iso(new Date(Math.min(+e - DAY, t + 6 * DAY))), items: [{ id: 'm:' + i, type: 'mock', mock: m.id, name: m.name, min: m.min }, paper(X, iso(new Date(t)), i)] }); } return W;
 }
 /** 残りの課題を今日から割り直して、段階ごとの期間と進み具合を出す */
 export function status(P, now = new Date()) {

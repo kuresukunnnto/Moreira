@@ -7,10 +7,11 @@ import { BOOKS, pages, item, hardOf, bookCount, TOTAL } from '../core/book.js';
 import * as PL from '../core/plan.js';
 import { ready as weakReady } from '../core/weak.js';
 import { startWeak } from './train.js';
+import { NIJI_BY_ID } from '../data/niji.js';
 import { UNIV, AREAS, DEPTS, DEPT, SCOPE, YEAR, CHECKED } from '../data/univ.js';
 const st = store.state, no3 = n => String(n).padStart(3, '0'), W = '日月火水木金土', yd = s => { const d = PL.parseDay(s), y = d.getFullYear(); return `${y !== new Date().getFullYear() ? y + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日`; }, jd = s => { const d = PL.parseDay(s); return `${d.getMonth() + 1}月${d.getDate()}日(${W[d.getDay()]})`; }, hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? `${Math.round(m % 60)}分` : ''}` : `${Math.round(m)}分`;
 let F = null, edit = false, step = 0; // 入力中の設定
-const TY = { read: '解説', ex: '例題', book: '問題集', waza: '奥の手', hard: '難関演習', mock: '模試', past: '過去問', weak: '弱点' };
+const TY = { read: '解説', ex: '例題', book: '問題集', waza: '奥の手', hard: '難関演習', niji: '二次の記述', mock: '模試', past: '過去問', weak: '弱点' };
 
 /** 課題の見出しと中身 */
 function label(t) {
@@ -20,6 +21,7 @@ function label(t) {
   if (t.type === 'ex') { const n = t.keys.map(k => EXNO[k]); return [u.name, `例題 ${n.map(no3).join('・')}`]; }
   if (t.type === 'book') return [u.name, `問題集「${BOOKS[t.b - 1].name}」${t.items.length}問`];
   if (t.type === 'waza') return [u.name, t.ids.map(i => WAZA_BY_ID[i].name).join('、')];
+  if (t.type === 'niji') return [u.name, t.ids.map(i => NIJI_BY_ID[i].title).join('、')];
   if (t.type === 'hard') return [u.name, t.ids.map(i => HARD_BY_ID[i].title).join('、')];
   return [t.name, t.type === 'past' ? '時間を計って解き、直しまで' : 'アプリの模試'];
 }
@@ -117,7 +119,7 @@ export async function click(t, el, go) {
   if (d.pm) { mo = d.pm; re(); { const b = $('.mo [aria-pressed=true]'); if (b) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft - 60; } return true; }
   if (d.pck) { store.planDone(d.pck, !P.done[d.pck]); return 'redraw'; }
   if (d.pgo?.startsWith('k:')) { startWeak(location.hash.slice(1) || 'home', d.pgo); return true; }
-  if (d.pgo) { const s = PL.status(P), x = s.by[d.pgo] || PL.finals(P.cfg).flatMap(w => w.items).find(i => i.id === d.pgo); if (!x) return true; const back = location.hash.slice(1) || 'home', title = label(x)[0]; if (x.type === 'read') go('u-' + x.u); else if (x.type === 'ex') go('x-' + (x.keys.find(k => store.exMark(k) !== 3) || x.keys[0])); else if (x.type === 'waza') go('w-' + x.ids[0]); else if (x.type === 'mock') go('mock-' + x.mock); else player.start({ title, back, plan: x.id, items: x.type === 'book' ? x.items.map(item) : x.ids.map(i => ({ k: 'hard.' + i, seed: 0 })) }); if (['read', 'ex', 'waza'].includes(x.type)) toast('終わったら、課題の丸を押してください'); return true; }
+  if (d.pgo) { const s = PL.status(P), x = s.by[d.pgo] || PL.finals(P.cfg).flatMap(w => w.items).find(i => i.id === d.pgo); if (!x) return true; const back = location.hash.slice(1) || 'home', title = label(x)[0]; if (x.type === 'read') go('u-' + x.u); else if (x.type === 'ex') go('x-' + (x.keys.find(k => store.exMark(k) !== 3) || x.keys[0])); else if (x.type === 'waza') go('w-' + x.ids[0]); else if (x.type === 'niji') go('n-' + x.ids[0]); else if (x.type === 'mock') go(x.mock.startsWith('nm-') ? x.mock : 'mock-' + x.mock); else player.start({ title, back, plan: x.id, items: x.type === 'book' ? x.items.map(item) : x.ids.map(i => ({ k: 'hard.' + i, seed: 0 })) }); if (['read', 'ex', 'waza', 'niji'].includes(x.type)) toast('終わったら、課題の丸を押してください'); return true; }
   if (d.pact === 'make') { keep(); if (!F.days.length || !F.days.some(x => x % 6 ? F.wd : F.hol)) { toast('勉強する曜日と時間を選んでください'); return true; } if (!(PL.parseDay(F.exam) > Date.now() + 864e5)) { toast('受験日は、あさってより後の日にしてください'); return true; } const { auto, exAuto, q, start, ...c } = F, N = PL.make(c); if (P) PL.carry(P, N); store.setPlan(N); F = null; edit = false; mo = null; step = 0; setTab('p', 'today'); const g = PL.STAGE.indexOf(c.stage); if (!st().settings.grade) store.setting('grade', GRADES[Math.min(g, 4)]); if (location.hash !== '#plan') go('plan'); else re(true); toast('計画ができました'); return true; }
   if (d.pact === 'edit') { edit = true; F = null; step = 0; re(true); return true; } if (d.pact === 'cancel') { edit = false; F = null; step = 0; re(true); return true; }
   if (d.pact === 'del') { if (await ask('計画を消しますか? 解いた記録は残ります。', '消す')) { store.setPlan(null); store.save(); F = null; re(true); } return true; }
