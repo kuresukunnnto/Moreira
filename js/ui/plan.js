@@ -5,6 +5,7 @@ import * as player from './player.js';
 import { UNITS, UNIT, GRADES, EXNO, WAZA_BY_ID, HARD_BY_ID, HARD, LINES, MOCKS } from '../core/bank.js';
 import { BOOKS, pages, item, hardOf, bookCount, TOTAL } from '../core/book.js';
 import * as PL from '../core/plan.js';
+import * as share from '../core/share.js';
 import { ready as weakReady } from '../core/weak.js';
 import { startWeak } from './train.js';
 import { NIJI_BY_ID } from '../data/niji.js';
@@ -35,10 +36,15 @@ function today(s) {
 }
 const weekOf = (P, d = store.today()) => PL.finals(P.cfg).find(w => w.from <= d && d <= w.to);
 
+/** Astrolabe の一括設定を写したことの知らせ */
+function shareNote() {
+  const h = share.news(); if (!h) return ''; const c = st().plan.cfg, d = PL.parseDay(c.exam);
+  return `<div class="shn"><p><b>Astrolabeの設定を入れました</b><br>${esc(c.school || '本番')}(${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日)に合わせて、${h.was ? '計画を直しました。済んだ課題はそのままです。' : `計画をつくりました。学年は「${c.stage}」、学力は「${PL.LEVELS[c.level][0]}」にしてあります。ちがうときは、計画の「設定」で直してください。`}</p><div class="row"><button class="btn" data-pact="shok">閉じる</button><button class="btn" data-pact="shun">もとに戻す</button></div></div>`;
+}
 export function homeCard() {
   const P = st().plan; if (!P) return `<section class="plc"><a class="plno" href="#plan"><b>受験計画をつくる</b><span>志望校と受験日から逆算して、毎日やることを決めます</span>${icon('right')}</a></section>`;
   const s = PL.status(P), T = today(s), k = T.filter(t => !P.done[t.id]);
-  return `<section class="plc"><h2>きょうの課題<small>${T.length ? `${T.length - k.length}/${T.length}　残り約${hm(k.reduce((a, t) => a + t.min, 0))}` : ''}</small><a href="#plan">${esc(P.cfg.school || TIERNAME(P.cfg))} あと${s.toExam}日</a></h2>${k.length ? `<ul class="shelf tcs">${k.slice(0, 4).map(t => tcard(t, false)).join('')}</ul>` : `<p>${T.length ? 'きょうの分は終わりです。よくがんばりました。' : 'きょうは新しい課題がない日です。復習にあてましょう。'}</p>`}</section>`;
+  return `<section class="plc"><h2>きょうの課題<small>${T.length ? `${T.length - k.length}/${T.length}　残り約${hm(k.reduce((a, t) => a + t.min, 0))}` : ''}</small><a href="#plan">${esc(P.cfg.school || TIERNAME(P.cfg))} あと${s.toExam}日</a></h2>${shareNote()}${k.length ? `<ul class="shelf tcs">${k.slice(0, 4).map(t => tcard(t, false)).join('')}</ul>` : `<p>${T.length ? 'きょうの分は終わりです。よくがんばりました。' : 'きょうは新しい課題がない日です。復習にあてましょう。'}</p>`}</section>`;
 }
 const TIERNAME = c => PL.TIERS[c.goal].find(t => t.id === c.tier)?.name || '受験';
 
@@ -93,7 +99,7 @@ function board(el) {
   const due = store.dueSkills().length + store.wrongList().length, msg = s.late ? `いまの時間では${hm(s.late)}ぶんの課題が入り切りません。1日の時間を増やすか、学校の難しさを見直しましょう。` : s.slack < 0 && c.q <= .13 ? `受験日までの時間が少ないので、いちばん大事な型だけにしぼりました。それでも仕上げ期間に${-s.slack}日ほど食い込みます。1日の時間を少し増やせると安心です。` : s.slack < 0 ? `予定より${-s.slack}日おくれています。きょうから組み直した計画を表示しています。` : c.q < .3 ? `時間が限られているので、大事な型にしぼった計画です。余裕があれば、単元ページから問題を足してください。` : s.slack > 21 ? `新しい課題は${s.slack}日の余裕をもって一巡します。空いた日は、×と△の例題と、まちがえた問題の2周目に使いましょう。` : `予定どおりです。仕上げ期間まで${s.slack}日の余裕があります。`;
   const months = {}; s.days.forEach(d => { const m = d.d.slice(0, 7); (months[m] ||= []).push(d); }); const M = Object.keys(months); if (!M.includes(mo)) mo = M[0];
   const total = s.ph.reduce((a, p) => a + p.min, 0) || 1;
-  let tb = tabOf('p', 'today'); if (tb === 'goal' && c.goal !== 'univ') tb = 'today'; const ctd = c.goal === 'univ' && PL.need(c).ct ? PL.ctDate(PL.parseDay(c.exam).getFullYear()) : null; const body = {
+  let tb = tabOf('p', 'today'); if (tb === 'goal' && c.goal !== 'univ') tb = 'today'; const ctd = c.goal === 'univ' && PL.need(c).ct ? PL.ctOf(c) : null; const body = {
     today: () => `${T.length ? `<ul class="tcs g">${T.map(t => tcard(t, P.done[t.id])).join('')}</ul>` : '<p class="empty">きょうは新しい課題がない日です。復習にあてましょう。</p>'}<div class="row">${T.every(t => P.done[t.id]) && s.rest.length ? '<button class="btn" data-pact="more">もう1つ進める</button>' : ''}<button class="btn" data-act="review" ${due ? '' : 'disabled'}>復習 ${due}件</button></div>${nowW ? `<section><h2>今週の仕上げ</h2><ul class="tcs g">${nowW.items.map(t => tcard(t, P.done[t.id])).join('')}</ul></section>` : ''}`,
     road: () => `<section><h2>受験日までの道のり</h2><ol class="road">${s.ph.map(p => `<li class="${p.done === p.total ? 'fin' : ''}" style="--g:${.6 + 2.4 * p.min / total}"><i></i><div><b>${p.name}</b><span>${p.done === p.total ? '完了' : p.from ? `${yd(p.from)}〜${yd(p.to)}` : '未定'}　約${Math.round(p.min / 60)}時間</span><span class="mt"><i style="width:${p.done / p.total * 100}%"></i></span></div><em>${p.done}/${p.total}</em></li>`).join('')}<li style="--g:.8"><i></i><div><b>${PL.PHASE[5]}</b><span>${yd(s.fin)}〜受験日　模試と過去問を毎週1回ずつ</span></div><em>${wk.length}週</em></li></ol>
       <p class="lead">この計画でふれる量：例題${nx}、問題集${n}問${nh ? `、難関演習${nh}問` : ''}。段階は少しずつ重なりながら進みます。</p></section>`,
@@ -103,7 +109,7 @@ function board(el) {
     about: () => `<section><h2>この計画について</h2><ul class="ngl"><li>課題を終えると残りを自動で組み直します。休んだ日があっても、そのまま続けて大丈夫です。</li><li>毎日の時間の2割は、忘れたころに出てくる復習のために空けてあります。</li>${c.goal === 'univ' && !c.tg?.length ? '<li>数学IIIと、数学Cのうち複素数平面・平面上の曲線は、このアプリにありません。出題する学部を受ける場合は、その分の時間を別にとってください。</li>' : ''}<li>時間と難しさの分類は目安です。合格を約束するものではないので、過去問の出来で量を見直してください。</li></ul>
       <div class="row"><button class="btn" data-pact="edit">設定を変える</button><button class="btn" data-pact="del">計画を消す</button></div></section>`,
   };
-  el.innerHTML = `<div class="hero slim ph2"><div class="wrap"><div class="brand"><button class="ib" data-go="home" aria-label="ホームへ">${icon('back')}</button><b>${esc(c.school || tier)}</b></div><div class="pdr"><p class="pdays"><b>${s.toExam}</b>日</p><p class="psub">${yd(c.exam)}まで${ctd && ctd > store.today() && ctd < c.exam ? `<br>共通テストまで ${Math.ceil((PL.parseDay(ctd) - PL.parseDay(store.today())) / 864e5)}日` : ''}<br>達成度 ${Math.round(s.pct * 100)}%</p></div><div class="pbar2"><i style="width:${s.pct * 100}%"></i></div></div></div>${tabs('p', [['today', 'きょう'], ['road', '道のり'], ['cal', '予定'], ...(c.goal === 'univ' ? [['goal', '志望校']] : []), ['about', '設定']], tb)}<div class="wrap pb"><p class="pmsg ${s.late || s.slack < 0 ? 'ng' : ''}">${msg}</p>${body[tb]()}</div>`;
+  el.innerHTML = `<div class="hero slim ph2"><div class="wrap"><div class="brand"><button class="ib" data-go="home" aria-label="ホームへ">${icon('back')}</button><b>${esc(c.school || tier)}</b></div><div class="pdr"><p class="pdays"><b>${s.toExam}</b>日</p><p class="psub">${yd(c.exam)}まで${ctd && ctd > store.today() && ctd < c.exam ? `<br>共通テストまで ${Math.ceil((PL.parseDay(ctd) - PL.parseDay(store.today())) / 864e5)}日` : ''}<br>達成度 ${Math.round(s.pct * 100)}%</p></div><div class="pbar2"><i style="width:${s.pct * 100}%"></i></div></div></div>${tabs('p', [['today', 'きょう'], ['road', '道のり'], ['cal', '予定'], ...(c.goal === 'univ' ? [['goal', '志望校']] : []), ['about', '設定']], tb)}<div class="wrap pb">${shareNote()}<p class="pmsg ${s.late || s.slack < 0 ? 'ng' : ''}">${msg}</p>${body[tb]()}</div>`;
 }
 export function page(el) { if (!st().plan || edit) form(el); else board(el); }
 
@@ -121,6 +127,7 @@ export async function click(t, el, go) {
   if (d.pgo?.startsWith('k:')) { startWeak(location.hash.slice(1) || 'home', d.pgo); return true; }
   if (d.pgo) { const s = PL.status(P), x = s.by[d.pgo] || PL.finals(P.cfg).flatMap(w => w.items).find(i => i.id === d.pgo); if (!x) return true; const back = location.hash.slice(1) || 'home', title = label(x)[0]; if (x.type === 'read') go('u-' + x.u); else if (x.type === 'ex') go('x-' + (x.keys.find(k => store.exMark(k) !== 3) || x.keys[0])); else if (x.type === 'waza') go('w-' + x.ids[0]); else if (x.type === 'niji') go('n-' + x.ids[0]); else if (x.type === 'mock') go(/^[nk]m-/.test(x.mock) ? x.mock : 'mock-' + x.mock); else player.start({ title, back, plan: x.id, items: x.type === 'book' ? x.items.map(item) : x.ids.map(i => ({ k: 'hard.' + i, seed: 0 })) }); if (['read', 'ex', 'waza', 'niji'].includes(x.type)) toast('終わったら、課題の丸を押してください'); return true; }
   if (d.pact === 'make') { keep(); if (!F.days.length || !F.days.some(x => x % 6 ? F.wd : F.hol)) { toast('勉強する曜日と時間を選んでください'); return true; } if (!(PL.parseDay(F.exam) > Date.now() + 864e5)) { toast('受験日は、あさってより後の日にしてください'); return true; } const { auto, exAuto, q, start, ...c } = F, N = PL.make(c); if (P) PL.carry(P, N); store.setPlan(N); F = null; edit = false; mo = null; step = 0; setTab('p', 'today'); const g = PL.STAGE.indexOf(c.stage); if (!st().settings.grade) store.setting('grade', GRADES[Math.min(g, 4)]); if (location.hash !== '#plan') go('plan'); else re(true); toast('計画ができました'); return true; }
+  if (d.pact === 'shok' || d.pact === 'shun') { d.pact === 'shok' ? share.close() : share.undo(); return 'redraw'; }
   if (d.pact === 'edit') { edit = true; F = null; step = 0; re(true); return true; } if (d.pact === 'cancel') { edit = false; F = null; step = 0; re(true); return true; }
   if (d.pact === 'del') { if (await ask('計画を消しますか? 解いた記録は残ります。', '消す')) { store.setPlan(null); store.save(); F = null; re(true); } return true; }
   if (d.pact === 'more') { const s = PL.status(P), n = s.days.flatMap(x => x.items)[0]; if (n) { P.today.ids = [...P.today.ids, n]; store.setPlan(P); re(); } return true; }
