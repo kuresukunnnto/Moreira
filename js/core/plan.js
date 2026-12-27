@@ -36,20 +36,22 @@ export function defaultLearned(stage, now = new Date()) {
 }
 /** 共通テストの1日目。1月13日より後(13日をふくむ)の最初の土曜日 */
 export const ctDate = y => { const d = new Date(y, 0, 13); d.setDate(13 + (6 - d.getDay() + 7) % 7); return iso(d); };
+/** その計画の共通テストの日。Astrolabe で決めた日(ctd)が本番と同じ年なら、それを使う */
+export const ctOf = c => { const y = parseDay(c.exam).getFullYear(); return c.ctd && +c.ctd.slice(0, 4) === y ? c.ctd : ctDate(y); };
 export const targets = c => c.goal === 'univ' ? (c.tg || []).map(i => DEPT[i]).filter(Boolean) : [];
 /** 志望先の試験日。YEAR 年度以外は、その日付から見積もった目安 */
 export const targetDate = (t, y) => { if (!t.date) return null; const [m, d] = t.date.split('-').map(Number); return iso(new Date(y, m - 1, d)); };
 /** 志望先をえらんだときの受験日。過ぎていたら翌年にする */
 export function examOf(t, stage, now = new Date()) { const y = schoolYear(now) + Math.max(0, 5 - STAGE.indexOf(stage)) + 1, f = Y => targetDate(t, Y) || defaultExam('univ', stage, 'u2', now); const d = f(y); return parseDay(d) - now < 3 * DAY ? f(y + 1) : d; }
-/** 志望先から決まる条件。確かめられていない項目があれば、広い方に合わせる */
+/** 志望先から決まる条件。確かめられていない項目があれば、広い方に合わせる。c.ctu は、志望先を一覧から選んでいなくても共通テストを受ける印 */
 export function need(c) {
-  const T = targets(c); if (!T.length) return { T, ct: false, three: false, light: [], ia: false, res: 0 };
+  const T = targets(c); if (!T.length) return { T, ct: !!c.ctu, three: false, light: [], ia: false, res: 0 };
   const ct = T.some(t => t.ct), three = T.some(t => t.scope === '3'), light = []; if (!ct && T.every(t => t.x.includes('s'))) light.push('h-stat'); if (!ct && T.every(t => ['B', 'A'].includes(t.scope))) light.push('h-vec', 'h-vecs'); if (T.every(t => t.x.includes('i') || t.scope === 'ct')) light.push('h-integer');
   return { T, ct, three, light, ia: !ct && T.every(t => t.scope === 'A'), res: c.res === false || STAGE.indexOf(c.stage) < 4 ? 0 : three ? .3 : 0 };
 }
 /** 共通テストと志望校の試験日を、早い順に */
 export function exams(c) {
-  const N = need(c), y = parseDay(c.exam).getFullYear(), L = N.T.map((t, i) => ({ d: i ? targetDate(t, y) : c.exam, t, main: !i, name: t.full })).filter(x => x.d); if (N.ct) L.push({ d: ctDate(y), ct: true, name: '大学入学共通テスト' });
+  const N = need(c), y = parseDay(c.exam).getFullYear(), L = N.T.map((t, i) => ({ d: i ? targetDate(t, y) : c.exam, t, main: !i, name: t.full })).filter(x => x.d); if (N.ct) L.push({ d: ctOf(c), ct: true, name: '大学入学共通テスト' });
   L.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0); for (const x of L) x.hit = L.some(z => z !== x && z.d === x.d); return { list: L, est: y !== YEAR };
 }
 const KEY_JHS = ['factor', 'root', 'quadeq', 'simul', 'linfn', 'parab', 'similar', 'circle', 'pythag', 'prob2'];
@@ -90,7 +92,7 @@ function openDay(c, u, now, fin) {
   if (c.pace !== 'school' || c.learned.includes(u.id)) return 0; const g = GRADES.indexOf(u.grade), s = STAGE.indexOf(c.stage); if (g < s) return 0;
   const L = UNITS.filter(x => x.grade === u.grade), i = L.indexOf(u), y = schoolYear(now) + (g - s); return Math.min(+new Date(y, 3 + Math.floor(i / L.length * 10), 8), fin - 28 * DAY);
 }
-export const finalStart = (c, from) => { const e = +parseDay(c.exam), len = e - from; let s = e - Math.min(70 * DAY, len * .22); if (len > 150 * DAY && need(c).ct) s = Math.min(s, parseDay(ctDate(parseDay(c.exam).getFullYear())) - 28 * DAY); return new Date(Math.max(+from, s)); };
+export const finalStart = (c, from) => { const e = +parseDay(c.exam), len = e - from; let s = e - Math.min(70 * DAY, len * .22); if (len > 150 * DAY && need(c).ct) s = Math.min(s, parseDay(ctOf(c)) - 28 * DAY); return new Date(Math.max(+from, s)); };
 /** 課題を日に割り当てる。復習に2割を残す */
 export function pack(c, list, from, now0 = from) {
   const fin = +finalStart(c, mid(parseDay(c.start || iso(from)))), end = +parseDay(c.exam), days = [], rest = list.map(t => ({ ...t, left: t.min, nb: openDay(c, UNIT[t.u], now0, fin) })); let i0 = 0; const R = 1 - need(c).res;
@@ -125,7 +127,7 @@ const usesCt = c => !!c.kt && (need(c).ct || (!targets(c).length && c.tier === '
 export function finals(c, now = new Date()) {
   const s = finalStart(c, parseDay(c.start)), e = parseDay(c.exam), W = [], top = (TIERS[c.goal].find(t => t.id === c.tier) || {}).top, M = c.goal === 'hs' ? (top >= 3 ? ['hs-std', 'hs-hard'] : ['jhs', 'hs-std']) : top >= 4 ? [...(c.nj ? [nmock(c)] : []), 'univ', 'iab-adv'] : top === 3 ? ['iab-adv', 'ia', 'iib'] : ['ia', 'iib'];
   const X = need(c).T.length ? exams(c).list.filter(x => x.ct || x.t.sec || x.t.scope === null) : [];
-  const ctd = usesCt(c) ? (need(c).ct ? ctDate(e.getFullYear()) : c.exam) : '';
+  const ctd = usesCt(c) ? (need(c).ct ? ctOf(c) : c.exam) : '';
   let i = 0, j = 0; for (let t = +s; t < +e; t += 7 * DAY, i++) { const ct = iso(new Date(t + 3 * DAY)) < ctd && i < CTM.length, m = ct ? CTM[i] : [...MOCKS, ...NMOCKS].find(x => x.id === M[j % M.length]); if (!ct) j++; W.push({ from: iso(new Date(t)), to: iso(new Date(Math.min(+e - DAY, t + 6 * DAY))), items: [{ id: 'm:' + i, type: 'mock', mock: m.id, name: m.name, min: m.min }, paper(X, iso(new Date(t)), i)] }); } return W;
 }
 /** 残りの課題を今日から割り直して、段階ごとの期間と進み具合を出す */

@@ -7,6 +7,7 @@ import { compile, tx, parse, evalC } from './core/expr.js';
 import { mountSolid } from './ui/solid.js';
 import * as train from './ui/train.js';
 import * as plan from './ui/plan.js';
+import { pull } from './core/share.js';
 import * as niji from './ui/niji.js';
 import * as kyotsu from './ui/kyotsu.js';
 import { TOTAL, BOOKS } from './core/book.js';
@@ -261,5 +262,8 @@ document.addEventListener('change', e => { niji.change(e); if (e.target.dataset?
 document.addEventListener('input', e => { plan.input(e); const i = e.target.id; if (i === 'ce') gcalc(); else if (i === 'pf') pfac(); else if (i === 'fq') $('#fl').innerHTML = formulas(e.target.value.trim()); });
 onInstallChange(() => { if (prev === 'app') appPage(); else if (prev === 'home') home(); });
 store.onSync(() => { theme(); if (prev !== 'play' && !/^(lab|n)-/.test(prev) && !['graph', 'cards', 'search', 'plan', 'nmock'].includes(prev)) route(); });
-theme(); route(); store.connect();
+// Astrolabe の一括設定が変わっていたら、計画に写す。ほかの画面で変えてもどってきたときも同じ
+const shared = () => { if (pull() && (prev === 'home' || (prev === 'plan' && !$('#pschool')))) route(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) shared(); }); addEventListener('storage', e => { if (e.key === 'astrolabe-share-v1') shared(); });
+pull(); theme(); route(); store.connect();
 if ('serviceWorker' in navigator && !window.claude && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* オフライン機能なしで続行 */ });

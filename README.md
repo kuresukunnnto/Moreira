@@ -45,3 +45,5 @@
 `npm test` で、採点エンジン、全種類の問題(種を変えて多数生成)、難関演習、二次型の大問と共テ型の大問(配点の合計と答えの検算)を検査します。問題は、解答とは別の計算(総当たりや数値計算)で答え合わせをしています。
 
 解説・問題・図はすべてこのアプリのために書いたオリジナルです。数式の表示に [KaTeX](https://katex.org/)(MIT License)を使っています。
+
+[Astrolabe](https://github.com/kuresukunnnto/astrolabe) の一括設定(志望校・試験日・共通テストの日・科目)は、共通のキー `astrolabe-share-v1` を `js/core/share.js` が読んで、計画に写します。このアプリからそのキーには書きません。形は Astrolabe の README にあります。
