@@ -217,14 +217,14 @@ function q1e(){const ps=[2,3,5,6,7,10,11];for(;;){const p=pick(ps),k=R(1,4),m=R(
 
 /* ===== 問2 小問 ===== */
 function q2a(){if(rnd()<.5){for(;;){const p=pick([2,3,4,5]),qq=pick([2,3,4,5]);if(p===qq)continue;const s=R(-3,4),t=R(-4,3),x0=p*s,y0=qq*t,a=R(1,5),b=pick([-5,-4,-3,-2,2,3,4,5]),c=a*x0+b*y0,r=s-t;
-    if(x0===0&&y0===0)continue;const xs=V('x'),ys=V('y');
+    if(x0===0&&y0===0||a*p+b*qq===0)continue;const xs=V('x'),ys=V('y');
     const cand=uniq([[x0,y0],[x0+p,y0-qq],[x0-p,y0+qq*2],[y0,x0],[-x0,y0],[x0,-y0],[x0+qq,y0+p]]).slice(0,4);if(cand.length<4)continue;
     const srt=cand.map((x,i)=>({x,i})).sort((A,B)=>A.x[0]-B.x[0]||A.x[1]-B.x[1]);
     const sys=`<span class="sys"><span>${lin([[a,xs],[b,ys]])}＝${num(c)}</span><span>${fr(1,p)}${xs}${MI}${fr(1,qq)}${ys}＝${num(r)}</span></span>`;
     return{q:`連立方程式 ${sys} を解きなさい。`,ans:{t:'c',opts:srt.map(t=>`${xs}＝${num(t.x[0])}，${ys}＝${num(t.x[1])}`),k:srt.findIndex(t=>t.i===0),wide:1},
       exp:[`下の式を ${p*qq} 倍して分数をなくす：${lin([[qq,xs],[-p,ys]])}＝${num(r*p*qq)}`,`加減法で解くと ${xs}＝${num(x0)}，${ys}＝${num(y0)}`,'求めた値をもとの2式に代入して確かめよう。'],tool:'calc'}}}
   for(;;){const h=R(1,6),r=R(-6,9),s=R(-6,9);if(r===s||r===0||s===0)continue;const B=-(r+s),C=r*s;const xs=V('x');
-    const f=(a,b)=>`(${xs}${a>0?MI+a:a<0?'+'+(-a):''})(${xs}${b>0?MI+b:b<0?'+'+(-b):''})`;
+    const g=a=>a===0?xs:`(${xs}${a>0?MI+a:'+'+(-a)})`,f=(a,b)=>a===0&&b===0?`${xs}<sup>2</sup>`:b===0?g(b)+g(a):g(a)+g(b);
     const cand=uniq([[h+r,h+s].sort((a,b)=>b-a),[h-r,h-s].sort((a,b)=>b-a),[h+r,h-s].sort((a,b)=>b-a),[h-r,h+s].sort((a,b)=>b-a),[r,s].sort((a,b)=>b-a)]).slice(0,4);if(cand.length<4)continue;
     const srt=cand.map((x,i)=>({x,i})).sort((A,B)=>B.x[0]-A.x[0]||B.x[1]-A.x[1]);
     return{q:`(${xs}${MI}${h})<sup>2</sup>${term(B,`(${xs}${MI}${h})`,false)}${term(C,'',false)} を因数分解しなさい。`,ans:{t:'c',opts:srt.map(t=>f(...t.x)),k:srt.findIndex(t=>t.i===0)},
@@ -415,7 +415,7 @@ function q6(){if(rnd()<.5){for(;;){const d=pick([6,8,10,12]),h=R(4,10),e=R(2,d-2
       scene:{kind:'prism',half,hb,H,zG:zG.v},
       parts:[{label:'(ア)',q:'この三角柱の表面積として正しいものを次の1〜6の中から1つ選びなさい。',ans:{t:'c',opts:cand.map(x=>`${x} cm<sup>2</sup>`),k:cand.indexOf(cor)},pts:5,exp:[`ACの中点をMとすると BM⊥AC，BM＝√(${side}<sup>2</sup>${MI}${half}<sup>2</sup>)＝${hb}`,`底面積 ${2*half}×${hb}÷2＝${half*hb} が2つで ${2*half*hb}`,`側面積 ＝ (底面の周 ${2*side+2*half})×${H}＝${(2*side+2*half)*H}`,`表面積 ${cor} cm<sup>2</sup>`],tool:'space'},
         {label:'(イ)',q:`この三角柱において，点Gから3点D，F，Hを通る平面に引いた垂線と，3点D，F，Hを通る平面との交点をIとする。このときの，線分GIの長さは {{M}} cm である。`,ans:{t:'m',spec:mQ(GI)},pts:6,
-          exp:[`DFの中点をN，ACの中点をMとする。面DFHは面BEMN（長方形BENM の面）に垂直なので，GIはこの長方形の中で，Gから線分HNにひいた垂線になる`,`長方形BENMで BM＝${hb}，BE＝${H}。HはBEの中点，NはMの真上（EN∥BM）`,`HN＝√(${hb}<sup>2</sup>+${H2}<sup>2</sup>)＝${Lh}`,`BG＝${fq(zG)} なので GH＝${fq(GH)}`,`△GIH∽△NEH より GI：NE＝GH：HN，GI＝${fq(GH)}×${hb}÷${Lh}＝${fq(GI)} cm`],tool:'space'}]}}}
+          exp:[`DFの中点をN，ACの中点をMとする。平面DFHは長方形BENMをふくむ平面に垂直なので，GIはこの長方形の中で，Gから線分HNにひいた垂線になる`,`長方形BENMで BM＝${hb}，BE＝${H}。HはBEの中点，NはMの真上（EN∥BM）`,`HN＝√(${hb}<sup>2</sup>+${H2}<sup>2</sup>)＝${Lh}`,`BG＝${fq(zG)} なので GH＝${fq(GH)}`,`△GIH∽△NEH より GI：NE＝GH：HN，GI＝${fq(GH)}×${hb}÷${Lh}＝${fq(GI)} cm`],tool:'space'}]}}}
 
 /* ===== 1セット組み立て ===== */
 const KANA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'.split('');
@@ -483,9 +483,9 @@ function q3stat2(){const ctx=pick([['ある中学校の3年生40人の，1週間
     const st=[];const tf=()=>rnd()<.5;
     {const t=tf(),c=t?medC:medC+pick([1,-1]);st.push([`中央値は ${2*c}${u}以上 ${2*c+2}${u}未満の階級にふくまれる。`,t&&c===medC||c===medC])}
     {const t=tf(),c=t?modeC:modeC+pick([1,-1]);st.push([`最頻値は ${2*c+1}${u}である。`,c===modeC])}
-    {const t=tf(),p=t?Math.floor(pct/5)*5:Math.floor(pct/5)*5+10;st.push([`${thr}${u}以上の生徒の人数は，全体の ${p}% 以上である。`,pct>=p])}
+    {const t=tf(),p=t?Math.floor(pct/5)*5:Math.floor(pct/5)*5+10;if(p<5||p>95)continue;st.push([`${thr}${u}以上の生徒の人数は，全体の ${p}% 以上である。`,pct>=p])}
     {const t=tf(),c=t?q1C:q1C+pick([1,-1]);st.push([`第1四分位数は ${2*c}${u}以上 ${2*c+2}${u}未満の階級にふくまれる。`,c===q1C])}
-    if(st.some(s=>s[1]===undefined))continue;const rom=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'];const corr=st.map((s,i)=>s[1]?i:-1).filter(i=>i>=0);if(corr.length<1||corr.length>3)continue;
+    if(st.some(s=>s[1]===undefined||/-\d|2[0-2](時間|回|冊)(以上|である)/.test(s[0])))continue;const rom=['Ⅰ','Ⅱ','Ⅲ','Ⅳ'];const corr=st.map((s,i)=>s[1]?i:-1).filter(i=>i>=0);if(corr.length<1||corr.length>3)continue;
     const subsets=[];for(let m=1;m<16;m++){const s=[0,1,2,3].filter(i=>m>>i&1);if(s.length<=3)subsets.push(s)}const key=s=>s.join();
     const others=shuffle(subsets.filter(s=>key(s)!==key(corr))).slice(0,5);const opts=[corr,...others].sort((a,b)=>a.length-b.length||key(a).localeCompare(key(b)));
     return{ctx:`次のヒストグラムは，${ctx[0]}を表したものである。なお，階級はいずれも，0${u}以上2${u}未満，2${u}以上4${u}未満などのように，階級の幅を2${u}にとって分けている。このヒストグラムから読み取れることとして正しいものを次のⅠ〜Ⅳの中からすべて選ぶとき，その組み合わせとして最も適するものを，あとの1〜6の中から1つ選び，その番号を答えなさい。<div class="memo">${st.map((s,i)=>`${rom[i]}　${s[0]}`).join('<br>')}</div>`,
