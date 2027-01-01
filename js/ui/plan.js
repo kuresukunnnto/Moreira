@@ -12,13 +12,13 @@ import { NIJI_BY_ID } from '../data/niji.js';
 import { UNIV, AREAS, DEPTS, DEPT, SCOPE, YEAR, CHECKED } from '../data/univ.js';
 const st = store.state, no3 = n => String(n).padStart(3, '0'), W = '日月火水木金土', yd = s => { const d = PL.parseDay(s), y = d.getFullYear(); return `${y !== new Date().getFullYear() ? y + '年' : ''}${d.getMonth() + 1}月${d.getDate()}日`; }, jd = s => { const d = PL.parseDay(s); return `${d.getMonth() + 1}月${d.getDate()}日(${W[d.getDay()]})`; }, hm = m => m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? `${Math.round(m % 60)}分` : ''}` : `${Math.round(m)}分`;
 let F = null, edit = false, step = 0; // 入力中の設定
-const TY = { read: '解説', ex: '例題', book: '問題集', waza: '奥の手', hard: '難関演習', niji: '二次の記述', mock: '模試', past: '過去問', weak: '弱点' };
+const TY = { read: '学ぶ', ex: '例題', book: '問題集', waza: '奥の手', hard: '難関演習', niji: '二次の記述', mock: '模試', past: '過去問', weak: '弱点' };
 
 /** 課題の見出しと中身 */
 function label(t) {
   const u = t.u && UNIT[t.u];
   if (t.type === 'weak') return ['弱点つぶし', 'まちがえ方から選んだ問題'];
-  if (t.type === 'read') return [u.name, 'ポイントと公式を読む'];
+  if (t.type === 'read') return [u.name, 'はじめから読んで、ポイントをつかむ'];
   if (t.type === 'ex') { const n = t.keys.map(k => EXNO[k]); return [u.name, `例題 ${n.map(no3).join('・')}`]; }
   if (t.type === 'book') return [u.name, `問題集「${BOOKS[t.b - 1].name}」${t.items.length}問`];
   if (t.type === 'waza') return [u.name, t.ids.map(i => WAZA_BY_ID[i].name).join('、')];

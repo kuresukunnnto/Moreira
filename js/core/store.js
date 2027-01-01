@@ -2,7 +2,7 @@
 const KEY = 'moreira-v1', SKEY = 'moreira-session';
 const DAY = 86400000, GAP = [0, 1, 3, 7, 14, 30, 60];
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const fresh = () => ({ v: 1, skills: {}, hard: {}, wrong: {}, fav: {}, cards: {}, ex: {}, bk: {}, prf: {}, nj: {}, kt: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 10, theme: '', grade: '', t: 0 }, last: null });
+const fresh = () => ({ v: 1, skills: {}, hard: {}, wrong: {}, fav: {}, cards: {}, ex: {}, bk: {}, prf: {}, nj: {}, kt: {}, ls: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 10, theme: '', grade: '', t: 0 }, last: null });
 let S = fresh();
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) S = { ...fresh(), ...j, settings: { ...fresh().settings, ...j.settings } }; if (S.settings.grade === '数II・B') S.settings.grade = '数II・B・C'; } catch { /* 保存が使えない環境でも動く */ }
 export const state = () => S;
@@ -36,6 +36,8 @@ export const bkMark = (k, j) => S.bk[k]?.[j] || 0;
 export function miss(k, c, id) { const L = S.miss ||= [], x = L.find(m => m.id === id); if (x) x.c = c; else L.push({ t: Date.now(), k, c, id }); S.miss = L.slice(-200); save(); }
 /** 証明・記述の練習の結果 1=1回で正解 .5=見直して正解 0=答えを見た */
 export const proof = (id, s) => { const p = S.prf ||= {}, o = p[id]; p[id] = { s: Math.max(o?.s ?? 0, s), t: Date.now() }; const d = S.days[today()] ||= { n: 0, ok: 0, sec: 0 }; d.n++; if (s >= 1) d.ok++; save(); };
+/** はじめから学ぶの1回分。ok は確認問題で1回めに正解した数。読み終えた数も、その日の学習に数える */
+export function learn(id, ok, n) { const L = S.ls ||= {}, o = L[id]; L[id] = { ok: Math.max(o?.ok ?? 0, ok), n, c: (o?.c || 0) + 1, t: Date.now() }; if (!o || today(new Date(o.t)) !== today()) { const d = S.days[today()] ||= { n: 0, ok: 0, sec: 0 }; d.n += Math.max(1, n); d.ok += n ? ok : 1; } save(); }
 /** 二次型の大問の自己採点。pt は20点満点、rub は設問ごとのチェックの並び */
 export function niji(id, pt, rub, sec = 0) { const L = S.nj ||= {}, o = L[id]; L[id] = { best: Math.max(o?.best ?? 0, pt), last: pt, n: (o?.n || 0) + 1, rub, t: Date.now() }; const d = S.days[today()] ||= { n: 0, ok: 0, sec: 0 }; d.n++; if (pt >= 16) d.ok++; d.sec += Math.min(sec, 3600); save(); }
 /** 共通テスト型の大問の得点。満点は大問ごとに違うので full も残す */
@@ -71,7 +73,7 @@ const mergeBk = (a = {}, b = {}) => { const o = JSON.parse(JSON.stringify(a)); f
 const age = p => !p ? 0 : p.auto && !Object.keys(p.done || {}).length ? 1 : num(p.t);
 export function merge(a, b) {
   const pick = (x = {}, y = {}, f = ['t']) => { const o = { ...x }; for (const k in y) if (y[k] && typeof y[k] === 'object' && (!o[k] || num(y[k][f[0]]) > num(o[k][f[0]]))) o[k] = y[k]; return o; };
-  const out = { ...fresh(), skills: pick(a.skills, b.skills), hard: pick(a.hard, b.hard), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), prf: pick(a.prf || {}, b.prf || {}), nj: pick(a.nj || {}, b.nj || {}), kt: pick(a.kt || {}, b.kt || {}), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: age(b.plan) > age(a.plan) ? b.plan : a.plan || null, days: pick(a.days, b.days, ['n']) };
+  const out = { ...fresh(), skills: pick(a.skills, b.skills), hard: pick(a.hard, b.hard), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), cards: pick(a.cards, b.cards), ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), prf: pick(a.prf || {}, b.prf || {}), nj: pick(a.nj || {}, b.nj || {}), kt: pick(a.kt || {}, b.kt || {}), ls: pick(a.ls || {}, b.ls || {}), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: age(b.plan) > age(a.plan) ? b.plan : a.plan || null, days: pick(a.days, b.days, ['n']) };
   const seen = new Set(); out.mocks = [...(a.mocks || []), ...(b.mocks || [])].filter(m => m && !seen.has(m.t) && seen.add(m.t)).sort((x, y) => y.t - x.t).slice(0, 60);
   out.settings = num((b.settings || {}).t) > num((a.settings || {}).t) ? { ...fresh().settings, ...b.settings } : a.settings; out.last = a.last || b.last || null; return out;
 }
