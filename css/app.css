@@ -309,3 +309,22 @@ section{margin:24px 0}
 @media(min-width:960px),(orientation:landscape) and (max-height:560px){.ky{max-width:820px}.kpad{bottom:0}.kpad>div{grid-template-columns:repeat(12,1fr)}}
 /* Astrolabe の一括設定の知らせ */
 .shn{border-left:3px solid var(--good);background:var(--wash);padding:12px 14px;margin:0 0 16px;border-radius:0 3px 3px 0}.shn p{margin:0}.shn .row{margin:10px 0 0}
+/* はじめから学ぶ */
+.nxb{display:flex;flex-direction:column;gap:6px}.nxb .btn{min-height:40px;padding:6px 18px}
+.lsl li{border-top:1px solid var(--rule)}.lsl a{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:60px;padding:9px 0;color:var(--ink);text-decoration:none}.lsl b{display:block;font:700 17px/1.45 var(--head)}.lsl small{font-size:13.5px;line-height:1.5;color:var(--sub);display:block}.lsl em{font:700 13px/1 var(--body);color:var(--good)}
+.lsu li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--rule);padding:8px 0}.lsu a{flex:1;color:var(--ink);text-decoration:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}.lsu b{font:700 17px/1.4 var(--head);grid-column:1/-1}.lsu small{font-size:13px;color:var(--sub)}.lsu .mt{width:100%}.lsu .btn{flex:none;min-height:42px;padding:6px 14px;min-width:92px}
+.lpb i{background:var(--ln)!important}
+.ls{max-width:720px;padding-top:16px;font-size:16.5px;line-height:1.95}.ls>p{margin:0 0 15px;overflow-wrap:anywhere}.ls .disp{margin:4px 0}.ls h3{color:var(--ln);font-size:15px;letter-spacing:.1em;margin:0 0 6px}
+.ldf{border-left:3px solid var(--ln);padding:2px 0 2px 14px;margin:18px 0}.ldf b{font:700 18px/1.5 var(--head);color:var(--ln)}.ldf p{margin:2px 0 0}
+.lpt{background:var(--wash);border-radius:3px;border-top:2px solid var(--ln);padding:12px 16px;margin:20px 0;font:600 17px/1.95 var(--head);overflow-x:auto;overflow-y:hidden}
+.lng{margin:18px 0;border:1px solid var(--rule);border-radius:3px;padding:8px 14px}.lng p{display:flex;gap:10px;margin:0;padding:5px 0}.lng i{font:700 19px/1.6 var(--head);color:var(--red);flex:none}.lng p+p i{color:var(--good)}.lng p>span{flex:1;overflow-x:auto;overflow-y:hidden}
+.lwy{margin:16px 0;border:1px solid var(--rule);border-radius:3px;padding:0 14px}.lwy summary{cursor:pointer;min-height:46px;padding:9px 0;font:700 16px/1.7 var(--head)}.lwy p{margin:0 0 12px;overflow-x:auto;overflow-y:hidden}
+.lfg{margin:16px 0}.lfg .fig{margin:6px auto}.lfg figcaption{font-size:14px;line-height:1.7;color:var(--sub);text-align:center}.mvt{text-align:center;min-height:1.95em;margin:4px 0 0}.lfg .sl{max-width:420px;margin-inline:auto}
+.fig .f-tk{font-size:12.5px;fill:var(--sub)}.f-line.l2,.f-fn.l2,.f-head.l2{stroke:var(--ln);stroke-width:2.6}.f-fn.hot{stroke:var(--red)}.f-head{fill:var(--ink)}.f-head.l2{fill:var(--ln)}.f-head.hot{fill:var(--red)}.f-end{fill:var(--paper);stroke:var(--ln);stroke-width:2.2}.f-end.hot{stroke:var(--red)}.f-end.in{fill:var(--ln)}.f-end.in.hot{fill:var(--red)}
+.lex,.lqs{margin:22px 0;border:1px solid var(--rule);border-radius:3px;padding:13px 16px}.lex .q,.lqs .q{font:600 17px/1.9 var(--head);margin:0;padding:0;border:0;overflow-x:auto;overflow-y:hidden}.lex .steps{margin:6px 0 0}.lex .steps li{font-size:16.5px;padding:7px 0 7px 32px}.lex .row{margin:8px 0 2px;align-items:center}.lkb{min-height:44px;padding:0 8px;text-decoration:underline;color:var(--geo);font-size:15px}
+.lqs{border:2px solid var(--ln)}.lqs .choices{margin-top:10px}.lqs .choice.ok{border-color:var(--good);background:light-dark(#e8f7ef,#17352a)}.lqs .choice.ng{border-color:var(--red);background:light-dark(#fdeceb,#3d1f22)}.lqs .choice:disabled{opacity:1;cursor:default}
+.lin{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}.lin label{flex:1 1 110px;max-width:200px}.lin input{width:100%;min-height:48px;border:2px solid var(--rule);border-radius:4px;padding:6px 12px;background:var(--paper);font:600 19px var(--head)}
+.lan{font-weight:700;min-height:0}.lan:not(:empty){margin-top:10px}.lan.ok{color:var(--good)}.lan.ng{color:var(--red)}.lae{margin-top:4px;font-size:15.5px;overflow-x:auto;overflow-y:hidden}
+.lft{margin:34px 0 10px;border-top:3px double var(--ln);padding-top:18px}
+.f-rc{fill:var(--ln);fill-opacity:.2;stroke:var(--ln);stroke-width:1}
+.ls .ktb td{white-space:normal;min-width:3em}
